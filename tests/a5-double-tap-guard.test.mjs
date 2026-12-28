@@ -1,7 +1,7 @@
 // A5 (owner ruling, 4 Nov 2026): protection against accidental double-taps on the Live drug cards.
 //  - Adrenaline: greyed out and unusable for 3 min 30 s after a dose is recorded.
 //  - Magnesium and fluids: no repeat for 5 s, but NOT greyed out.
-//  - Amiodarone: unchanged (already protected by its dose-count rules; c6b2 / a2 tests cover it).
+//  - Amiodarone: no repeat for 5 s, but NOT greyed out, since row A40 (decision 31): tests/a40-amiodarone-double-tap.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openApp } from './helpers/dom-app.mjs';

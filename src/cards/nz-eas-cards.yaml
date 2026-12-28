@@ -117,6 +117,7 @@ cards:
       child: {app_text: "Seek clinical advice", source: "Owner ruling A10 · EAS 3.14 p1"}
     record: {drug: amiodarone, amount: dose, unit: mg}
     repeat: {max: 2}
+    lock_s: 5
     details:
       - {text: "Cardiac arrest: administer IV undiluted as a bolus.", source: EAS 14.4 p3}
       - {text: "Contraindications", source: EAS 14.4 p1}
@@ -124,7 +125,7 @@ cards:
       - {text: "Known severe allergy to iodine.", source: EAS 14.4 p1}
       - {text: "VT secondary to cyclic antidepressant poisoning. In this setting amiodarone administration can be associated with severe worsening of shock, without resolution of the rhythm.", source: EAS 14.4 p1}
       - {text: "If torsades de pointes is present or has occurred.", source: EAS 14.4 p1}
-    note: "A23 and A28. D9 ruled B (decision 18): the child second dose stays 'Seek clinical advice' (A10), with no other line (decision 23c: the A33 lines are dropped). A37 item 1: the card draws the dose line and the dose count only; the six-shock sentence is trace_only. A37 item 6: the pop-up draws the dose lines, then the details. This card is listed before amiodarone-1 so the group picks it first once its conditions are met."
+    note: "A23 and A28. D9 ruled B (decision 18): the child second dose stays 'Seek clinical advice' (A10), with no other line (decision 23c: the A33 lines are dropped). A37 item 1: the card draws the dose line and the dose count only; the six-shock sentence is trace_only. A37 item 6: the pop-up draws the dose lines, then the details. This card is listed before amiodarone-1 so the group picks it first once its conditions are met. A40 (decision 31): double-tap lock of 5 seconds, app mechanic."
   - id: amiodarone-1
     title: Amiodarone
     group: amiodarone
@@ -138,6 +139,7 @@ cards:
       child: {table: eas72, column: amiodaroneFirstMg, source: "EAS 7.2 p5, p8, p10, p12, p14"}
     record: {drug: amiodarone, amount: dose, unit: mg}
     repeat: {max: 1}
+    lock_s: 5
     details:
       - {text: "Cardiac arrest: administer IV undiluted as a bolus.", source: EAS 14.4 p3}
       - {text: "Contraindications", source: EAS 14.4 p1}
@@ -145,7 +147,7 @@ cards:
       - {text: "Known severe allergy to iodine.", source: EAS 14.4 p1}
       - {text: "VT secondary to cyclic antidepressant poisoning. In this setting amiodarone administration can be associated with severe worsening of shock, without resolution of the rhythm.", source: EAS 14.4 p1}
       - {text: "If torsades de pointes is present or has occurred.", source: EAS 14.4 p1}
-    note: "A37 item 1: the card draws the dose line and the dose count only; the three-shock sentence and 'Administer amiodarone:' are trace_only. A23 and A28: shown only while the latest rhythm is VF or VT and the shock count (with earlier shocks) has reached 3."
+    note: "A37 item 1: the card draws the dose line and the dose count only; the three-shock sentence and 'Administer amiodarone:' are trace_only. A23 and A28: shown only while the latest rhythm is VF or VT and the shock count (with earlier shocks) has reached 3. A40 (decision 31): double-tap lock of 5 seconds, app mechanic."
   - id: magnesium
     title: Magnesium
     place: lower
