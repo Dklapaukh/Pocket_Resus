@@ -85,7 +85,7 @@ D1 to D8 are resolved: the app follows the guideline as rows A20 to A31 say. Wha
 
 ## 6. App mechanics (not guidance; must never read like a guideline instruction)
 Timer messages ("30 seconds remaining", "Prepare for rhythm check", overdue time); the arrest checklist reminder (cycle
-running, at least 1 min 30 s left, adrenaline given); double-tap locks (adrenaline 3 min 30 s, magnesium and fluids 5 s;
+running, at least 1 min 30 s left, adrenaline given); double-tap locks (adrenaline 3 min 30 s, amiodarone (A40), magnesium and fluids 5 s;
 A5); the special-situation switch; "+ Previous shock"; "Other…" manual entry (records what was given, suggests nothing; a
 child's second amiodarone dose can only be entered this way); corrections, voids, undo (10 steps, A39); the log and its
 exports; saving and recovery (README "Session storage and recovery"). The caption "Packaged NZCPG exports: 24 September

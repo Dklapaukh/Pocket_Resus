@@ -348,7 +348,9 @@ test('card fields: double-tap lock (A5) runs from the latest dose; a voided dose
   assert.equal(c.card('adrenaline').lock.leftMs, 0);
   const t = arrest().shock('Torsades').dose('magnesium', 10, 'mmol').advance(2000);
   assert.equal(t.card('magnesium').lock.leftMs, 3000);
-  assert.equal(arrest().shock().shock().shock().card('amiodarone-1').lock, null, 'no lock_s: no lock');
+  assert.deepEqual(arrest().shock().shock().shock().card('amiodarone-1').lock, { seconds: 5, leftMs: 0 }, 'A40');
+  assert.equal(arrest().noShock('PEA').card('fluids').lock.seconds, 5);
+  assert.equal(arrest().card('cpr-clock').lock, null, 'no lock_s: no lock');
 });
 
 test('card fields: details for this patient (only: child lines left out for an adult) and pop_up_on_show', () => {

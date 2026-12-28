@@ -46,6 +46,7 @@ const PLANTED = [
   { kind: 'child second dose', change: '"Seek clinical advice" on the second amiodarone card reworded', file: CARDS, find: 'app_text: "Seek clinical advice"', replace: 'app_text: "Seek senior advice"', hint: 14 },
   { kind: 'double-tap lock', change: 'adrenaline lock 3 min 30 s becomes 3 min', file: CARDS, find: '    lock_s: 210\n', replace: '    lock_s: 180\n', hint: 7 },
   { kind: 'double-tap lock', change: 'the lock no longer stops a second tap', file: ENGINE, find: "if (card.lock && card.lock.leftMs > 0) return 'locked';", replace: '', hint: 7 },
+  { kind: 'double-tap lock', change: 'second amiodarone lock 5 s becomes 0 (A40 undone)', file: CARDS, find: '    repeat: {max: 2}\n    lock_s: 5\n', replace: '    repeat: {max: 2}\n    lock_s: 0\n', hint: 7 },
   { kind: 'status line wording', change: '"No dose recorded" becomes "No dose given"', file: TEXT, find: 'noDoseRecorded: No dose recorded\n', replace: 'noDoseRecorded: No dose given\n', hint: 1 },
   { kind: 'status line wording', change: '"1 dose recorded" shown as "1 doses recorded"', file: ONSCREEN, find: "count === 1 ? 'medicines.oneDoseRecorded' : 'medicines.dosesRecorded'", replace: "'medicines.dosesRecorded'", hint: 7 },
   { kind: 'button label', change: 'record buttons say "Give" instead of "Record"', file: TEXT, find: 'recordDose: Record {dose} {unit} IV\n', replace: 'recordDose: Give {dose} {unit} IV\n', hint: 0 },
