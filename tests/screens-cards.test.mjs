@@ -3,6 +3,7 @@
 // the independent statement of the approved behaviour in helpers/approved-model.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { openApp } from './helpers/dom-app.mjs';
 import { LISTS, ROOT } from './helpers/engines.mjs';
 import { CARDS } from './helpers/card-sessions.mjs';
@@ -341,4 +342,21 @@ test('cases saved by versions up to October 2026: pause and resume events stay l
   p.app.select('#logScope', 'all');
   p.tap('[data-edit=p1]');
   assert.equal(p.doc.querySelector('[data-void]'), null, 'a pause cannot be voided');
+});
+
+test('a damaged save: a weight above 500 kg shows no dose, and characters in it are shown as text, never run as page code', () => {
+  const old = person({ weight: '80' }).saved();
+  const heavy = person({ savedState: JSON.stringify({ ...old, weight: '600' }), start: false });
+  assert.deepEqual([heavy.card('Adrenaline')[1], heavy.card('Adrenaline')[4]], ['Enter weight', 'Weight needed']);
+  const p = person({ savedState: JSON.stringify({ ...old, weight: '<img id=bad>' }), start: false });
+  assert.equal(p.doc.querySelector('#bad'), null);
+  assert.equal(p.text('.weight-button strong'), '<img id=bad> kg');
+});
+
+test('card text is escaped: every sentence holding < > & or quotes is drawn as the same text', () => {
+  const p = person({ weight: '80' }).tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=rsi]');
+  const line = [...p.doc.querySelectorAll('#sheet p')].find((el) => el.textContent.includes('SBP'));
+  assert.match(line.innerHTML, /SBP &gt; 150/);
+  const code = readFileSync(new URL('../src/app/cards.js', import.meta.url), 'utf8');
+  assert.match(code, /data-as-written>\$\{esc\(line\.text\)\}<\/p>/, 'linesMarkup escapes the line itself (a browser would also tolerate a bare >)');
 });

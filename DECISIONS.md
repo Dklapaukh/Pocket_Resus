@@ -68,7 +68,7 @@ Numbers 2, 7 and 8 are quoted in code and tests: never renumber them. Missing nu
 | 8 | **Band tables are the authority.** The EAS 7.2 band tables (`cpg-paediatric-equipment.pdf` pages 5 to 15) are the source for child drug doses, tube size and length, shock energy and airway device (LMA). Weight from age uses the table headings; age is entered in whole years only, plus "under 1 year" (ruling D7); age 14 is adult. RSI doses use EAS 9.3. |
 | 9 | **Test-case limits (testing only, not app rules):** new generated or recorded test cases run at most 90 minutes of case time and at most 10 adrenaline doses. Existing recordings are not edited or skipped. |
 | 10 | **`main` is the live app.** Standing permission to publish without asking each time, for complete releases only (README "Release"). Git history is the rollback. |
-| 11 | **Store apps:** developer accounts go under the owner's personal name (see section 6, item 2, for what that costs). |
+| 11 | **Store apps:** developer accounts go under the owner's personal name (see section 6, item 3, for what that costs). |
 | 12 | **Timeline:** store publication by the end of December 2026 was a goal, not a deadline; it is on hold (decision 24). Nothing is rushed or skipped. |
 | 13 | **Models:** the orchestrator, hard build steps and every review use Opus; routine build steps use Sonnet (README "How the build is run"). |
 | 14 | **Deviation rulings, 15 Nov 2026 (D1 to D8), all built.** D1 fluids after PEA only, no-shock choices PEA and Asystole; D2 no pads prompt; D3 shock energy as printed, nothing pre-filled; D4 amiodarone only in VF or VT once the shock count is met, magnesium once torsades is recorded; D5 EAS 3.14 p13 reversible causes; D6 guideline sentences as written, never paraphrased (which ones are drawn: decision 22); D7 whole years and whole kg; D8 adult RSI rounding kept and stated. |
@@ -81,7 +81,7 @@ Numbers 2, 7 and 8 are quoted in code and tests: never renumber them. Missing nu
 | 21 | **Plan simplified (16 Nov 2026).** The editor is two steps, E2 (open, edit, what-changed) and E3 (approve, publish, rollback), each starting with a design note. A run skips the "before" tests when the last commit message records both test runs passing on that same commit. |
 | 22 | **Streamlined screens (16 Nov 2026).** Guideline text appears in the app only when it adds real understanding. The trace (guideline number, page and exact sentence) lives in the card file and GUIDELINE-TRACE.md, not on screen. **Trim rule:** leave out sentences that restate what the app already does (when a card appears, timing, rhythm conditions), headings, lead-ins and source lines; keep, word for word, doses, how to give a drug, contraindications, and conditions that change the clinician's choice. |
 | 23 | **Card questions (16 Nov 2026).** a: the header shows the shock energy only, at all times. b: the CPR clock sentence is not drawn. c: a child's second amiodarone dose shows "Seek clinical advice" only. d: the first Guidance paragraph is plain text. e: special situations stay in the Settings note; the causes title is "Reversible causes"; weight from age opens from the weight sheet. f: with no weight the fluids card shows the adult line. |
-| 24 | **Store publication on hold (owner, 16 Nov 2026)** until the owner reaches an agreement with the employer (section 6 item 2). The D9 to D12 guideline gaps (decision 18) go on the owner's list of guideline updates to raise with the employer. |
+| 24 | **Store publication on hold (owner, 16 Nov 2026)** until the owner reaches an agreement with the employer (section 6 item 3). The D9 to D12 guideline gaps (decision 18) go on the owner's list of guideline updates to raise with the employer. |
 | 26 | **Shock energy with no weight (29 Dec 2026).** The header shows no energy until a weight is entered, as in v24. |
 | 27 | **Settings opens "Guidance & sources" (29 Dec 2026; row A38).** The Settings button "Clinical guidance & sources" opens the pop-up: the opening text, the nine "Guidelines used" links and the caption. The Guidance tab stays on the bottom bar. |
 | 28 | **Undo keeps 10 steps, not 30 (29 Dec 2026; row A39).** App mechanic. Undo copies were about 96% of every save. |
@@ -124,8 +124,15 @@ is a clinician, not a developer, and is the clinical reviewer.
 | 10 | Guideline candidates G1, G2, G3, G10, G11 through the editor, one at a time, each an approved A-row | Each appears in the what-changed report and nowhere else | Sonnet · medium; clinical cross-check Opus · high |
 
 ## 6. Waiting for the owner (ask in this order, one at a time)
-1. **C6 phone check:** the "Phone check" column in section 7, on the branch version.
-2. **Store publication, owner actions** (on hold until the owner reaches an agreement with the employer, decision 24):
+1. **Amiodarone double tap (safety; the same in the live v24).** When 6 or more shocks are already counted and no amiodarone
+   has been given, the first tap records 300 mg and the button at once becomes "Record 150 mg IV", so an accidental second
+   tap records the second dose too. (Undo or the Log removes it.) A5 left amiodarone without a lock.
+   - **A (recommended):** lock the amiodarone button for 5 seconds after a dose, as magnesium and fluids have. A second tap
+     within 5 seconds does nothing; the button is not greyed out.
+   - **B:** lock and grey out the amiodarone button for 3 min 30 s after a dose, as adrenaline has.
+   - **C:** no change: a second tap straight after the first records the second dose.
+2. **C6 phone check: the "Phone check" column in section 7, on the branch version.
+3. **Store publication, owner actions** (on hold until the owner reaches an agreement with the employer, decision 24):
    - Ask Medsafe whether the app is a medical device (section 2 "Regulatory position").
    - Written permission from the guideline's owners to reproduce CPG text and PDFs in a published app. Ask Wellington Free
      Ambulance whether it would publish the app or give that permission in writing. An organisation publishing it would
@@ -133,11 +140,11 @@ is a clinician, not a developer, and is the clinical reviewer.
    - Under a personal account (decision 11): Google needs a closed test with 12 testers for 14 days before public release;
      Apple rule 1.4.2 is not satisfied.
    - Open the developer accounts; recruit the 12 testers.
-3. **New tutorial pictures:** the slides still show v16 to v24 screens (for example "Post ROSC checklist"). The words were
+4. **New tutorial pictures:** the slides still show v16 to v24 screens (for example "Post ROSC checklist"). The words were
    corrected at C5; the pictures need new screenshots once C6 is passed.
-4. Smaller items, each a possible A-row: a manual entry timed later than now is saved as the previous day (on purpose, for
+5. Smaller items, each a possible A-row: a manual entry timed later than now is saved as the previous day (on purpose, for
    a case crossing midnight); closing the rhythm pop-up with × leaves "Rhythm not recorded".
-5. **Paediatric pads prompt:** may return as an owner addition once the corpuls criterion (weight, age or energy) is supplied.
+6. **Paediatric pads prompt:** may return as an owner addition once the corpuls criterion (weight, age or energy) is supplied.
 
 ## 7. A-table: changes built on `rules-editor`, not yet live
 No clinical number, wording, timing or behaviour changes unless it is an approved row here. A new row is written in full
@@ -175,6 +182,11 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
   "offline"): wait for that install to end.
 - Nothing runs the tests on GitHub before a release (a GitHub Actions check would).
 - Not checked anywhere: real phones beyond the owner's, iPhone Safari, the bytes GitHub Pages serves.
+
+**From the C5 review**
+- The "Withhold amiodarone." warning on the amiodarone "Other…" form (A27) can never appear, because the amiodarone card is
+  hidden once torsades is recorded. Typing amiodarone under "Record another medicine" gives no warning.
+- On a very small phone (360 × 640) the third card (torsades, then PEA) needs a scroll to reach its button.
 
 **Before the editor is used (E2)**
 - Card checker: a page listed twice in a source ("p1, p1") is accepted; a table cell's cited pages are not checked against

@@ -1,4 +1,4 @@
-about: "CARD RULE FILE: NZ EAS clinical practice guidelines (packaged exports 24 September 2026), written as cards (CARDS-DESIGN.md, owner decisions 5, 17 and 20). One card is one guideline instruction the app acts on. Every guideline sentence is copied word for word from the cited page, and the card checker (src/cards/check.js) compares it with the packaged PDF text. App text (the app's own words) is marked app_text. The EAS 7.2 and EAS 9.3 tables are copied unchanged and checked value by value by tests/cards-rule-file.test.mjs. Approved rows A20 to A37 are written in (DECISIONS.md section 7; A33 withdrawn, decision 23c). A guideline sentence marked trace_only is kept here for audit and is never drawn on screen (owner decision 22, every one listed in A37); the checker still compares it with the PDF. The card engine (src/cards/engine.js) reads this file; the live screens are rewired to it in plan step C4. Do not change a value without the owner's approval as an A-row."
+about: "CARD RULE FILE: NZ EAS clinical practice guidelines (packaged exports 24 September 2026), written as cards (CARDS-DESIGN.md, owner decisions 5, 17 and 20). One card is one guideline instruction the app acts on. Every guideline sentence is copied word for word from the cited page, and the card checker (src/cards/check.js) compares it with the packaged PDF text. App text (the app's own words) is marked app_text. The EAS 7.2 and EAS 9.3 tables are copied unchanged and checked value by value by tests/cards-rule-file.test.mjs. Approved rows A20 to A37 are written in (DECISIONS.md section 7; A33 withdrawn, decision 23c). A guideline sentence marked trace_only is kept here for audit and is never drawn on screen (owner decision 22, every one listed in A37); the checker still compares it with the PDF. The card engine (src/cards/engine.js) reads this file for every screen. Do not change a value without the owner's approval as an A-row."
 guidelines:
   "3.14":
     title: Cardiac Arrest
@@ -76,7 +76,7 @@ cards:
     show_when: [arrest_running]
     lines:
       - {text: "Perform two-minute cycles of high performance CPR between rhythm checks.", source: EAS 3.14 p1, trace_only: true}
-    note: "A37 item 4 (owner decision 23b): the sentence is trace_only, not drawn. Only the guideline sentence is here. The two-minute cycle and the 30 s and 15 s warnings stay code settings for now (CARDS-DESIGN.md section 4): the card format has no field for a cycle clock, and a card timer counts from a recorded dose only."
+    note: "A37 item 4 (owner decision 23b): the sentence is trace_only, not drawn. Only the guideline sentence is here. The two-minute cycle and the 30 s and 15 s warnings stay code settings for now (CARDS-DESIGN.md section 3): the card format has no field for a cycle clock, and a card timer counts from a recorded dose only."
   - id: shock-energy
     title: Shock energy
     place: header

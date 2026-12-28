@@ -72,7 +72,8 @@ of `arrest_running`, `on_request` and `always`, and an `on_request` or `always` 
 
 Adult or child is not a condition: it only picks the `dose` line. The special-situation switch stays
 one app setting that turns every card that shows by itself (`arrest_running` or `always`, header cards included)
-to "Manual review".
+to "Manual review" in the engine. On screen the medicine cards' buttons say so and stop recording; the shock energy still
+shows, beside the "Special situation · manual review" flag, as in v24.
 
 ## 3. What is not in the card file
 | What | Where |
