@@ -1,7 +1,7 @@
 # Reference recordings (the safety net)
 
 **What this is.** Thousands of generated cases were played on the reference app (the commit named in each file's header:
-the card version, step C5, after every difference from v24 had been traced to an approved A-row) through the fake browser: a "person" taps buttons,
+the card version with row A40; every difference from v24 was traced to an approved A-row) through the fake browser: a "person" taps buttons,
 types into boxes and lets time pass, only doing what could be done on a phone (nothing greyed out,
 hidden or behind an open pop-up is pressed). After **every step** everything visible was recorded
 (header with weight and clocks, the Live screen with its cards and status lines, any pop-up and what
