@@ -12,9 +12,9 @@ import {
   exportSheet,
   exportText,
   openDrug,
-  openSelectDose,
   openEquipment,
   openExplainMe,
+  openGuidance,
   openHistory,
   openInterventions,
   openNote,
@@ -31,47 +31,47 @@ import {
   canRecord,
   commit,
   keepAwake,
-  recordSupport,
+  recordMedicine,
   requestWakeSilently,
   save,
   saveRhythm,
   selectRhythm,
   syncRhythm,
 } from './session.js';
-import { checkStatus, openCycleLog, referenceSheet, render, tick } from './views.js';
+import { openCycleLog, referenceSheet, render, tick } from './views.js';
 import { $, KEY, R, T } from './base.js';
-import { fitNote, fitNotes, formatGuidelineReference, local, toast } from './format.js';
-import { st, torsades } from './state.js';
+import { fitNote, fitNotes, local, normalizeGuidelineReferences, toast } from './format.js';
+import { CHECKLISTS } from './cards.js';
+import { st } from './state.js';
 
 /* Listeners are registered here, in original order. */
 /* Weight, start time and earlier-count forms validate before committing. */
 function estimateWeight() {
-  const w = R.estimate($('ageInput').value);
-  if (w === null) {
-    const adult = R.adultAge($('ageInput').value); // A16: age 14 = adult, no weight is filled
-    return error(adult === null ? R.guideText('estimateAgeError') : R.guideText('estimateAgeAdult', { age: adult }));
-  }
+  const typed = $('ageInput').value, w = R.estimate(typed);
+  if (w === null) // A16: age 14 = adult, no weight is filled
+    return error(R.wholeAge(typed) === R.RULES.settings.adultAgeYears
+      ? T('errors.ageAdult', { age: R.wholeAge(typed) })
+      : T('errors.ageEstimate', { maxAge: R.RULES.settings.adultAgeYears }));
   $('weightInput').value = w;
-  $('weightPadPrompt').hidden = !R.needsPaediatricPads(w);
-  st.sheetContext.source = R.guideText('estimatedWeightSource', { age: $('ageInput').value });
-  $('weightBasis').innerHTML = formatGuidelineReference(st.sheetContext.source);
+  st.sheetContext.source = T('weightSources.estimated', { age: R.ageInWords(R.wholeAge(typed)) });
+  $('weightBasis').textContent = st.sheetContext.source;
+  normalizeGuidelineReferences($('weightBasis'));
 }
 
 function saveWeight() {
-  const w = $('weightInput').value.replace(',', '.');
-  if (!R.validWeight(w))
-    return error(R.wording('invalidWeight', { maxKg: R.RULES.numbers.weight.maxKg }));
+  const w = $('weightInput').value;
+  if (!R.validWeightEntry(w)) return error(T('errors.weight', { maxKg: R.RULES.settings.maxWeightKg }));
   const source = st.sheetContext.source,
     age = $('ageInput').value;
   commit(() => {
     Object.assign(st.s, {
       weight: String(+w),
-      group: +w <= R.RULES.numbers.weight.adultAboveKg ? 'Child' : 'Adult',
+      group: +w <= R.ADULT_ABOVE_KG ? 'Child' : 'Adult',
       weightSource: source,
       age,
     });
     delete st.s.adultConfirmed;
-    R.add(st.s, 'weight', T('eventTitles.weightUpdated'), T('eventDetails.weightUpdated', { weight: w, source }));
+    R.add(st.s, 'weight', T('eventTitles.weightUpdated'), T('eventDetails.weightUpdated', { weight: +w, source }));
   }, T('toasts.weightUpdated'));
   closeSheet();
 }
@@ -101,7 +101,7 @@ function saveHistory() {
     ]),
   );
   if (
-    Object.values(vals).some((v) => !Number.isInteger(v) || v < 0 || v > 100) ||
+    Object.values(vals).some((v) => !Number.isInteger(v) || v < 0 || v > R.RULES.settings.maxEarlierCount) ||
     vals.priorStreak > vals.priorNoShock
   )
     return error(T('errors.earlierCounts'));
@@ -190,11 +190,6 @@ async function offerInstallation() {
 /* Named actions share the same order as the original click handler. */
 async function handleAction(action) {
   if (action === 'rhythm-check') openRhythmCheck();
-  if (action === 'arrest-checklist') {
-    st.tab = 'checks';
-    st.checklist = 'arrest';
-    render();
-  }
   if (action === 'start') return startCycle();
   if (action === 'rearrest') return recordRearrest();
   if (action === 'postrosc') {
@@ -219,11 +214,7 @@ async function handleAction(action) {
   }
   if (action === 'wake') await keepAwake();
   if (action === 'history') openHistory();
-  if (action === 'guidance') {
-    closeSheet();
-    st.tab = 'guidance';
-    render();
-  }
+  if (action === 'guidance') openGuidance();
   if (action === 'interventions') openInterventions();
   if (action === 'airway' || action === 'access') openInterventions(action);
   if (action === 'note') {
@@ -284,41 +275,6 @@ function recordOutcome(b) {
   }
 }
 
-function recordQuickDrug(b) {
-  if (!canRecord()) return;
-  const type = b.dataset.drug,
-    value = R.doseFor(st.s, type);
-  if (
-    value === null ||
-    st.s.special ||
-    (type === 'amiodarone' &&
-      (torsades() || R.amiodaroneDosesComplete(st.s) || R.childSecondAmiodarone(st.s) || R.secondAmiodaroneEarly(st.s))) ||
-    st.s.phase === 'ROSC' ||
-    R.lockLeft(st.s, type) > 0 // A5: adrenaline is locked for 3 min 30 s after a dose
-  )
-    return;
-  commit(
-    () =>
-      R.add(
-        st.s,
-        type,
-        T(type === 'adrenaline' ? 'drugNames.adrenaline' : 'drugNames.amiodarone'),
-        T('liveCards.doseMgIv', { dose: value }),
-        Date.now(),
-        {
-          dose: value,
-          unit: 'mg',
-          route: 'IV',
-          weightBasis: R.dose(st.s).basis,
-          weight: st.s.weight,
-          group: st.s.group,
-        },
-      ),
-    T('toasts.recordedDose', { dose: value }),
-  );
-  return;
-}
-
 /* Retain the event before a correction or void. Exclude its existing audit
    from the copy so the audit trail does not recursively contain itself. */
 function auditBeforeChange(event) {
@@ -346,13 +302,7 @@ function useWeightKey(b) {
   if (st.sheetContext.replaceWeight && k !== '⌫') input.value = '';
   st.sheetContext.replaceWeight = false;
   input.value =
-    k === '⌫'
-      ? input.value.slice(0, -1)
-      : k === '.'
-        ? input.value.includes('.')
-          ? input.value
-          : (input.value || '0') + '.'
-        : (input.value === '0' ? '' : input.value) + k;
+    k === '⌫' ? input.value.slice(0, -1) : (input.value === '0' ? '' : input.value) + k;
   weightChanged();
   return;
 }
@@ -394,21 +344,13 @@ document.addEventListener('click', async (e) => {
     if ($('shockEnergy')) $('shockEnergy').value = energy || '';
     return;
   }
-  if (b.dataset.support) {
-    recordSupport(b.dataset.support);
-    return;
-  }
   if (b.hasAttribute('data-confirm-magnesium')) {
-    if (st.sheetContext?.kind === 'repeat-magnesium') recordSupport('magnesium', true);
+    if (st.sheetContext?.kind === 'repeat-magnesium') recordMedicine('magnesium', true);
     return;
   }
 
-  if (b.dataset.drug) {
-    recordQuickDrug(b);
-    return;
-  }
-  if (b.dataset.selectDose) {
-    if (canRecord()) openSelectDose();
+  if (b.dataset.drug || b.dataset.support) {
+    recordMedicine(b.dataset.drug || b.dataset.support);
     return;
   }
   if (b.dataset.customDrug) {
@@ -486,7 +428,7 @@ document.addEventListener('change', (e) => {
     const key = e.target.dataset.check,
       checked = e.target.checked,
       [id, i] = key.split(':'),
-      list = R.RULES.checklists.lists.find((c) => c.id === id);
+      list = CHECKLISTS.find((c) => c.id === id);
     commit(() => {
       R.add(
         st.s,
@@ -527,7 +469,7 @@ function manualMedicineType(name) {
     case 'adrenaline': return 'adrenaline';
     case 'amiodarone': return 'amiodarone';
     case 'magnesium': return 'magnesium';
-    default: return name.toLowerCase() === R.RULES.numbers.products.fluid.toLowerCase() ? 'fluids' : 'medicine';
+    default: return name.toLowerCase() === R.RULES.settings.fluidName.toLowerCase() ? 'fluids' : 'medicine';
   }
 }
 
@@ -599,6 +541,7 @@ function submitNote(form, at) {
 function submitCorrection(form, at) {
   const event = st.s.events.find((x) => x.id === st.sheetContext.id);
   if (event.preApp && at >= st.s.appStart) return error(T('errors.timeBeforeApp'));
+  // pause and resume: only in cases saved by versions up to the end of October 2026 (they had a Pause button).
   if (
     ['start', 'pause', 'resume', 'rearrest', 'end', 'rosc'].includes(event.type) &&
     local(at) !== local(event.at)
@@ -711,7 +654,7 @@ document.addEventListener(
   true,
 );
 
-/* Guidance-screen taps: open a checklist, reference sheet, 4Hs/4Ts prompt, save age, cannula gauge. */
+/* Guidance-screen taps: open a checklist or reference sheet, save an age, cannula gauge. */
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -723,16 +666,13 @@ document.addEventListener('click', (e) => {
     window.scrollTo(0, 0);
   }
   if (b.dataset.reference) referenceSheet(b.dataset.reference);
-  if (b.dataset.causeGuide) {
-    const c = R.RULES.checklists.causes.find((x) => x.id === b.dataset.causeGuide);
-    sheet(c.name, `<h3>${c.plain}</h3><p>${c.text}</p>`);
-  }
   if (b.hasAttribute('data-save-age')) {
-    const typed = $('referenceAge').value.trim(), a = Number(typed);
+    const typed = $('referenceAge').value.trim();
     // A17: an empty box, a non-number or a negative age saves nothing; the pop-up shows what applies without it
-    if (typed === '' || !Number.isFinite(a) || a < 0) return referenceSheet('tubes');
-    if (a > 120) return error(T('errors.age'));
-    commit(() => (st.s.age = String(a)));
+    if (typed === '' || !(Number(typed) >= 0)) return referenceSheet('tubes');
+    const age = R.wholeAge(typed); // A25: whole years only
+    if (age === null) return error(T('errors.age'));
+    commit(() => (st.s.age = String(age)));
     referenceSheet('tubes');
   }
   if (b.dataset.gauge) {

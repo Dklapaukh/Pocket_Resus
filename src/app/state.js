@@ -10,7 +10,6 @@ export const st = {
   logScope: 'all',
   checklistDisplay: 'items',
   s: undefined,
-  amioShownFor: null, // id of the session whose amiodarone card has already appeared (A2: it then stays)
   tab: 'live',
   checklist: 'arrest',
   checkReturn: 'live',
@@ -61,24 +60,7 @@ if (restored) {
 if (st.s.phase === 'Active' && st.s.deadline === null)
   st.s.deadline = Date.now() + Math.max(0, st.s.remaining);
 
-/* Log entries for the chosen scope and checklist display; voided ones optional. */
-export function logRows(includeVoided = true) {
-  return R.logEntries(st.s, R.RULES.checklists.lists, {
-    scope: st.logScope,
-    checklists: st.checklistDisplay,
-    includeVoided,
-  });
-}
-
 /* True once the session has been ended. */
 export function finished() {
   return st.s.phase === 'Ended';
 }
-
-/* True if torsades has been recorded (amiodarone is then withheld and magnesium offered). */
-export function torsades() {
-  return R.hasTorsades(st.s);
-}
-
-/* The drug-card rules (lower card, amiodarone gate, child second dose, A5 locks) now live in the
-   engine: src/engine/drug-cards.js, with their numbers and wording in src/rules/nz-eas.yaml. */

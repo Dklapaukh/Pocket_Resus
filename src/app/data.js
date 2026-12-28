@@ -1,13 +1,10 @@
-/* Tutorial slides (not clinical). Checklists and causes (part 3), equipment (part 4) and guideline
-   links (part 5) moved to the rules file (src/rules/nz-eas.yaml) on 12 Nov 2026. */
-
 /* Slides of the Explain-me tutorial (screenshots in the tutorial folder). */
 export const EXPLAIN_ME_SLIDES = [
   {
     title: 'Set the patient’s weight',
     image: 'tutorial/step-01.png',
     action: 'Tap <b>Pt weight (kg)</b>. Enter the weight, then tap <b>Use weight</b>.',
-    note: 'Doses are calculated from weight using local guidelines, including paediatric weight bands. Energy appears in the header too.',
+    note: 'Doses are looked up from the guideline tables by weight band. The shock energy appears in the header too.',
     alt: 'Resus Pocket screen detail: Set the patient’s weight',
   },
   {
@@ -21,7 +18,7 @@ export const EXPLAIN_ME_SLIDES = [
     title: 'Check how to give it',
     image: 'tutorial/step-03.png',
     action: 'Tap <b>Administration</b> beneath the Record button.',
-    note: 'Open the instructions and linked local guideline. These links stay available for paediatric doses.',
+    note: 'The pop-up shows the dose and how to give it. Guideline links are under <b>••• → Clinical guidance & sources</b>.',
     alt: 'Resus Pocket screen detail: Check how to give it',
   },
   {
@@ -50,16 +47,16 @@ export const EXPLAIN_ME_SLIDES = [
     title: 'Find weight-based RSI doses',
     image: 'tutorial/step-07.png',
     action: 'Open <b>Guidance → RSI doses</b>.',
-    note: 'RSI dose references are calculated from the entered weight using local guidelines. Open the full RSI CPG for context. <b>Tube sizes & age</b> has equipment references.',
+    note: 'RSI doses are looked up in the guideline table for the entered weight. <b>Tube sizes & age</b> has equipment references.',
     alt: 'Resus Pocket screen detail: Find weight-based RSI doses',
   },
   {
-    title: 'Use a checklist or cause prompt',
-    image: 'tutorial/step-08.png',
+    title: 'Use a checklist',
+    image: 'tutorial/step-07.png',
     action:
       'Open <b>Arrest checklist</b> from the footer. Find the other checklists under <b>Guidance</b>.',
-    note: 'Each tick is timestamped. Checklists open full-screen with Back. The 4 Hs and 4 Ts are together in Guidance; tap a cause for its prompt.',
-    alt: 'Resus Pocket screen detail: Use a checklist or cause prompt',
+    note: 'Each tick is timestamped. Checklists open full-screen with Back. The reversible causes are listed in Guidance.',
+    alt: 'Resus Pocket screen detail: Use a checklist',
   },
   {
     title: 'Add an event or correction',

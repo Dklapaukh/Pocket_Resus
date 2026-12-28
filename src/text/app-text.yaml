@@ -1,0 +1,494 @@
+about: "APP TEXT AND SETTINGS: the words and settings of the app itself (labels, buttons, messages, timers, input limits). Not clinical guidance: every dose and guideline sentence is in src/cards/nz-eas-cards.yaml."
+settings:
+  timing:
+    cprCycleMs: 120000
+    checklistPromptMinLeftMs: 90000
+    overdueShownAfterMs: 1000
+    prepareAtMs: 15000
+    warningAtMs: 30000
+    adrenalineHighlightMs: 30000
+  undoSteps: 10
+  maxWeightKg: 500
+  adultAgeYears: 14
+  maxAgeYears: 120
+  maxRecordableJ: 1000
+  maxEarlierCount: 100
+  maxEarlierAmiodarone: 2
+  fluidName: "0.9% sodium chloride"
+  exportDate: "24 September 2026"
+  resusStartChoicesMin:
+    - 5
+    - 10
+    - 15
+    - 20
+  correctionRhythms:
+    shock:
+      - Unknown
+      - VF
+      - VT
+      - Torsades
+    noshock:
+      - PEA
+      - Asystole
+      - Unknown
+    rosc:
+      - Sinus rhythm
+      - Organised rhythm
+      - AF
+      - Other
+      - Unknown
+    rhythm:
+      - VF
+      - VT
+      - Torsades
+      - PEA
+      - Asystole
+      - Sinus rhythm
+      - Organised rhythm
+      - AF
+      - Other
+      - Unknown
+  interventionEventTypes:
+    - start
+    - rearrest
+    - shock
+    - noshock
+    - rosc
+    - end
+    - adrenaline
+    - amiodarone
+    - magnesium
+    - fluids
+    - medicine
+    - equipment
+    - note
+  medicineUnits:
+    - mg
+    - mcg
+    - mmol
+    - mL
+    - g
+  medicineRoutes:
+    - IV
+    - IO
+    - IM
+    - Other
+wording:
+  medicines:
+    adultDoseBasis: Adult dose reference · CPG weight band above {adultAboveKg} kg
+    childDoseBasis: Child · {band} kg CPG band (rounded up)
+    seekAdvice: Seek clinical advice
+    enterWeight: Enter weight
+    noWeightDoseReference: Enter child weight for reference
+    referenceOnly: Reference only
+    childDose: "{dose} {unit} IV"
+    recordDose: Record {dose} {unit} IV
+    recordFluid: Record fluid…
+    recordRepeat: Record repeat…
+    manualReview: Manual review
+    roscRecorded: ROSC recorded
+    sessionEnded: Session ended
+    weightNeeded: Weight needed
+    administrationAria: "{name} administration guidance"
+    administrationLink: Administration ⓘ
+    otherLink: Other…
+    otherAria: Other {name} dose, route or time
+    emptyClock: "—"
+    overdueClock: "+{time}"
+    reviewInactive: Review inactive
+    noDoseRecorded: No dose recorded
+    overdue: "{minutes} min elapsed · review"
+    untilReview: Until {minutes} min review
+    oneDoseRecorded: "1 dose recorded"
+    dosesRecorded: "{count} doses recorded"
+    fluidTotal: "{total} mL recorded · review total"
+    referenceNote: Reference values do not record administration.
+    actualEventNote: This form records an actual event, not a recommendation.
+    adrenalineTitle: Adrenaline · reference
+    amiodaroneTitle: Amiodarone · reference
+  drugNames:
+    adrenaline: Adrenaline
+    amiodarone: Amiodarone
+    magnesium: Magnesium
+  weightSources:
+    entered: Entered
+    estimated: Estimated from age {age} · CPG 7.2
+  ages:
+    underOne: under 1 year
+    underOneStart: Under 1 year
+    one: "1 year"
+    many: "{age} years"
+    range: "{from}–{to} years"
+    bandWeight: "{ages}: {kg} kg."
+    adult: "{ages}: adult."
+  rhythmCheckTitles:
+    shock: Shock delivered
+    noshock: No shock · rhythm check
+    rosc: ROSC
+  eventDetails:
+    shockWithEnergy: "{rhythm} · {energy} J"
+    shockNoEnergy: "{rhythm} · energy not recorded"
+    rhythmNotRecorded: Rhythm not recorded
+    beforeAppOpened: Before app opened · time/details not recorded
+    weightUpdated: "{weight} kg · {source}"
+    resusStartCorrected: "{before} → {after}"
+    earlierCounts: "{shocks} shocks · {noShock} no-shock cycles · {amiodarone} amiodarone doses"
+    cycleNumber: Cycle {number}
+    checklistChecked: "Checked: {item}"
+    checklistUnmarked: "Unmarked: {item}"
+    promptsDisabled: Routine prompts disabled
+    promptsEnabled: Routine prompts enabled
+    doseUnitRoute: "{dose} {unit} {route}"
+    doseUnitRouteNotes: "{dose} {unit} {route} · {notes}"
+    equipmentField: "{key}: {value}"
+    sizeNotRecorded: Size not recorded
+    confirmedWith: "Confirmed with: {methods}"
+    confirmationNotRecorded: Confirmation not recorded
+  eventTitles:
+    weightUpdated: Patient weight updated
+    resusStartCorrected: Resus start corrected
+    earlierCountsUpdated: Earlier counts updated
+    cycleStarted: CPR cycle started
+    rearrest: Re-arrest · CPR restarted
+    sessionEnded: Session ended
+    specialSituation: Special situation mode
+    note: Event
+  checklistSummary:
+    title: "{label} · {kind}"
+    started: started
+    finished: finished
+    firstItemChecked: First item checked
+    reopened: Reopened for review
+    allItemsChecked: All {count} items checked
+  shockRhythmButtons:
+    VF: Ventricular fibrillation
+    VT: Pulseless VT
+    Torsades: Torsades de pointes
+  otherRhythmButtons:
+    VT: Pulseless VT
+  references:
+    guidelineName: EAS guideline {number}
+    guidelineCode: EAS {code}
+    guidelineTitle: EAS {code} {title} ↗
+  weightHeader:
+    buttonLabel: Pt weight (kg)
+    buttonAria: Patient weight
+    buttonAriaWithValue: Patient weight {weight} kg
+    weightKg: "{weight} kg"
+    enterKg: Enter kg
+    energyRange: "{low}-{high} J"
+    specialFlag: Special situation · manual review
+  liveScreen:
+    readyForCpr: Ready for CPR
+    cycleTitle: CPR cycle {number}
+    shockOne: shock
+    shockMany: shocks
+    cycleLogAria: Open timestamped cycle log
+    previousShock: Previous<br>shock
+    previousShockAria: Add a shock before app start
+    timerAria: Time remaining in CPR cycle
+    unexpectedRosc: "♡ ROSC"
+    unexpectedRoscAria: Record unexpected ROSC
+    startButton: "▶ Start CPR"
+    rearrestButton: Re-arrest · restart CPR
+    exportButton: Export record
+    rhythmCheckButton: "⌁ Rhythm check"
+    airwayCard: Airway
+    accessCard: Access
+    postRoscButton: "☑ Post ROSC checklist"
+    airwayAccessButton: Airway / access
+    eventButton: "+ Event"
+    captionReady: Ready to start
+    captionRunning: CPR in progress
+    captionWarning: "{warningSeconds} seconds remaining"
+    captionPrepare: Prepare for rhythm check
+    captionDue: Rhythm check due
+    captionDueLate: Rhythm check due · +{late}
+    captionPaused: Paused · resus clock continues
+    captionRecordedAt: Recorded at {time}
+    clockRosc: ROSC
+    clockEnded: Ended
+    titleRosc: ROSC recorded
+    titleEnded: Session ended
+    cycleCompleteAlert: Cycle complete. Rhythm check.
+  cycleLog:
+    title: Cycle log
+    earlierCounts: "{count} earlier cycles recorded as counts only; individual timestamps unavailable."
+    beforeApp: Before app
+    cycleNumber: Cycle {number}
+    timeNotSet: Time not set
+    shockDelivered: Shock delivered
+    noShock: No shock · next cycle started
+    rearrest: Re-arrest · CPR restarted
+    cycleStarted: CPR cycle started
+    none: No cycles recorded yet.
+  checks:
+    back: "← Back"
+    eachTick: Each tick is timestamped.
+    originalLink: Original {source} ↗
+    disclaimer: A tick records checklist review, not administration or an intervention.
+  log:
+    heading: Event log
+    exportButton: Export
+    exportAria: Export event log to clipboard
+    showLabel: Show
+    allEvents: All events
+    interventionsOnly: Interventions only
+    checklistsLabel: Checklists
+    eachItem: Each item
+    startAndFinish: Start & finish only
+    helpInterventions: CPR, shocks, rhythm checks, medicines, airway/access and recorded actions. Checklist items excluded.
+    helpTimes: "Checklist start: first item checked. Finish: all items checked. Other events remain visible."
+    helpAll: All recorded events, including individual checklist items.
+    exportNote: Export copies this view; voided entries are excluded.
+    resusStartLine: Resus start {time}{note} · {phase}
+    beforeAppOpenedNote: " · before app opened"
+    addEventButton: "+ Add event / earlier event"
+    noEvents: No events in this view yet.
+    beforeApp: Before app
+    timeNotSet: Time not set
+    timeNotSetAria: time not set
+    sinceResusStart: "{sign}{clock} resus"
+    addTimeButton: Add time / edit details
+    corrected: Corrected
+    voided: Voided · excluded from counts
+    reviewAria: Review {title}
+    editAria: Edit {title} at {time}
+  guidance:
+    heading: Guidance
+    checklistButton: "☑ {label}"
+    rsiButton: RSI doses
+    tubesButton: Tube sizes & age
+    ageCriteria: Age criteria
+    guidelinesUsed: Guidelines used
+    caption: "Packaged NZCPG exports: {exportDate}. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use."
+  referenceSheets:
+    fentanylName: Fentanyl · conditional
+    ketamineUsualName: Ketamine · usual
+    ketamineReducedName: Ketamine · reduced
+    blockerName: Rocuronium OR suxamethonium
+    doseMcgIv: "{dose} mcg IV"
+    enterWeightButton: Enter patient weight
+    ageLabel: Patient age (whole years, 0 = under 1 year)
+    useAgeButton: Use age
+    cuffedEtt: "Cuffed ETT:"
+    lengthAtLips: "Length at lips:"
+    rsiNotRecorded: guideline table references, not recorded administrations
+    tubeNoAge: Enter weight or age to show the paediatric ETT size and length at lips.
+    tubeSizes: "{sizes} mm"
+    tubeSizeOr: "{first} or {second}"
+    tubeLength: "{cm} cm"
+    lma: LMA size {size} · cuff {cuffMl} mL
+    doseMgIv: "{dose} mg IV"
+  popups:
+    closeAria: Close dialog
+  forms:
+    timeLabel: Time
+    eventTimeLabel: Event time
+    givenAtLabel: Given at
+    doseLabel: Actual dose
+    unitLabel: Unit
+    routeLabel: Route
+    notesLabel: Notes
+    optional: Optional
+    timeSummary: "Time: {time} · Edit"
+    noteAdded: Note added · Edit
+    addNote: "+ Add note"
+  rhythmSheet:
+    titles:
+      shock: Record shock delivered
+      noshock: Record no-shock cycle
+      rosc: Record ROSC
+    energyLabel: Energy delivered (J) · optional
+    energyPlaceholder: Not recorded
+  weightSheet:
+    title: Patient weight
+    weightLabel: Weight (kg)
+    deleteDigitAria: Delete digit
+    estimateSummary: Estimate weight from age
+    ageLabel: Age in whole years (0 = under 1 year)
+    useAgeEstimateButton: Use age estimate
+    useWeightButton: Use weight
+  rhythmCheckSheet:
+    title: Rhythm check
+    prompt: Choose the observed outcome.
+    shock: Shock
+    shockNote: Record delivered
+    noShock: No shock
+    rosc: ROSC
+  resusTime:
+    title: When did resus start?
+    intro: The app session clock stays unchanged.
+    startedLabel: Resuscitation started
+    choiceLabel: "{minutes} min"
+    choiceNote: before app opened
+    note: Resus duration is elapsed clock time from this start, including pauses. It freezes at ROSC or session end.
+    saveButton: Save start time
+  settings:
+    title: Session & display
+    tutorial: Tutorial
+    undo: "↶ Undo last action"
+    largerText: Larger text
+    largerTextOn: "✓ Larger text on"
+    screenAwake: Keep screen awake
+    screenAwakeOn: "✓ Screen kept awake"
+    install: Add to home screen
+    history: Earlier shocks / doses / cycles
+    resusTime: Edit resus start
+    guidance: Clinical guidance & sources
+    export: Export event log
+    specialLabel: Special situation · disable routine dose prompts
+    endButton: End resuscitation session
+    newButton: New patient / clear session
+    online: Online
+    offline: Offline
+    storageNote: "{state} · Events are saved in this browser on this device. App session time includes background time and continues after refresh. Export before clearing browser data."
+  historySheet:
+    title: Events before this app
+    intro: These counts are added to events logged here. They do not create administration timestamps.
+    priorShocks: Prior shocks
+    priorNoShock: Prior no-shock cycles · total
+    priorStreak: Prior consecutive no-shock cycles since last shock
+    priorAmio: Prior amiodarone doses
+    saveButton: Save earlier counts
+    earlierAdrenalineButton: Record an earlier adrenaline dose
+  medicineForm:
+    title: Record {name}
+    fallbackName: medicine
+    medicineLabel: Medicine
+    dosePlaceholder: Dose given
+    submit: Record actual administration
+  interventions:
+    airway: Airway
+    access: Access
+    both: Airway / access
+  equipmentSheet:
+    recordButton: Record {name}
+    recordAndAddIntubation: Record Laryngoscopy and add Intubation
+  noteSheet:
+    title: Record another event
+    eventLabel: Event
+    eventPlaceholder: What happened?
+    submit: Record event
+    anotherMedicineButton: Record another medicine
+  correctionSheet:
+    title: Correct event
+    detailsLabel: Recorded details
+    rhythmLabel: Rhythm
+    energyLabel: Energy (J)
+    saveButton: Save correction
+    note: Corrections update counters and medicine review clocks. They do not restart a CPR cycle. Original values are retained in JSON export.
+    stateChangeNote: To reverse a session state change, use Undo. State events cannot be voided here.
+    restoreButton: Restore event
+    voidButton: Void event · keep audit record
+  magnesiumRepeatSheet:
+    title: Repeat magnesium?
+    recordButton: Record repeat {dose} mmol IV
+    backButton: Back
+  torsadesConfirmSheet:
+    title: Confirm Torsades
+    confirmButton: Confirm Torsades
+    backButton: Back to rhythms
+    text: Confirm the observed rhythm to record the delivered shock. This does not record a magnesium administration.
+  fluidGuidanceSheet:
+    continueButton: Continue CPR
+  endSheet:
+    title: End resuscitation session?
+    text: This stops the cycle and resus clocks. Your event log is kept.
+    confirmButton: End session now
+    keepButton: Keep recording
+  newPatientSheet:
+    title: Start a new patient?
+    text: The current record will be cleared from this browser. Export it first if you need to keep it.
+    exportButton: Export current record
+    clearButton: Clear record & start new patient
+  installSheet:
+    title: Add to home screen
+    android: "<b>Android / Chrome:</b> open the browser menu, then choose “Add to Home screen” or “Install app”."
+    iphone: "<b>iPhone / Safari:</b> tap Share, then “Add to Home Screen”."
+    note: Open this site in your phone browser first. Offline files are prepared after the first successful load. Browser or device suspension can delay screen updates; clocks catch up on return. No background alarm is guaranteed.
+  exportSheet:
+    title: Export event log
+    intro: Save the record before starting a new patient or clearing browser data.
+    downloadText: Download text record
+    downloadJson: Download complete JSON + audit
+    copyText: Copy text record
+    note: "Text export follows the current log filters, with hh:mm:ss and key details. Complete JSON retains all events, dates, timezone and audit history. Records stay on this device unless you export or share them."
+  exportRecord:
+    line: "{time} {title}"
+    lineWithDetails: "{time} {title} — {details}"
+    timeUnknown: Before app · time not set
+    fileName: resus-{start}.{extension}
+  tutorial:
+    title: Tutorial
+    progressAria: Tutorial progress
+    slidesAria: Scrollable tutorial slides
+    endNote: End of tutorial · scroll up to revisit a step
+    nextNote: Scroll down for the next step ↓
+    back: "← Back"
+    next: Next ↓
+    done: Done
+  toasts:
+    weightUpdated: Weight reference updated
+    resusDurationUpdated: Resus duration updated
+    earlierCountsSaved: Earlier counts saved
+    cycleStarted: CPR cycle started
+    rearrestRecorded: Re-arrest recorded
+    sessionEnded: Session ended · log kept
+    newPatient: New patient · clocks started
+    previousShockAdded: Previous shock added
+    undone: Last action undone
+    recordedDose: Recorded {dose} · Undo available
+    eventUpdated: Event updated
+    administrationRecorded: Administration recorded
+    interventionRecorded: Intervention recorded
+    eventRecorded: Event recorded
+    eventCorrected: Event corrected
+    otherTab: Session updated from another tab
+    recordCopied: Record copied
+    couldNotCopy: Could not copy. Try again in your phone browser.
+    sessionEndedUndo: Session ended. Undo the end action to continue.
+    wakeLockUnavailable: Screen wake lock is unavailable in this browser.
+    keepAwakeFailed: Could not keep screen awake. Check device settings.
+    magnesiumRecorded: Magnesium recorded · Undo available
+    roscRecorded: ROSC recorded · clocks stopped
+    rhythmRecorded: Rhythm recorded
+    recoveryBackedUp: Saved case could not be read. A backup copy was kept and a new case started.
+    recoveryNotBackedUp: Saved case could not be read and no backup could be kept. A new case started.
+  errors:
+    resusStartAfterApp: Resus start must be at or before the app session start.
+    earlierCounts: Use whole numbers 0–100. Consecutive cycles cannot exceed the prior total.
+    medicineIncomplete: Enter medicine, actual dose and route.
+    tubeSize: Enter a valid tube size in mm.
+    eventEmpty: Enter the event or action.
+    timeBeforeApp: Use a time before the app opened.
+    stateChangeTime: State-change times cannot be changed here. Undo and re-record the state change.
+    doseNotPositive: Enter a positive actual dose.
+    age: Enter a whole number of years, or 0 for under 1 year.
+    energy: Check the recorded energy.
+    timeInFuture: Enter a valid time that is not in the future.
+    weight: Enter a whole number of kg above zero and no more than {maxKg} kg.
+    ageEstimate: Enter a whole number of years, from 0 (under 1 year) to {maxAge}.
+    ageAdult: "Age {age}: adult. Enter the weight."
+notes:
+  settings: Settings of the app itself. The only clinical one is the two-minute CPR cycle (EAS 3.14 p1, card cpr-clock).
+  settings.timing.checklistPromptMinLeftMs: offer the checklist only while at least 1 min 30 s of the cycle remains
+  settings.timing.overdueShownAfterMs: "The Live screen adds how late the rhythm check is (for example \"Rhythm check due · +00:05\") only once it is more than this late: 1 second."
+  settings.timing.prepareAtMs: "From this long before the end of a CPR cycle the screen says \"Prepare for rhythm check\" and the timer panel turns yellow: 15 seconds."
+  settings.timing.warningAtMs: "From this long before the end of a CPR cycle the screen says \"30 seconds remaining\" (the number in that message is filled from this value): 30 seconds."
+  settings.timing.adrenalineHighlightMs: "The adrenaline card is highlighted from this long before the adrenaline review is due, and while it is overdue: 30 seconds."
+  settings.undoSteps: "How many actions \"Undo last action\" can take back (A39, owner decision 28)."
+  settings.maxWeightKg: Highest weight accepted.
+  settings.adultAgeYears: "An age from this up is an adult: no weight is filled (owner decision 8)."
+  settings.maxAgeYears: Highest age accepted in the Tube sizes box.
+  settings.maxRecordableJ: A recorded energy must be above 0 and no more than this.
+  settings.maxEarlierAmiodarone: "Most earlier amiodarone doses offered on \"Events before this app\"."
+  settings.fluidName: "Name filled in on the fluids form; typing it in \"Record another medicine\" also counts as fluids."
+  settings.exportDate: Date of the packaged guideline PDFs.
+  settings.correctionRhythms: "Rhythms offered on \"Correct event\", by kind of event. An older rhythm already saved on the event is offered too."
+  settings.interventionEventTypes: "Event kinds shown under \"Interventions only\" in the log."
+  wording: "{name} is filled in by the app. Only <b>, <em> and <br> are used inside the words. No clinical dose or guideline sentence belongs here: those are in src/cards/nz-eas-cards.yaml."
+  wording.medicines: Labels, buttons and status lines on the medicine cards and their pop-ups. adultDoseBasis is the D11 label (owner decision 18).
+  wording.shockRhythmButtons: Rhythm buttons after a shock, in the order shown. The key is the rhythm name saved in the log.
+  wording.eventDetails: Text saved in the log (second line of an entry). New entries only; entries already saved keep their old text.
+...

@@ -1,18 +1,20 @@
 /* Pop-up sheets for weight, rhythm, drugs, equipment, notes, correction,
    export, settings and the tutorial. Shared state lives in st (see state.js). */
-import { $, R, T, paras } from './base.js';
+import { $, R, T } from './base.js';
 import {
   compactOptionalFields,
   esc,
   fitNotes,
-  formatGuidelineReference,
   local,
   normalizeGuidelineReferences,
   time,
   toast,
 } from './format.js';
 import { EXPLAIN_ME_SLIDES } from './data.js';
-import { finished, logRows, st, torsades } from './state.js';
+import { CHECKLISTS, doseTexts, linesMarkup, liveMedicine, namedCard } from './cards.js';
+import { finished, st } from './state.js';
+
+const SETTINGS = R.RULES.settings;
 
 /* Open the pop-up with a title and content. ctx records what the pop-up is for (st.sheetContext). */
 export function sheet(title, html, ctx = {}) {
@@ -53,36 +55,35 @@ export function toggleField(name, label, values, value = '') {
   return `<fieldset class="toggles"><legend>${label}</legend>${options}</fieldset>`;
 }
 
-/* Pop-up to record a shock, no-shock cycle or ROSC: choose the rhythm (and energy for a shock). */
+/* Pop-up to record a shock, no-shock cycle or ROSC: choose the rhythm (and energy for a shock). The energy box is
+   never pre-filled: the clinician types what was delivered (A22). */
 export function openRhythm(outcome) {
-  const options = R.RULES.numbers.rhythms[outcome];
   const isShock = outcome === 'shock';
   const energy = isShock
-    ? '<label>' + T('rhythmSheet.energyLabel') + '<input id="shockEnergy" type="number" inputmode="numeric" min="1" max="' + R.RULES.numbers.shock.maxRecordableJ + '" value="' + (R.shockEnergy(st.s) ?? '') + '" placeholder="' + T('rhythmSheet.energyPlaceholder') + '"></label>'
+    ? '<label>' + T('rhythmSheet.energyLabel') + '<input id="shockEnergy" type="number" inputmode="numeric" min="1" max="' + SETTINGS.maxRecordableJ + '" value="" placeholder="' + T('rhythmSheet.energyPlaceholder') + '"></label>'
     : '';
-  const rhythms = isShock
-    ? rhythmImages()
-    : `<div class="choice-grid">${options.map((r) => `<button data-record-rhythm="${r}">${Object.hasOwn(R.RULES.wording.otherRhythmButtons, r) ? R.RULES.wording.otherRhythmButtons[r] : r}</button>`).join('')}</div>`;
-  sheet(T('rhythmSheet.titles.' + outcome), energy + rhythms, {
+  const names = R.RULES.wording[isShock ? 'shockRhythmButtons' : 'otherRhythmButtons'];
+  const buttons = R.RULES.cards.settings.rhythms[outcome]
+    .map((rhythm) => `<button data-record-rhythm="${rhythm}">${names[rhythm] ?? rhythm}</button>`).join('');
+  sheet(T('rhythmSheet.titles.' + outcome), `${energy}<div class="${isShock ? 'rhythm-image-choices' : 'choice-grid'}">${buttons}</div>`, {
     kind: 'rhythm',
     outcome,
     eventId: st.s.pendingRhythm?.outcome === outcome ? st.s.pendingRhythm.id : null,
   });
 }
 
-/* Pop-up to enter or change patient weight. */
+/* Pop-up to enter or change patient weight, in whole kg (A25), or to estimate it from the age. */
 export function openWeight() {
-  const numberKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫']
-    .map((key) => `<button data-key="${key}" aria-label="${key === '⌫' ? T('weightSheet.deleteDigitAria') : key}">${key}</button>`)
+  const numberKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']
+    .map((key) => (key === '' ? '<span aria-hidden="true"></span>' : `<button data-key="${key}" aria-label="${key === '⌫' ? T('weightSheet.deleteDigitAria') : key}">${key}</button>`))
     .join('');
   sheet(
     T('weightSheet.title'),
-    `<label>${T('weightSheet.weightLabel')}<input id="weightInput" type="text" inputmode="decimal" value="${esc(st.s.weight)}" autocomplete="off"></label>` +
+    `<label>${T('weightSheet.weightLabel')}<input id="weightInput" type="text" inputmode="numeric" value="${esc(st.s.weight)}" autocomplete="off"></label>` +
       `<div class="number-pad">${numberKeys}</div>` +
-      `<details><summary>${T('weightSheet.estimateSummary')}</summary><label>${T('weightSheet.ageLabel')}<input id="ageInput" type="number" inputmode="decimal" min="0.01" max="${R.RULES.numbers.ageEstimate.adultUpToAge}" step="any" value="${esc(st.s.age)}"></label>` +
-      `<button data-action="estimate">${T('weightSheet.useAgeEstimateButton')}</button><p class="caption">${R.wording('weightSheetAgeEstimate', R.ageEstimateGaps())}</p></details>` +
+      `<details><summary>${T('weightSheet.estimateSummary')}</summary><label>${T('weightSheet.ageLabel')}<input id="ageInput" type="number" inputmode="numeric" min="0" max="${SETTINGS.adultAgeYears}" step="1" value="${esc(st.s.age)}"></label>` +
+      `<button data-action="estimate">${T('weightSheet.useAgeEstimateButton')}</button><p class="caption">${R.ageBandList()}</p>${linesMarkup(namedCard('weight-from-age').lines)}</details>` +
       `<p id="weightBasis" class="caption">${esc(st.s.weightSource)}</p>` +
-      `<p id="weightPadPrompt" class="pads-entry" ${R.needsPaediatricPads(st.s.weight) ? '' : 'hidden'}>▰ ▰ ${R.guideText('padsPromptWithLimit')}</p>` +
       `<button class="primary" data-action="save-weight">${T('weightSheet.useWeightButton')}</button>`,
     { kind: 'weight', source: st.s.weightSource, replaceWeight: !!st.s.weight },
   );
@@ -102,7 +103,7 @@ export function openRhythmCheck() {
 
 /* "When did resus start?" pop-up (the app session clock is unchanged). */
 export function openResusTime() {
-  const earlierChoices = R.RULES.numbers.resusStart.quickChoicesMin
+  const earlierChoices = SETTINGS.resusStartChoicesMin
     .map((minutes) => `<button data-earlier="${minutes}">${T('resusTime.choiceLabel', { minutes })}<small>${T('resusTime.choiceNote')}</small></button>`)
     .join('');
   sheet(
@@ -127,7 +128,7 @@ export function openSettings() {
       `<button data-action="resus-time">${T('settings.resusTime')}</button>` +
       `<button data-action="guidance">${T('settings.guidance')}</button>` +
       `<button data-action="export">${T('settings.export')}</button></div>` +
-      `<label><input id="specialInput" type="checkbox" ${st.s.special ? 'checked' : ''}>${T('settings.specialLabel')}</label><p class="caption">${T('settings.specialNote')}</p>` +
+      `<label><input id="specialInput" type="checkbox" ${st.s.special ? 'checked' : ''}>${T('settings.specialLabel')}</label><div class="caption special-note">${linesMarkup(namedCard('special-situations').lines)}</div>` +
       `<div class="stack"><button class="danger" data-action="end" ${finished() ? 'disabled' : ''}>${T('settings.endButton')}</button>` +
       `<button class="danger" data-action="new">${T('settings.newButton')}</button></div>` +
       `<p class="caption" id="offlineState">${T('settings.storageNote', { state: T(navigator.onLine ? 'settings.online' : 'settings.offline') })}</p>`,
@@ -136,41 +137,65 @@ export function openSettings() {
 
 /* "Events before this app" pop-up: earlier shocks / no-shock cycles entered as counts only. */
 export function openHistory() {
-  const priorAmiodaroneOptions = [...Array(R.RULES.numbers.amiodarone.dueAtShocks.length + 1).keys()] // 0 up to the most doses
+  const priorAmiodaroneOptions = [...Array(SETTINGS.maxEarlierAmiodarone + 1).keys()]
     .map((count) => `<option ${st.s.priorAmio === count ? 'selected' : ''}>${count}</option>`)
     .join('');
   sheet(
     T('historySheet.title'),
-    `<p class="caption">${T('historySheet.intro')}</p><label>${T('historySheet.priorShocks')}<input id="priorShocks" type="number" inputmode="numeric" min="0" max="100" value="${st.s.priorShocks}"></label>` +
-      `<label>${T('historySheet.priorNoShock')}<input id="priorNoShock" type="number" inputmode="numeric" min="0" max="100" value="${st.s.priorNoShock}"></label>` +
-      `<label>${T('historySheet.priorStreak')}<input id="priorStreak" type="number" inputmode="numeric" min="0" max="100" value="${st.s.priorStreak}"></label>` +
+    `<p class="caption">${T('historySheet.intro')}</p><label>${T('historySheet.priorShocks')}<input id="priorShocks" type="number" inputmode="numeric" min="0" max="${SETTINGS.maxEarlierCount}" value="${st.s.priorShocks}"></label>` +
+      `<label>${T('historySheet.priorNoShock')}<input id="priorNoShock" type="number" inputmode="numeric" min="0" max="${SETTINGS.maxEarlierCount}" value="${st.s.priorNoShock}"></label>` +
+      `<label>${T('historySheet.priorStreak')}<input id="priorStreak" type="number" inputmode="numeric" min="0" max="${SETTINGS.maxEarlierCount}" value="${st.s.priorStreak}"></label>` +
       `<label>${T('historySheet.priorAmio')}<select id="priorAmio">${priorAmiodaroneOptions}</select></label>` +
       `<button class="primary" data-action="save-history">${T('historySheet.saveButton')}</button>` +
       `<button class="primary" data-custom-drug="adrenaline">${T('historySheet.earlierAdrenalineButton')}</button>`,
   );
 }
 
-/* Reference pop-up for a drug's dose (adrenaline, amiodarone); magnesium and fluids use supportAdministration. */
-export function administration(type) {
-  if (['magnesium', 'fluids'].includes(type)) return supportAdministration(type);
-  const d = R.dose(st.s);
-  const adrenaline = type === 'adrenaline';
-  let doseText = R.guideText('noWeightDoseReference');
-  if (d) {
-    if (adrenaline) doseText = T('liveCards.doseMgIv', { dose: d.adr });
-    else if (R.isPaediatric(st.s)) doseText = R.guideText('amiodaroneChildPopupDose', { first: d.amio1 });
-    else doseText = R.guideText('amiodaroneAdultPopupDose', { first: d.amio1, second: d.amio2 });
-    doseText = esc(doseText);
-  }
-  const instructions = paras(adrenaline ? 'adrenalineHow' : 'amiodaroneHow');
-  const source = R.RULES.sources.guidelines[adrenaline ? 'adrenaline' : 'amiodarone'];
-  const guideline = source.code;
+/* "Guidance & sources" pop-up, opened from Settings (owner decision 27): what the app is and is not, the guidelines
+   used (the website when online, the packaged PDF when offline) and the caption. */
+export function openGuidance() {
+  const card = namedCard('guidance-intro');
+  const links = Object.entries(R.RULES.cards.guidelines).map(([code, { title, pdf, web }]) =>
+    `<a href="${pdf && !navigator.onLine ? pdf : web}" target="_blank" rel="noopener" data-as-written>${T('references.guidelineTitle', { code, title })}</a>`).join('');
   sheet(
-    T(adrenaline ? 'administration.adrenalineTitle' : 'administration.amiodaroneTitle'),
-    `<p><b>${doseText}</b></p>` +
-      `<p class="caption">${d ? formatGuidelineReference(d.basis) : R.guideText('referenceOnly')}</p>` +
-      `${instructions}<a href="${source.pdf}" target="_blank" rel="noopener">${T('references.guidelineLink', { code: guideline })}</a>` +
-      `<p class="caption">${R.guideText('drugPopupFooter', { guideline })}</p>`,
+    card.title,
+    `<div class="card-lines">${linesMarkup(card.lines)}</div><h3>${T('guidance.guidelinesUsed')}</h3><div class="stack">${links}</div>` +
+    `<p class="caption">${T('guidance.caption', { exportDate: SETTINGS.exportDate })}</p>`,
+  );
+}
+
+/* The guideline lines of a card's pop-up. A single word with no full stop ("Contraindications") is a printed heading. */
+function detailsMarkup(card) {
+  return card.details.map((line) => (/^\w+$/.test(line.text) ? `<h3 data-as-written>${esc(line.text)}</h3>` : linesMarkup([line]))).join('');
+}
+
+const doseMarkup = (card) => doseTexts(card).map((text) => `<p data-as-written><b>${esc(text)}</b></p>`).join('');
+
+/* The magnesium lines ("Withhold amiodarone.", the dose, the repeat): its own pop-up, and the torsades confirmation. */
+export function magnesiumExtract() {
+  const card = namedCard('magnesium');
+  const [first, ...rest] = card.details;
+  return `<div class="rhythm-snippet">${linesMarkup([first])}${doseMarkup(card)}${linesMarkup(rest)}</div>`;
+}
+
+/* The fluids lines, reused by the pop-up shown when PEA is recorded. */
+export function fluidsExtract() {
+  return `<div class="rhythm-snippet">${linesMarkup(namedCard('fluids').details)}</div>`;
+}
+
+/* The "Administration" pop-up of a medicine card: dose for this patient and how to give it. */
+export function administration(drug) {
+  const card = liveMedicine(drug);
+  if (!card) return;
+  if (drug === 'magnesium') return sheet(card.title, magnesiumExtract());
+  if (drug === 'fluids') return sheet(card.title, fluidsExtract());
+  const basis = R.doseBasis(st.s);
+  sheet(
+    T(drug === 'adrenaline' ? 'medicines.adrenalineTitle' : 'medicines.amiodaroneTitle'),
+    (basis ? doseMarkup(card) : `<p><b>${T('medicines.noWeightDoseReference')}</b></p>`) +
+      `<p class="caption">${basis ?? T('medicines.referenceOnly')}</p>` +
+      `<div class="card-lines">${detailsMarkup(card)}</div>` +
+      `<p class="caption">${T('medicines.referenceNote')}</p>`,
   );
 }
 
@@ -181,7 +206,7 @@ function medicineEntryName(type) {
     case 'adrenaline': return T('drugNames.adrenaline');
     case 'amiodarone': return T('drugNames.amiodarone');
     case 'magnesium': return T('drugNames.magnesium');
-    case 'fluids': return R.RULES.numbers.products.fluid;
+    case 'fluids': return SETTINGS.fluidName;
     default: return '';
   }
 }
@@ -191,38 +216,24 @@ export function openDrug(type) {
   const name = medicineEntryName(type);
   const now = Date.now();
   const defaultUnit = type === 'magnesium' ? 'mmol' : type === 'fluids' ? 'mL' : 'mg';
-  const units = R.RULES.numbers.medicineForm.units
+  const units = SETTINGS.medicineUnits
     .map((unit) => `<option ${unit === defaultUnit ? 'selected' : ''}>${unit}</option>`).join('');
   const route = ['magnesium', 'fluids'].includes(type) ? 'IV' : '';
-  const torsadesWarning = type === 'amiodarone' && torsades()
-    ? `<p class="error">${R.guideText('amiodaroneAfterTorsadesWarning')}</p>`
+  // Once torsades is recorded the magnesium card shows, and its first line ("Withhold amiodarone.") applies here too.
+  const magnesium = type === 'amiodarone' && liveMedicine('magnesium');
+  const torsadesWarning = magnesium
+    ? `<div class="error">${linesMarkup(magnesium.lines)}<p>${T('medicines.actualEventNote')}</p></div>`
     : '';
   sheet(
     T('medicineForm.title', { name: name || T('medicineForm.fallbackName') }),
     `<form id="drugForm"><label>${T('medicineForm.medicineLabel')}<input name="name" value="${name}" required></label>` +
       `<div class="inline-two"><label>${T('forms.doseLabel')}<input name="dose" type="number" inputmode="decimal" min="0.001" step="any" required placeholder="${T('medicineForm.dosePlaceholder')}"></label>` +
       `<label>${T('forms.unitLabel')}<select name="unit">${units}</select></label></div>` +
-      toggleField('route', T('forms.routeLabel'), R.RULES.numbers.medicineForm.routes, route) +
+      toggleField('route', T('forms.routeLabel'), SETTINGS.medicineRoutes, route) +
       `<label>${T('forms.givenAtLabel')}<input name="at" type="time" step="60" value="${local(now).slice(11)}" required></label>` +
       `<label>${T('forms.notesLabel')}<input name="notes" placeholder="${T('forms.optional')}"></label>` +
       `<button class="primary" type="submit">${T('medicineForm.submit')}</button></form>${torsadesWarning}`,
     { kind: 'drug', type, at: now },
-  );
-}
-
-/* C6b-2 (owner ruling 3 Nov 2026, option A): child second amiodarone dose before 6 shocks. No dose is suggested or
-   pre-filled; the clinician types the mg actually given. Submits through the normal drugForm handler. */
-export function openSelectDose() {
-  const now = Date.now();
-  sheet(
-    T('selectDoseSheet.title'),
-    `<p>${R.guideText('selectDoseAdvice')}</p>` +
-      `<form id="drugForm"><input type="hidden" name="name" value="${T('drugNames.amiodarone')}">` +
-      `<input type="hidden" name="unit" value="mg"><input type="hidden" name="route" value="IV">` +
-      `<label>${T('selectDoseSheet.doseLabel')}<input name="dose" type="number" inputmode="decimal" min="0.001" step="any" required placeholder="${T('selectDoseSheet.dosePlaceholder')}"></label>` +
-      `<label>${T('forms.givenAtLabel')}<input name="at" type="time" step="60" value="${local(now).slice(11)}" required></label>` +
-      `<button class="primary" type="submit">${T('selectDoseSheet.submit')}</button></form>`,
-    { kind: 'drug', type: 'amiodarone', at: now },
   );
 }
 
@@ -373,11 +384,12 @@ export function editEvent(id) {
   const event = st.s.events.find((entry) => entry.id === id);
   if (!event) return;
 
-  // A correction can change only the rhythms appropriate to that event type.
-  const correctionRhythms = R.RULES.numbers.correctionRhythms;
-  const rhythms = Object.hasOwn(correctionRhythms, event.type) ? correctionRhythms[event.type] : [];
+  // A correction can change only the rhythms appropriate to that event type. A rhythm saved by an older version that is
+  // no longer offered ("Other" at a no-shock check, A20) stays in the list, so correcting a time never changes it.
+  const offered = SETTINGS.correctionRhythms[event.type] ?? [];
+  const rhythms = offered.length && event.rhythm && !offered.includes(event.rhythm) ? [...offered, event.rhythm] : offered;
   const rhythmOptions = rhythms.map((rhythm) =>
-    '<option ' + (event.rhythm === rhythm ? 'selected' : '') + '>' + rhythm + '</option>',
+    '<option ' + (event.rhythm === rhythm ? 'selected' : '') + '>' + esc(rhythm) + '</option>',
   ).join('');
   const rhythmFields = rhythms.length
     ? '<label>' + T('correctionSheet.rhythmLabel') + '<select name="rhythm">' + rhythmOptions + '</select></label>'
@@ -388,8 +400,9 @@ export function editEvent(id) {
       '<label>' + T('forms.routeLabel') + '<input name="route" value="' + esc(event.route || 'IV') + '" required></label>'
     : '';
   const energyField = event.type === 'shock'
-    ? '<label>' + T('correctionSheet.energyLabel') + '<input name="energy" type="number" min="1" max="' + R.RULES.numbers.shock.maxRecordableJ + '" inputmode="numeric" value="' + esc(event.energy || '') + '"></label>'
+    ? '<label>' + T('correctionSheet.energyLabel') + '<input name="energy" type="number" min="1" max="' + SETTINGS.maxRecordableJ + '" inputmode="numeric" value="' + esc(event.energy || '') + '"></label>'
     : '';
+  // Versions up to the end of October 2026 had a Pause button: a case saved then can still hold pause and resume events.
   const stateChange = ['start', 'pause', 'resume', 'rearrest', 'end', 'rosc'].includes(event.type);
   const voidControl = stateChange
     ? '<p class="caption">' + T('correctionSheet.stateChangeNote') + '</p>'
@@ -407,55 +420,9 @@ export function editEvent(id) {
   );
 }
 
-/* Source line linking the current EAS cardiac arrest guideline. */
-export function cpgSource() {
-  const g = R.RULES.sources.guidelines.cardiacArrest;
-  return `<p class="caption">${T('references.cpgSourceLabel', { code: g.code })}<br><a href="${g.web}" target="_blank" rel="noopener">${T('references.currentGuideline', { code: g.code })}</a> · <a href="${g.pdf}#page=${g.offlinePage}" target="_blank">${T('references.offlineGuideline', { code: g.code })}</a></p>`;
-}
-
-/* Torsades guideline extract (withhold amiodarone; magnesium IV), reused in several pop-ups. */
-export function torsadesSnippet() {
-  return `<div class="rhythm-snippet"><h3>${R.guideText('torsadesExtractTitle')}</h3><blockquote>${R.guideText('torsadesExtractQuote')}</blockquote>` +
-      `${paras('torsadesExtract')}</div>${cpgSource()}`;
-}
-
-/* Fluids guideline extract for a non-shockable rhythm (PEA or asystole; A2c): correct reversible causes; 0.9% sodium chloride IV. Heading is neutral. */
-export function peaSnippet() {
-  return `<div class="rhythm-snippet"><h3>${R.guideText('fluidsExtractTitle')}</h3><blockquote>${R.guideText('fluidsExtractQuote')}</blockquote>` +
-      `${paras('fluidsExtract')}</div>${cpgSource()}`;
-}
-
-/* Pop-up for giving magnesium or fluids: guideline extract and calculated amount, then record it. */
-export function supportAdministration(type) {
-  if (type === 'fluids') {
-    const ref = R.fluidReference(st.s);
-    const volume = ref.min === null ? T('liveCards.enterWeight')
-      : ref.max === null ? T('liveCards.volumeMlIvTableOnly', { min: ref.min }) // A19: a child has the table volume only
-        : T('liveCards.volumeMlIv', { min: ref.min, max: ref.max });
-    sheet(
-      T('administration.fluidsTitle'),
-      `${peaSnippet()}<p><b>${volume}</b> · ${formatGuidelineReference(ref.basis)}</p>` +
-      paras('fluidsRecordNote'),
-    );
-    return;
-  }
-  const ref = R.magnesiumReference(st.s);
-  const G = R.RULES.sources.guidelines;
-  const dose = ref.dose === null ? R.guideText('magnesiumNoDose') : T('liveCards.doseMmolIv', { dose: ref.dose });
-  sheet(
-    T('administration.magnesiumTitle'),
-    `${torsadesSnippet()}<p><b>${dose}</b> · ${formatGuidelineReference(ref.basis)}</p>` +
-    paras('magnesiumHow') +
-    `<a href="${G.magnesium.web}" target="_blank" rel="noopener">${T('references.guidelineLink', { code: G.magnesium.code })}</a>` +
-    `<p><a href="${G.paediatric.pdf}" target="_blank">${T('references.guidelineLink', { code: G.paediatric.code })}</a></p>`,
-  );
-}
-
-/* Rhythm choice buttons (VF, pulseless VT, torsades). Despite the name there are no pictures. */
-export function rhythmImages() {
-  return `<div class="rhythm-image-choices">${Object.entries(R.RULES.wording.shockRhythmButtons)
-    .map(([id, title]) => `<button data-record-rhythm="${id}">${title}</button>`)
-    .join('')}</div>`;
+/* Log entries for the chosen scope and checklist display; voided ones optional. Used by the Log tab and the export. */
+export function logRows(includeVoided = true) {
+  return R.logEntries(st.s, CHECKLISTS, { scope: st.logScope, checklists: st.checklistDisplay, includeVoided });
 }
 
 /* Build the plain-text event log (voided entries left out). */
@@ -555,10 +522,8 @@ export function dateValue(form, now = Date.now()) {
   return at;
 }
 
-/* Typing a weight: show the paediatric pads prompt when needed. */
+/* Typing a weight: it is now an entered weight, no longer an age estimate. */
 export function weightChanged() {
-  const w = $('weightInput').value.replace(',', '.');
-  $('weightPadPrompt').hidden = !R.needsPaediatricPads(w);
   st.sheetContext.source = T('weightSources.entered');
   $('weightBasis').textContent = T('weightSources.entered');
 }

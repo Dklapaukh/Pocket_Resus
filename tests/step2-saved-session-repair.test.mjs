@@ -49,15 +49,14 @@ test('doc 11: a saved comma weight shows real fluid volumes after reload (was Na
   const a = openApp({ appDir: ROOT, savedState: JSON.stringify(sessionWith({ weight: '15,5', group: 'Child', rhythm: 'PEA' }, [pea])) });
   assert.equal(stored(a).weight, '15.5');
   assert.doesNotMatch(main(a), /NaN/);
-  assert.deepEqual([R.fluidReference(stored(a)).min, R.fluidReference(stored(a)).max], [400, null]); // 15.5 kg -> 20 kg band (A11): EAS 7.2 table 400 mL; A19: no upper number
+  assert.ok(main(a).includes('>400 mL IV<'), '15.5 kg: 20 kg band, EAS 7.2 table 400 mL');
   assert.ok(item(a, REPAIRED).includes('15,5'));
 });
 
 test('doc 11: a saved comma weight finds its magnesium band (20 kg band, 4 mmol)', () => {
   const a = openApp({ appDir: ROOT, savedState: JSON.stringify(sessionWith({ weight: '15,5', group: 'Child', rhythm: 'Torsades' }, [torsadesShock])) });
-  assert.deepEqual(R.magnesiumReference(stored(a)), R.magnesiumReference({ weight: '15.5', rhythm: 'Torsades', events: [] }));
-  assert.equal(R.magnesiumReference(stored(a)).dose, 4);
   assert.ok(main(a).includes('id="magnesiumCard"'));
+  assert.ok(main(a).includes('>4 mmol IV<'));
 });
 
 test('doc 11: a comma weight inside an undo copy is converted too', () => {

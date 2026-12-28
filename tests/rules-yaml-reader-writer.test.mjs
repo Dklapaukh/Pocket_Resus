@@ -1,11 +1,10 @@
-// Step E1b (doc 19): the rules file is YAML. This file proves the three things that make YAML as safe as the
-// JSON it replaced:
+// The app's data files are YAML. This file proves the three things that make that safe (the examples use the largest
+// file, src/text/app-text.yaml):
 //   1. THE READER (src/rules/parse.js) reads YAML strictly. A library of YAML traps (below) shows that each
 //      one is either REFUSED with a plain message or READ EXACTLY AS TYPED; none is silently turned into
-//      something else. Where a trap is read as something valid but surprising (for example the word yes as
-//      TEXT, or null), the rule-set checker (src/rules/check.js) is shown stopping the harm.
+//      something else.
 //   2. THE WRITER (src/rules/write.js) quotes every dangerous text: hundreds of awkward texts, and every
-//      text in the real rules file, come back exactly.
+//      text in the real file, come back exactly.
 //   3. THE VENDORED READER (src/vendor/js-yaml.mjs) is byte for byte the npm package, pinned to one version.
 // The test name of each trap says what happens to it.
 import test from 'node:test';
@@ -13,21 +12,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse as acornParse } from 'acorn';
 import { load as libraryLoad, YAML11_SCHEMA, CORE_SCHEMA } from '../src/vendor/js-yaml.mjs';
-import { parseRules, readYamlStrict, checkPlainValues } from '../src/rules/parse.js';
+import { FILES, readFilePart, readYamlStrict, checkPlainValues } from '../src/rules/parse.js';
 import { rulesFileText, isPlainlySafe } from '../src/rules/write.js';
-import { checkRuleSet } from '../src/rules/check.js';
-import { withApprovedChanges } from './helpers/approved-changes.mjs';
+
+const parseRules = (text) => readFilePart('text', text); // reads the file and checks its top-level names
 
 const at = (path) => new URL('../' + path, import.meta.url);
-const yamlText = readFileSync(at('src/rules/nz-eas.yaml'), 'utf8');
-const SLOT = 'cprCycleMs: 120000'; // a real setting that must be a whole number of milliseconds (numbers.timing)
-const TEXT_SLOT = 'noDoseRecorded: No dose recorded'; // a real setting that must be text (wording.liveCards)
+const yamlText = readFileSync(at(FILES.text.path), 'utf8');
+const SLOT = 'cprCycleMs: 120000'; // a real setting that must be a whole number of milliseconds (settings.timing)
+const TEXT_SLOT = 'noDoseRecorded: No dose recorded'; // a real setting that must be text (wording.medicines)
 
 /* The real rules file with one line changed. */
 const withSlot = (value) => yamlText.replace(SLOT, 'cprCycleMs: ' + value);
 const END = '...\n'; // the end mark line every rules file ends with (small examples below add it to their end)
 const refusal = (text) => { try { readYamlStrict(text); } catch (error) { return error.message; } return null; };
-const problemsAtSlot = (file) => checkRuleSet(file).filter((p) => p.startsWith('numbers.timing.cprCycleMs: '));
 
 /* ---------- 1. The traps ---------- */
 
@@ -115,49 +113,39 @@ const READ_AS_TYPED = [
   ['a single-quoted \'1e3\' is TEXT "1e3"', "'1e3'", '1e3'],
 ];
 for (const [what, typed, expected] of READ_AS_TYPED) {
-  test(`trap READ AS TYPED: ${what}; in a number setting the checker stops it`, () => {
+  test(`trap READ AS TYPED: ${what}`, () => {
     const file = readYamlStrict(withSlot(typed));
-    assert.strictEqual(file.numbers.timing.cprCycleMs, expected);
-    assert.strictEqual(typeof file.numbers.timing.cprCycleMs, 'string');
-    const problems = problemsAtSlot(file);
-    assert.equal(problems.length, 1, 'the checker must stop text in a number setting');
-    assert.match(problems[0], /must be a whole number above 0/);
-    assert.deepEqual(readYamlStrict(yamlText.replace(TEXT_SLOT, 'noDoseRecorded: ' + typed)).wording.liveCards.noDoseRecorded, expected, 'and as a text setting it is exactly the text typed');
+    assert.strictEqual(file.settings.timing.cprCycleMs, expected);
+    assert.strictEqual(typeof file.settings.timing.cprCycleMs, 'string');
+    assert.deepEqual(readYamlStrict(yamlText.replace(TEXT_SLOT, 'noDoseRecorded: ' + typed)).wording.medicines.noDoseRecorded, expected, 'and as a text setting it is exactly the text typed');
   });
 }
 
-test('trap READ AS TYPED: null is null (the word the file uses for "no number"); in a setting that may not be empty the checker stops it', () => {
+test('trap READ AS TYPED: null is null (the word the file uses for "no number")', () => {
   const file = readYamlStrict(withSlot('null'));
-  assert.strictEqual(file.numbers.timing.cprCycleMs, null);
-  assert.match(problemsAtSlot(file)[0], /found null/);
-  assert.strictEqual(readYamlStrict(yamlText).numbers.childBands[0].magnesiumMmol, null, 'the three real "no number" places still read as null');
-  assert.deepEqual(checkRuleSet(readYamlStrict(yamlText)), []);
+  assert.strictEqual(file.settings.timing.cprCycleMs, null);
 });
 
-test('trap READ AS TYPED: true and false are booleans; in a number setting or a text setting the checker stops them', () => {
-  assert.strictEqual(readYamlStrict(withSlot('true')).numbers.timing.cprCycleMs, true);
-  assert.equal(problemsAtSlot(readYamlStrict(withSlot('true'))).length, 1);
-  const inText = readYamlStrict(yamlText.replace(TEXT_SLOT, 'noDoseRecorded: false'));
-  assert.ok(checkRuleSet(inText).some((p) => p.startsWith('wording.liveCards.noDoseRecorded: must be some text')));
+test('trap READ AS TYPED: true and false are booleans', () => {
+  assert.strictEqual(readYamlStrict(withSlot('true')).settings.timing.cprCycleMs, true);
+  assert.strictEqual(readYamlStrict(yamlText.replace(TEXT_SLOT, 'noDoseRecorded: false')).wording.medicines.noDoseRecorded, false);
 });
 
-test('trap READ AS TYPED: a plain number 12 where TEXT is needed is a number; the checker stops it', () => {
+test('trap READ AS TYPED: a plain number 12 where TEXT is needed is a number', () => {
   const file = readYamlStrict(yamlText.replace(TEXT_SLOT, 'noDoseRecorded: 12'));
-  assert.strictEqual(file.wording.liveCards.noDoseRecorded, 12);
-  assert.ok(checkRuleSet(file).some((p) => p.startsWith('wording.liveCards.noDoseRecorded: must be some text')));
+  assert.strictEqual(file.wording.medicines.noDoseRecorded, 12);
 });
 
-test('trap READ AS TYPED: a plain whole number is a number and the checker accepts it in a number setting', () => {
+test('trap READ AS TYPED: a plain whole number is a number', () => {
   for (const [typed, value] of [['0', 0], ['7', 7], ['120000', 120000], ['-3', -3], ['0.05', 0.05], ['12.5', 12.5]]) {
-    assert.strictEqual(readYamlStrict(withSlot(typed)).numbers.timing.cprCycleMs, value, typed);
+    assert.strictEqual(readYamlStrict(withSlot(typed)).settings.timing.cprCycleMs, value, typed);
   }
 });
 
-test('trap READ AS TYPED: a merge key << is an ordinary name "<<" (nothing is merged); the checker stops it as an unknown setting', () => {
-  const file = readYamlStrict(yamlText.replace(SLOT, SLOT + '\n    <<:\n      adrenalineIntervalMs: 1'));
-  assert.deepEqual(file.numbers.timing['<<'], { adrenalineIntervalMs: 1 });
-  assert.strictEqual(file.numbers.timing.adrenalineIntervalMs, 240000, 'the real setting is not overwritten');
-  assert.ok(checkRuleSet(file).some((p) => p.startsWith('numbers.timing.<<: is not a setting the app knows')));
+test('trap READ AS TYPED: a merge key << is an ordinary name "<<" (nothing is merged)', () => {
+  const file = readYamlStrict(yamlText.replace(SLOT, SLOT + '\n    <<:\n      warningAtMs: 1'));
+  assert.deepEqual(file.settings.timing['<<'], { warningAtMs: 1 });
+  assert.strictEqual(file.settings.timing.warningAtMs, 30000, 'the real setting is not overwritten');
 });
 
 test('trap READ AS TYPED: a name __proto__ is an ordinary name; it changes nothing about other groups', () => {
@@ -216,7 +204,7 @@ const END_MARK_TRAPS = [
   ['text after the end mark', yamlText + 'a: 1\n', NO_MARK_MESSAGE],
   ['text after the end mark and a second end mark', yamlText + 'a: 1\n...\n', /end mark \.\.\. before the last line/],
   ['the end mark twice', yamlText + END, /end mark \.\.\. before the last line/],
-  ['an end mark in the middle', yamlText.replace('\nnumbers:\n', '\n...\nnumbers:\n'), /end mark \.\.\. before the last line/],
+  ['an end mark in the middle', yamlText.replace('\nsettings:\n', '\n...\nsettings:\n'), /end mark \.\.\. before the last line/],
   ['a second document after an end mark', BODY + '...\n---\nb: 1\n...\n', /end mark \.\.\. before the last line/],
   ['a blank line then the end mark with a second blank line after it', BODY + '...\n\n', NO_MARK_MESSAGE],
   ['an empty file', '', NO_MARK_MESSAGE],
@@ -248,43 +236,32 @@ test('the real file cut at EVERY character, and at every line break, is refused 
     assert.match(refusal(yamlText.slice(0, at + 1)) ?? 'it was read', NO_MARK_MESSAGE, 'cut after line break at ' + at);
     lineCuts++;
   }
-  assert.ok(lineCuts > 1000, 'the file has well over 1000 lines');
+  assert.ok(lineCuts > 400, 'the file has well over 400 lines');
   assert.ok(yamlText.length - yamlText.lastIndexOf('\nnotes:\n') > 300, 'the last 300 characters are inside notes, the last part');
 });
 
-test('the end mark is not data: the values read are exactly the values of the frozen JSON file, with nothing extra', () => {
-  const frozen = withApprovedChanges(JSON.parse(readFileSync(at('tests/baseline/nz-eas-before-yaml.json'), 'utf8'))); // plus approved A-table changes
-  assert.deepStrictEqual(readYamlStrict(yamlText), frozen);
-  assert.deepEqual(Object.keys(readYamlStrict(yamlText)), ['about', 'numbers', 'wording', 'checklists', 'equipment', 'sources', 'notes']);
-});
-
-// The top-level names must be exactly about, numbers, wording, checklists, equipment, sources, notes, in that order.
-const NAMES = ['about', 'numbers', 'wording', 'checklists', 'equipment', 'sources', 'notes'];
+// The top-level names must be exactly about, settings, wording, notes, in that order.
+const NAMES = ['about', 'settings', 'wording', 'notes'];
 const whole = () => readYamlStrict(yamlText);
+const WRONG = /must hold exactly these parts, in this order: about, settings, wording, notes \(found: /;
 const NAME_TRAPS = [
-  ['a part missing: wording', () => { const f = whole(); delete f.wording; return f; }, /missing part: wording\./],
-  ['about missing', () => { const f = whole(); delete f.about; return f; }, /missing part: about\./],
-  ['notes missing', () => { const f = whole(); delete f.notes; return f; }, /missing part: notes\./],
-  ['everything missing but notes', () => ({ notes: whole().notes }), /missing part: about, numbers, wording, checklists, equipment, sources\./],
-  ['an extra name at the end', () => ({ ...whole(), extra: 1 }), /part it should not have: extra\./],
-  ['an extra name at the start', () => ({ extra: 1, ...whole() }), /part it should not have: extra\./],
-  ['a spelling mistake in a name (Numbers)', () => { const { numbers, ...rest } = whole(); return { ...rest, Numbers: numbers }; }, /missing part: numbers\./],
-  ['numbers and wording swapped', () => { const f = whole(); return { ...f, numbers: f.wording, wording: f.numbers }; }, null], // same names, same order: values are the checker's job
-  ['two parts in the other order', () => { const { numbers, wording, ...rest } = whole(); return { about: rest.about, wording, numbers, ...rest }; }, /wrong order/],
-  ['about moved to the end', () => { const { about, ...rest } = whole(); return { ...rest, about }; }, /wrong order/],
-  ['notes moved to the start', () => { const { notes, ...rest } = whole(); return { notes, ...rest }; }, /wrong order/],
-  ['the whole file reversed', () => Object.fromEntries(Object.entries(whole()).reverse()), /wrong order/],
+  ['a part missing: wording', () => { const f = whole(); delete f.wording; return f; }, WRONG],
+  ['about missing', () => { const f = whole(); delete f.about; return f; }, WRONG],
+  ['everything missing but notes', () => ({ notes: whole().notes }), WRONG],
+  ['an extra name at the end', () => ({ ...whole(), extra: 1 }), WRONG],
+  ['a spelling mistake in a name (Settings)', () => { const { settings, ...rest } = whole(); return { about: rest.about, Settings: settings, wording: rest.wording, notes: rest.notes }; }, WRONG],
+  ['two parts in the other order', () => { const { about, settings, wording, notes } = whole(); return { about, wording, settings, notes }; }, WRONG],
+  ['the whole file reversed', () => Object.fromEntries(Object.entries(whole()).reverse()), WRONG],
+  ['an empty part', () => ({ ...whole(), wording: {} }), /has an empty part: wording/],
 ];
 for (const [what, make, says] of NAME_TRAPS) {
   test(`trap REFUSED (top-level names): ${what}`, () => {
     const text = rulesFileText(make());
-    if (says) assert.throws(() => parseRules(text), says);
-    else assert.doesNotThrow(() => parseRules(text));
+    assert.throws(() => parseRules(text), says);
   });
 }
 
-test('the standard names are exactly about, numbers, wording, checklists, equipment, sources, notes and the real file has them in that order', () => {
-  assert.deepEqual(NAMES, Object.keys(JSON.parse(readFileSync(at('tests/baseline/nz-eas-before-yaml.json'), 'utf8'))), 'the same order as the frozen JSON file');
+test('the standard names are exactly about, settings, wording, notes and the real file has them in that order', () => {
   assert.deepEqual(Object.keys(whole()), NAMES);
   assert.doesNotThrow(() => parseRules(yamlText));
 });
@@ -322,7 +299,7 @@ test(`the writer returns each of ${AWKWARD.length} awkward texts exactly: as a v
 });
 
 test(`the writer returns every text and name in the real rules file (${REAL_TEXTS.length}) exactly`, () => {
-  assert.ok(REAL_TEXTS.length > 1000);
+  assert.ok(REAL_TEXTS.length > 600);
   const back = readYamlStrict(rulesFileText({ list: REAL_TEXTS }));
   assert.deepStrictEqual(back.list, REAL_TEXTS);
 });
@@ -343,6 +320,11 @@ test('the writer layout: 2-space indent, one value per line, lists with "- ", em
   assert.equal(rulesFileText({ a: shared, b: shared }), 'a:\n  x: 1\nb:\n  x: 1\n...\n', 'the same object used twice is written out twice, never as an anchor');
 });
 
+test('the equipment file is also in the standard layout', () => {
+  const text = readFileSync(at(FILES.equipment.path), 'utf8');
+  assert.equal(rulesFileText(readFilePart('equipment', text)), text);
+});
+
 test('the real rules file is exactly what the writer writes, and writing what the reader reads gives it back byte for byte', () => {
   assert.equal(rulesFileText(readYamlStrict(yamlText)), yamlText);
   assert.equal(rulesFileText(readYamlStrict(rulesFileText(readYamlStrict(yamlText)))), yamlText);
@@ -350,7 +332,7 @@ test('the real rules file is exactly what the writer writes, and writing what th
 });
 
 test('a file with the same values written in another layout is read the same but is NOT the standard file (so the editor and tests can tell)', () => {
-  const other = yamlText.replace('cprCycleMs: 120000', 'cprCycleMs: 120000   ').replace('  weight:\n', '\n  weight:\n');
+  const other = yamlText.replace('cprCycleMs: 120000', 'cprCycleMs: 120000   ').replace('  undoSteps:', '\n  undoSteps:');
   assert.deepStrictEqual(readYamlStrict(other), readYamlStrict(yamlText));
   assert.notEqual(rulesFileText(readYamlStrict(other)), other);
 });
@@ -381,13 +363,6 @@ test('the vendored reader is one self-contained module: it imports nothing, so a
   assert.deepEqual(tree.body.filter((node) => node.type === 'ExportNamedDeclaration' && node.source), [], 'it re-exports nothing from elsewhere');
   assert.ok(!/\brequire\(|import\(/.test(readFileSync(at('src/vendor/js-yaml.mjs'), 'utf8')));
   assert.ok(!/\(\?<[=!]/.test(readFileSync(at('src/vendor/js-yaml.mjs'), 'utf8')), 'no regex look-behind (older Safari cannot even load a file that has one)');
-});
-
-test('the lock-in test does not scan the vendored reader (it holds no clinical text), and the reader is not in the scanned folders', () => {
-  const lockIn = readFileSync(at('tests/step3a-lock-in.test.mjs'), 'utf8');
-  const dirs = lockIn.match(/const DIRS = \[([^\]]*)\]/)[1];
-  assert.ok(!dirs.includes('vendor'), 'the lock-in test scans: ' + dirs);
-  assert.ok(dirs.includes('src/rules'), 'but it still scans the reader and writer written for the app (src/rules)');
 });
 
 test('the shipped app files (not the vendored reader) say where the reader comes from, and the licence file is kept next to it', () => {

@@ -1,120 +1,49 @@
-/* Builds the screens (live, causes, checklists, log, guidance) and the 250 ms tick.
-   The rebuild preserved the original behaviour first; later approved changes are marked below.
-   Shared screen and session state lives in st (see state.js). */
-import { $, R, T, paras } from './base.js';
+/* Builds the screens (Live, Guidance, checklists, Log) and the 250 ms tick. The medicine cards, the shock energy and
+   every guideline sentence come from the card engine through cards.js. Screen and session state lives in st (state.js). */
+import { $, R, T } from './base.js';
 import {
   clock,
   countdown,
   esc,
-  formatGuidelineReference,
   normalizeGuidelineReferences,
   time,
 } from './format.js';
-import { sheet } from './sheets.js';
-import { finished, logRows, st, torsades } from './state.js';
+import { CHECKLISTS, doseTexts, dosesRecorded, linesMarkup, liveCards, namedCard, recordButton } from './cards.js';
+import { logRows, sheet } from './sheets.js';
+import { finished, st } from './state.js';
 
-/* True when an amiodarone dose is due (rule in src/engine/drug-cards.js: amiodaroneDue). */
-export function amioDue() {
-  return R.amiodaroneDue(st.s);
+/* One medicine card on the Live screen, whatever the drug: dose, its guideline lines, clock, record button and links. */
+function medicineCard(card) {
+  const { drug } = card.record;
+  const button = recordButton(card);
+  const tap = card.record.unit === 'mg' ? 'drug' : 'support'; // both record through recordMedicine (session.js); the recorded test cases tap these names
+  const doseClass = card.dose.lines[0]?.kind === 'cell' ? 'child' : 'words';
+  return `<section class="drug ${drug}" id="${drug}Card"><h3>${card.title}</h3>` +
+    `<div class="drug-dose ${doseClass}" data-as-written>${doseTexts(card).map(esc).join('<br>')}</div>` +
+    linesMarkup(card.lines) +
+    `<strong class="drug-clock" id="${drug}Clock">${T('medicines.emptyClock')}</strong>` +
+    `<p class="caption" id="${drug}Status"></p>` +
+    `<button class="record" data-${tap}="${drug}" ${button.disabled ? 'disabled' : ''}>${button.text}</button>` +
+    '<div class="drug-links">' +
+    `<button class="administration-link" data-drug-info="${drug}" aria-label="${T('medicines.administrationAria', { name: card.title })}">${T('medicines.administrationLink')}</button>` +
+    `<button class="alternate" data-custom-drug="${drug}" aria-label="${T('medicines.otherAria', { name: card.title.toLowerCase() })}">${T('medicines.otherLink')}</button>` +
+    '</div></section>';
 }
 
-/* A2 (owner-approved): the amiodarone card appears only when a dose is due. Once it has appeared it stays for
-   that patient, even if a shock is later voided or undone. It also shows whenever a dose is already recorded. */
-export function amioCardVisible() {
-  if (amioDue()) st.amioShownFor = st.s.id;
-  return st.amioShownFor === st.s.id || R.counts(st.s).amio >= 1;
-}
-
-/* A2: what sits in the lower drug slot before the amiodarone card is due (no dose, no button). */
-export function amioPendingCard() {
-  const [first, second] = R.RULES.numbers.amiodarone.dueAtShocks;
-  return `<section class="drug drug-pending" id="amiodaronePending"><h3>${T('drugNames.amiodarone')}</h3><p class="pending-note">${R.wording('amiodaroneNotYetDue', { first, second })}</p></section>`;
-}
-
-/* One drug card (adrenaline or amiodarone) on the Live screen. */
-export function drugCard(type) {
-  const isAdrenaline = type === 'adrenaline',
-    name = T(isAdrenaline ? 'drugNames.adrenaline' : 'drugNames.amiodarone'),
-    doseReference = R.dose(st.s),
-    counts = R.counts(st.s),
-    value = R.doseFor(st.s, type),
-    blocked = !isAdrenaline && torsades(),
-    secondDoseEarly = !isAdrenaline && R.secondAmiodaroneEarly(st.s), // C6b-2: second dose is not an option before the 6th shock
-    needsClinicalAdvice = !isAdrenaline && R.childAmiodaroneAdvice(st.s), // C6b: child second amiodarone dose has no source
-    selectDose = needsClinicalAdvice && secondDoseEarly && !blocked && !st.s.special && !['ROSC', 'Ended'].includes(st.s.phase),
-    canRecordSuggestedDose =
-      doseReference &&
-      !needsClinicalAdvice &&
-      !secondDoseEarly &&
-      !st.s.special &&
-      !blocked &&
-      (isAdrenaline || !R.amiodaroneDosesComplete(st.s)) &&
-      !['ROSC', 'Ended'].includes(st.s.phase),
-    adrenalineLocked = isAdrenaline && R.lockLeft(st.s, 'adrenaline') > 0, // A5: greyed out for 3 min 30 s after a dose
-    lockAttribute = adrenalineLocked ? ` data-a5-free="${canRecordSuggestedDose ? 1 : 0}"` : ''; // remembers whether it is otherwise usable, to free it later
-  // Keep this precedence: the same conditions can be true at the same time.
-  let doseText;
-  if (needsClinicalAdvice) doseText = R.wording('childSecondAmiodarone');
-  else if (secondDoseEarly) doseText = R.wording('amiodaroneSecondNotYetDue', { second: R.RULES.numbers.amiodarone.dueAtShocks[1] });
-  else if (doseReference && value === null) doseText = ''; // A10: a child's second dose has no number (two doses recorded: empty line)
-  else if (doseReference) doseText = esc(T('liveCards.doseMgIv', { dose: value }));
-  else doseText = T('liveCards.enterWeight');
-
-  let buttonText = '';
-  if (!selectDose) {
-    if (canRecordSuggestedDose) buttonText = T('liveCards.recordDoseMgIv', { dose: value });
-    else if (blocked) buttonText = R.guideText('withholdTorsades');
-    else if (needsClinicalAdvice) buttonText = R.wording('childSecondAmiodarone');
-    else if (secondDoseEarly) buttonText = T('liveCards.notYetDue');
-    else if (st.s.special) buttonText = T('liveCards.manualReview');
-    else if (!isAdrenaline && counts.amio >= R.RULES.numbers.amiodarone.dueAtShocks.length) buttonText = R.guideText('maxDosesRecorded', { maxDoses: R.RULES.numbers.amiodarone.dueAtShocks.length });
-    else if (st.s.phase === 'ROSC') buttonText = T('liveCards.roscRecorded');
-    else if (st.s.phase === 'Ended') buttonText = T('liveCards.sessionEnded');
-    else buttonText = T('liveCards.weightNeeded');
-  }
-  const doseClass = R.isPaediatric(st.s) && doseReference ? 'child' : '';
-  const recordButton = selectDose
-    ? '<button class="record" data-select-dose="amiodarone">' + T('liveCards.selectDose') + '</button>'
-    : `<button class="record" data-drug="${type}"${lockAttribute} ${
-        canRecordSuggestedDose && !adrenalineLocked ? '' : 'disabled'
-      }>${buttonText}</button>`;
-
-  // Joining fragments without whitespace keeps the existing rendered markup.
-  return [
-    `<section class="drug" id="${type}Card"><h3>${name}</h3>`,
-    `<div class="drug-dose ${doseClass}">${doseText}</div>`,
-    `<strong class="drug-clock" id="${type}Clock">${T('liveCards.emptyClock')}</strong>`,
-    `<p class="caption" id="${type}Status"></p>`,
-    recordButton,
-    '<div class="drug-links">',
-    `<button class="administration-link" data-drug-info="${type}" aria-label="${T('liveCards.administrationAria', { name })}">${T('liveCards.administrationLink')}</button>`,
-    `<button class="alternate" data-custom-drug="${type}" aria-label="${T('liveCards.otherAria', { name: name.toLowerCase() })}">${T('liveCards.otherLink')}</button>`,
-    '</div></section>',
-  ].join('');
-}
-
-/* Header "Pt weight (kg)" button, with the shock energy calculated from the weight. */
+/* Header "Pt weight (kg)" button, with the shock energy under it once a weight is entered (owner decision 26). */
 export function weightHeader() {
   const weight = st.s.weight;
-  const energy = R.joules(weight);
   const weightLabel = weight ? T('weightHeader.buttonAriaWithValue', { weight: esc(weight) }) : T('weightHeader.buttonAria');
   const displayedWeight = weight ? T('weightHeader.weightKg', { weight: esc(weight) }) : T('weightHeader.enterKg');
-  const energyReference = weight
-    ? `<small class="header-energy" title="${R.guideText('headerEnergyTitle')}">${T(st.s.weightSource.startsWith('Estimated') ? 'weightHeader.energyEstimated' : 'weightHeader.energy', { energy })}</small>`
-    : '';
-  const padsPrompt = R.needsPaediatricPads(weight)
-    ? `<div class="pads-prompt"><span aria-hidden="true">▰ ▰</span> ${R.guideText('padsPrompt')}</div>`
-    : '';
-  const specialFlag = st.s.special
-    ? '<span class="special-flag">' + T('weightHeader.specialFlag') + '</span>'
-    : '';
-
+  const energy = weight ? doseTexts(namedCard('shock-energy')).map(esc).join(' ') : '';
   return [
     '<div class="weight-row">',
     `<button data-action="weight" class="weight-button" aria-label="${weightLabel}">`,
     `<span>${T('weightHeader.buttonLabel')}</span><strong>${displayedWeight}</strong>`,
-    energyReference,
-    '</button>', padsPrompt, specialFlag, '</div>',
+    energy ? `<small class="header-energy" data-as-written>${energy}</small>` : '',
+    '</button>',
+    st.s.special ? '<span class="special-flag">' + T('weightHeader.specialFlag') + '</span>' : '',
+    '</div>',
   ].join('');
 }
 
@@ -154,17 +83,10 @@ export function openCycleLog() {
   );
 }
 
-// Evaluate the lower slot after the adrenaline card, as in the original screen.
-function lowerDrugCard() {
-  const mode = R.lowerCard(st.s);
-  return mode === 'amiodarone'
-    ? (amioCardVisible() ? drugCard('amiodarone') : amioPendingCard())
-    : supportCard(mode);
-}
-
 /* The Live tab screen. */
 export function liveView() {
-  const c = R.counts(st.s);
+  const shocks = R.shocks(st.s);
+  const medicines = liveCards().filter((card) => ['top', 'lower'].includes(card.place));
   const stopped = ['ROSC', 'Ended'].includes(st.s.phase);
   const startAction = stopped ? (st.s.phase === 'ROSC' ? 'rearrest' : 'export') : 'start';
   const startLabel = T(stopped ? (st.s.phase === 'ROSC' ? 'liveScreen.rearrestButton' : 'liveScreen.exportButton') : 'liveScreen.startButton');
@@ -184,8 +106,8 @@ export function liveView() {
     `<svg class="shock-bolt" viewBox="0 0 24 32" aria-hidden="true">` +
     `<path d="M14 1 1 19h9l-1 12 14-20h-9z"/>` +
     `</svg>` +
-    `<strong>${c.shocks}</strong>` +
-    `<span>${T(c.shocks === 1 ? 'liveScreen.shockOne' : 'liveScreen.shockMany')}</span>` +
+    `<strong>${shocks}</strong>` +
+    `<span>${T(shocks === 1 ? 'liveScreen.shockOne' : 'liveScreen.shockMany')}</span>` +
     `</span>` +
     `</button>` +
     `<button class="previous-shock" data-action="previous-shock" aria-label="${T('liveScreen.previousShockAria')}"><span class="ps-plus" aria-hidden="true">+</span><span class="ps-words">${T('liveScreen.previousShock')}</span></button>` +
@@ -223,7 +145,7 @@ export function liveView() {
     `</button>` +
     `</div>`;
   return timer + accessCards +
-    `<div class="drug-grid">${drugCard('adrenaline')}${lowerDrugCard()}</div>
+    `<div class="drug-grid">${medicines.map(medicineCard).join('')}</div>
 ${st.s.phase === 'ROSC' ? '<button class="postrosc-main" data-action="postrosc">' + T('liveScreen.postRoscButton') + '</button>' : ''}
 <div class="tools-row">` +
     `<button data-action="interventions" ${finished() ? 'disabled' : ''}>` +
@@ -234,30 +156,30 @@ ${st.s.phase === 'ROSC' ? '<button class="postrosc-main" data-action="postrosc">
 }
 
 /* The latest checklist event (ticked or unticked) for one checklist item. */
-export function checkStatus(key) {
+function checkStatus(key) {
   return R.active(st.s)
     .filter((e) => e.type === 'checklist' && e.key === key)
     .at(-1);
 }
 
-/* The checklist screen. */
+/* The checklist screen. A row with no tick box is a printed section heading. */
 export function checksView() {
-  const list = R.RULES.checklists.lists.find((c) => c.id === st.checklist);
-  const done = list.items.filter((_, i) => checkStatus(st.checklist + ':' + i)?.checked).length;
-  const items = list.items.map((text, i) => {
-    const key = list.id + ':' + i;
+  const list = CHECKLISTS.find((c) => c.id === st.checklist);
+  const done = list.items.filter((_, i) => checkStatus(list.id + ':' + i)?.checked).length;
+  const rows = list.rows.map(({ text, index }) => {
+    if (index === null) return `<h3 class="check-heading" data-as-written>${esc(text)}</h3>`;
+    const key = list.id + ':' + index;
     const event = checkStatus(key);
     const timestamp = event?.checked ? `<time>${time(event.at)}</time>` : '';
     return `<label class="check-item">` +
       `<input type="checkbox" aria-label="${esc(text)}" data-check="${key}" ${event?.checked ? 'checked' : ''} ${finished() ? 'disabled' : ''}>` +
       `<span>${esc(text)}${timestamp}</span></label>`;
   }).join('');
-  const introduction = list.intro ? ' ' + list.intro : '';
-  const source = formatGuidelineReference(list.code.split(' · ')[0]);
+  const source = T('references.guidelineCode', { code: list.code });
   return `<button class="check-back" data-tab="${st.checkReturn}">${T('checks.back')}</button>` +
     `<div class="row"><h2>${list.label}</h2><span class="muted">${done}/${list.items.length}</span></div>` +
-    `<p class="caption">${list.code} · ${T('checks.eachTick')}${introduction}</p>` +
-    `<div class="panel" style="padding:0">${items}</div>` +
+    `<p class="caption">${source} · ${T('checks.eachTick')}</p>` +
+    `<div class="panel" style="padding:0">${rows}</div>` +
     `<a href="${list.pdf}" target="_blank" rel="noopener">${T('checks.originalLink', { source })}</a>` +
     `<p class="caption">${T('checks.disclaimer')}</p>`;
 }
@@ -338,12 +260,12 @@ export function render() {
 
 /* Caption is derived from the cycle; it never creates an event. */
 function cycleCaption(t, on, running, due, stopped) {
-  const timing = R.RULES.numbers.timing;
+  const timing = R.RULES.settings.timing;
   if (stopped) return T('liveScreen.captionRecordedAt', { time: time(st.s.end) });
   if (due) return t.late > timing.overdueShownAfterMs ? T('liveScreen.captionDueLate', { late: clock(t.late) }) : T('liveScreen.captionDue');
   if (on && !running) return T('liveScreen.captionPaused');
   if (running && t.left <= timing.prepareAtMs) return T('liveScreen.captionPrepare');
-  if (running && t.left <= timing.warningAtMs) return T('liveScreen.captionWarning');
+  if (running && t.left <= timing.warningAtMs) return T('liveScreen.captionWarning', { warningSeconds: timing.warningAtMs / 1000 });
   return T(running ? 'liveScreen.captionRunning' : 'liveScreen.captionReady');
 }
 
@@ -365,7 +287,7 @@ function tickCycle(t, on, running, due, stopped) {
   const alertText = due ? T('liveScreen.cycleCompleteAlert') : '';
   if ($('cycleAlert').textContent !== alertText) $('cycleAlert').textContent = alertText;
   $('timerPanel').classList.toggle('due', due);
-  $('timerPanel').classList.toggle('prepare', running && t.left > 0 && t.left <= R.RULES.numbers.timing.prepareAtMs);
+  $('timerPanel').classList.toggle('prepare', running && t.left > 0 && t.left <= R.RULES.settings.timing.prepareAtMs);
   $('timerPanel').classList.toggle('stopped', stopped);
   $('timerPanel').classList.toggle('ready', st.s.phase === 'Ready');
   $('progress').style.strokeDashoffset = String(
@@ -377,52 +299,34 @@ function tickCycle(t, on, running, due, stopped) {
   $('startCycle').hidden = on;
 }
 
-/* Status text is a reminder derived from the session, not a recorded dose.
-   Keep the order: several conditions can apply at once. */
-function adrenalineStatus(remaining, enabled) {
-  if (!enabled) return T('liveCards.reviewInactive');
-  if (remaining === null) return T('liveCards.noDoseRecorded');
-  if (remaining < 0) return R.guideText('adrenalineOverdue');
-  return R.guideText('adrenalineUntilReview');
-}
-
-function amiodaroneStatus(elapsed, count, enabled, due) {
-  if (torsades()) return R.guideText('withholdTorsades');
-  if (!enabled) return T('liveCards.reviewInactive');
-  if (due) return T(count ? 'liveCards.reviewSecondDose' : 'liveCards.reviewFirstDose');
-  const [first, second] = R.RULES.numbers.amiodarone.dueAtShocks;
-  if (count >= R.RULES.numbers.amiodarone.dueAtShocks.length) return T('liveCards.sinceLastDose');
-  if (elapsed === null) return R.guideText('amiodaroneReviewAt', { shocks: count ? second : first });
-  return T('liveCards.sinceLastDose');
-}
-
-/* Update medication review clocks and release an expired display lock. */
-function tickMedicines(t, c, on) {
-  const enabled = on && !st.s.special;
-  $('adrenalineClock').textContent =
-    t.adr === null ? T('liveCards.emptyClock') : t.adr < 0 ? T('liveCards.overdueClock', { time: clock(-t.adr) }) : countdown(t.adr);
-  $('adrenalineStatus').textContent = adrenalineStatus(t.adr, enabled);
-  $('adrenalineCard').classList.toggle('attention', enabled && t.adr !== null && t.adr <= R.RULES.numbers.timing.adrenalineHighlightMs);
-  /* A5: while the lock runs the adrenaline button is greyed out (set when the card is drawn); when the
-     3 min 30 s are up, free it again, but only if it was otherwise usable (weight entered, not ROSC, etc.). */
-  const adrBtn = $('adrenalineCard').querySelector('button[data-a5-free]');
-  if (adrBtn && R.lockLeft(st.s, 'adrenaline') === 0) {
-    adrBtn.disabled = adrBtn.dataset.a5Free !== '1';
-    adrBtn.removeAttribute('data-a5-free');
+/* The clock, status line and highlight of one medicine card. Status text describes the record; it never records.
+   A card with a timer (adrenaline) counts down to its next dose; the others count up from the last dose. */
+function tickMedicine(card, running) {
+  const { drug } = card.record;
+  const enabled = running && !st.s.special;
+  const button = recordButton(card);
+  const record = $(drug + 'Card').querySelector('.record');
+  if (record.disabled !== button.disabled) record.disabled = button.disabled; // the double-tap lock has ended
+  let clockText, status, attention;
+  if (card.timer) {
+    const { leftMs: left, every_min: minutes } = card.timer;
+    clockText = left === null ? T('medicines.emptyClock') : left < 0 ? T('medicines.overdueClock', { time: clock(-left) }) : countdown(left);
+    status = left === null ? T('medicines.noDoseRecorded') : T(left < 0 ? 'medicines.overdue' : 'medicines.untilReview', { minutes });
+    attention = enabled && left !== null && left <= R.RULES.settings.timing.adrenalineHighlightMs;
+  } else {
+    const { last, total } = R.supportStats(st.s, drug);
+    clockText = last ? clock(Date.now() - last.at) : T('medicines.emptyClock');
+    status = total ? T('medicines.fluidTotal', { total }) : card.doses.count ? dosesRecorded(card.doses.count) : '';
+    attention = enabled && card.group === 'amiodarone' && !card.doses.complete; // a dose is due
   }
-  if (R.lowerCard(st.s) === 'amiodarone') {
-    if (!amioCardVisible()) return; // A2: placeholder tile has nothing to update
-    const due = amioDue();
-    $('amiodaroneClock').textContent = t.amio === null ? T('liveCards.emptyClock') : clock(t.amio);
-    $('amiodaroneStatus').textContent = amiodaroneStatus(t.amio, c.amio, enabled, due);
-    $('amiodaroneCard').classList.toggle('attention', due);
-  } else tickSupport(R.lowerCard(st.s), enabled);
+  $(drug + 'Clock').textContent = clockText;
+  $(drug + 'Status').textContent = enabled ? status : T('medicines.reviewInactive');
+  $(drug + 'Card').classList.toggle('attention', attention);
 }
 
 /* Runs four times a second: updates clocks, cycle countdown, ring, drug timers and prompts. */
 export function tick() {
-  const t = R.timing(st.s),
-    c = R.counts(st.s);
+  const t = R.timing(st.s);
   $('appClock').textContent = clock(t.app);
   $('resusClock').textContent = clock(t.resus);
   document
@@ -436,126 +340,69 @@ export function tick() {
     due = on && t.left === 0,
     stopped = ['ROSC', 'Ended'].includes(st.s.phase);
   tickCycle(t, on, running, due, stopped);
-  tickMedicines(t, c, on);
+  for (const card of liveCards()) if (card.record) tickMedicine(card, on);
 }
 
-/* "Guidance & sources" pop-up: what the app is and is not, with links to the guideline PDFs. */
-export function guidance() {
-  const guidelineLinks = R.RULES.sources.guidanceLinks
-    .map((id) => R.RULES.sources.guidelines[id])
-    .map((g) => `<a href="${g.pdf}" target="_blank" rel="noopener">${g.label} · ${T('references.guidelineLink', { code: g.code })}</a>`).join('');
-  sheet(
-    T('guidance.sourcesTitle'),
-    paras('guidanceIntro') +
-    `<div class="stack">${guidelineLinks}</div><details class="panel"><summary>${R.guideText('guidanceRsiTitle')}</summary>` +
-    paras('guidanceRsi') + `</details>` +
-    `<p class="caption">${R.guideText('guidanceCaption')}</p>`,
-  );
-}
-
-/* Live-screen support card: magnesium for torsades or fluids for PEA / Asystole / Other. */
-export function supportCard(type) {
-  const mag = type === 'magnesium';
-  const ref = mag ? R.magnesiumReference(st.s) : R.fluidReference(st.s);
-  const stats = R.supportStats(st.s, type);
-  let value;
-  if (mag) value = ref.dose === null ? T('liveCards.doseClinicalReview') : T('liveCards.doseMmolIv', { dose: ref.dose });
-  else if (ref.min === null) value = T('liveCards.enterWeight');
-  else value = ref.max === null ? T('liveCards.volumeMlIvTableOnly', { min: ref.min }) : T('liveCards.volumeMlIv', { min: ref.min, max: ref.max }); // A19: a child has the table volume only
-
-  const enabled = !st.s.special && !['ROSC', 'Ended'].includes(st.s.phase);
-  const maxDoses = R.RULES.numbers.magnesium.maxDoses;
-  const canRef = enabled && (!mag || (ref.dose !== null && stats.count < maxDoses));
-  let label;
-  if (!mag) label = T('liveCards.recordFluid');
-  else if (stats.count >= maxDoses) label = R.guideText('maxDosesRecorded', { maxDoses });
-  else if (ref.dose === null) label = T('liveCards.reviewDose');
-  else if (stats.count) label = T('liveCards.recordRepeat');
-  else label = T('liveCards.recordMmolIv', { dose: ref.dose });
-
-  let buttonText = label;
-  if (!enabled) {
-    if (st.s.phase === 'ROSC') buttonText = T('liveCards.roscRecorded');
-    else if (st.s.phase === 'Ended') buttonText = T('liveCards.sessionEnded');
-    else buttonText = T('liveCards.manualReview');
-  }
-  return `<section class="drug ${type}" id="${type}Card"><h3>${mag ? T('drugNames.magnesium') : R.guideText('fluidsCardTitle')}</h3>` +
-      `<div class="drug-dose">${esc(value)}</div>` +
-      `<strong class="drug-clock" id="supportClock">${T('liveCards.emptyClock')}</strong>` +
-      `<p class="caption" id="supportStatus"></p>` +
-      `<button class="record" data-support="${type}" ${canRef ? '' : 'disabled'}>${buttonText}</button><div class="drug-links"><button class="administration-link" data-drug-info="${type}">${T('liveCards.administrationLink')}</button>` +
-      `<button class="alternate" data-custom-drug="${type}">${T('liveCards.otherLink')}</button></div></section>`;
-}
-
-/* Per-tick text for that card: time since last dose and status line. */
-export function tickSupport(type, enabled) {
-  const stats = R.supportStats(st.s, type);
-  $('supportClock').textContent = stats.last ? clock(Date.now() - stats.last.at) : T('liveCards.emptyClock');
-  let status;
-  if (!enabled) {
-    status = T('liveCards.reviewInactive');
-  } else if (type === 'magnesium') {
-    if (stats.count >= R.RULES.numbers.magnesium.maxDoses) status = R.guideText('magnesiumMaxDosesStatus');
-    else if (stats.count) status = R.guideText('magnesiumRepeatStatus');
-    else status = R.guideText('magnesiumFirstStatus');
-  } else if (stats.total) {
-    status = T('liveCards.fluidRecordedTotal', { total: stats.total });
-  } else {
-    const latest = R.latestLowerRhythm(st.s);
-    const rhythm = latest === 'Asystole' || latest === 'Other' ? latest : 'PEA';
-    status = T('liveCards.fluidReviewVolume', { rhythm });
-  }
-  $('supportStatus').textContent = status;
-}
-
-/* The Guidance tab: a button for each checklist. */
+/* The Guidance tab: the checklists, the two reference pop-ups and the reversible causes. */
 export function guidanceGrid() {
-  const checklistButtons = R.RULES.checklists.lists
+  const checklistButtons = CHECKLISTS
     .map((c) => `<button data-open-check="${c.id}">${T('guidance.checklistButton', { label: c.label })}</button>`).join('');
-  const weight = st.s.weight ? T('weightHeader.weightKg', { weight: esc(st.s.weight) }) : T('liveCards.enterWeight');
-  const age = st.s.age ? T('guidance.ageYears', { age: esc(st.s.age) }) : T('guidance.ageCriteria');
-  const causeButtons = R.RULES.checklists.causes
-    .map((c) => `<button data-cause-guide="${c.id}">${c.name}</button>`).join('');
+  const weight = st.s.weight ? T('weightHeader.weightKg', { weight: esc(st.s.weight) }) : T('medicines.enterWeight');
+  const years = R.wholeAge(st.s.age);
+  const age = years === null ? T('guidance.ageCriteria') : R.ageInWords(years);
+  const causes = namedCard('reversible-causes');
   return `<h2>${T('guidance.heading')}</h2><div class="guidance-grid">${checklistButtons}` +
     `<button data-reference="rsi">${T('guidance.rsiButton')}<br><small>${weight}</small></button>` +
     `<button data-reference="tubes">${T('guidance.tubesButton')}<br><small>${age}</small></button></div>` +
-    `<section class="causes-board"><h3>${T('guidance.causesHeading')}</h3><div>${causeButtons}</div></section>`;
+    `<section class="causes-board"><h3>${causes.title}</h3><div class="card-lines">${linesMarkup(causes.lines)}</div></section>`;
 }
 
-/* Reference pop-up opened from Guidance (RSI doses, tube sizes), looked up from weight or age. */
+/* The value of one table column on a card opened on request: the number, or null where the table prints none. */
+const cellValue = (card, column) => card.dose.lines.find((line) => line.column === column)?.value ?? null;
+
+/* Reference pop-ups opened from Guidance (RSI doses, tube sizes), looked up from weight or age. Opening one records
+   nothing. */
 export function referenceSheet(type) {
-  const w = Number(st.s.weight);
-  if (type === 'rsi') {
-    // These are reference values only; opening this sheet records no medicine (rule: engine rsiDoses).
-    const d = R.rsiDoses(w);
-    // A12: no table column for this weight (5 kg band) shows "Seek clinical advice" and no number
-    const dose = (phrase, value) => (d ? T(phrase, { dose: d[value] }) : R.guideText('rsiNoDose'));
-    const doseList = w
-      ? `<p><b>${T('weightHeader.weightKg', { weight: w })}</b> · ${R.guideText('rsiNotRecorded')}</p><dl>` +
-        `<dt>${T('referenceSheets.fentanylName')}</dt><dd>${dose('referenceSheets.doseMcgIv', 'fentanylMcg')}</dd>` +
-        `<dt>${T('referenceSheets.ketamineUsualName')}</dt><dd>${dose('liveCards.doseMgIv', 'ketamineMg')}</dd>` +
-        `<dt>${T('referenceSheets.ketamineReducedName')}</dt><dd>${dose('liveCards.doseMgIv', 'reducedKetamineMg')}</dd>` +
-        `<dt>${T('referenceSheets.blockerName')}</dt><dd>${dose('liveCards.doseMgIv', 'blockerMg')}</dd></dl>`
-      : '<button class="primary" data-action="weight">' + T('referenceSheets.enterWeightButton') + '</button>';
-    sheet(
-      T('referenceSheets.rsiTitle'),
-      `${doseList}${paras('rsiConditions')}` +
-      `<a href="${R.RULES.sources.guidelines.rsi.pdf}" target="_blank">${T('references.guidelineLink', { code: R.RULES.sources.guidelines.rsi.code })}</a>`,
-    );
-    return;
+  if (type === 'rsi') return rsiSheet();
+  // Tube sizes: a saved weight wins; without one, the weight is read from the age (A18).
+  const fromAge = R.estimate(st.s.age);
+  const known = R.validWeight(st.s.weight) || fromAge !== null || R.adultAge(st.s.age);
+  const card = namedCard('tubes-lma', R.validWeight(st.s.weight) ? st.s : { ...st.s, weight: fromAge === null ? '' : String(fromAge) });
+  const fromAgeCard = namedCard('weight-from-age');
+  let sizes;
+  if (!known) sizes = `<p>${T('referenceSheets.tubeNoAge')}</p>`;
+  else if (card.dose.who === 'adult') sizes = linesMarkup(card.dose.lines);
+  else {
+    const [first, second] = cellValue(card, 'ettSizesMm');
+    const tube = T('referenceSheets.tubeSizes', { sizes: second === undefined ? first : T('referenceSheets.tubeSizeOr', { first, second }) });
+    sizes = `<p><b>${T('referenceSheets.cuffedEtt')}</b> ${tube}</p>` +
+      `<p><b>${T('referenceSheets.lengthAtLips')}</b> ${T('referenceSheets.tubeLength', { cm: cellValue(card, 'ettLengthCm') })}</p>` +
+      `<p>${T('referenceSheets.lma', { size: cellValue(card, 'lmaSize'), cuffMl: cellValue(card, 'lmaCuffMl') })}</p>`;
   }
-  const tube = R.tubeReference(st.s.weight, st.s.age); // rule: engine tubeReference (A18: band table, weight first)
-  const tubeReference = !tube
-    ? paras('tubeNoAge')
-    : tube.adult
-      ? paras('tubeAdult')
-      : `<p><b>${T('referenceSheets.cuffedEtt')}</b> ${tube.size}</p><p><b>${T('referenceSheets.lengthAtLips')}</b> ${tube.length}</p><p>${tube.lma}</p>`;
   sheet(
-    T('referenceSheets.tubesTitle'),
-    `<label>${T('referenceSheets.ageLabel')}<input id="referenceAge" type="number" min="0" max="120" step="any" value="${esc(st.s.age)}"></label>` +
-    `<button data-save-age>${T('referenceSheets.useAgeButton')}</button>${tubeReference}` +
-    `<p class="caption">${R.guideText('tubeCaution')}</p>` +
-    `<h3>${T('referenceSheets.ageEstimateHeading')}</h3><p>${R.wording('tubeSheetAgeEstimate', R.ageEstimateGaps())}</p>` +
-    `<a href="${R.RULES.sources.guidelines.paediatric.pdf}" target="_blank">${T('references.guidelineLink', { code: R.RULES.sources.guidelines.paediatric.code })}</a>`,
+    card.title,
+    `<label>${T('referenceSheets.ageLabel')}<input id="referenceAge" type="number" inputmode="numeric" min="0" max="${R.RULES.settings.maxAgeYears}" step="1" value="${esc(st.s.age)}"></label>` +
+    `<button data-save-age>${T('referenceSheets.useAgeButton')}</button>${sizes}` +
+    linesMarkup(card.lines) +
+    `<h3>${fromAgeCard.title}</h3><p>${R.ageBandList()}</p>${linesMarkup(fromAgeCard.lines)}`,
   );
+}
+
+/* RSI doses: the EAS 9.3 table column for this weight, then the guideline's conditions. */
+function rsiSheet() {
+  const card = namedCard('rsi');
+  const doses = [
+    ['referenceSheets.fentanylName', 'fentanylMcg', 'referenceSheets.doseMcgIv'],
+    ['referenceSheets.ketamineUsualName', 'ketamineMg', 'referenceSheets.doseMgIv'],
+    ['referenceSheets.ketamineReducedName', 'reducedKetamineMg', 'referenceSheets.doseMgIv'],
+    ['referenceSheets.blockerName', 'blockerMg', 'referenceSheets.doseMgIv'],
+  ].map(([name, column, phrase]) => {
+    const dose = cellValue(card, column);
+    return `<dt>${T(name)}</dt><dd>${dose === null ? T('medicines.seekAdvice') : T(phrase, { dose })}</dd>`;
+  }).join('');
+  const doseList = R.validWeight(st.s.weight)
+    ? `<p><b>${T('weightHeader.weightKg', { weight: esc(st.s.weight) })}</b> · ${T('referenceSheets.rsiNotRecorded')}</p><dl>${doses}</dl>` +
+      linesMarkup(card.dose.lines.filter((line) => line.kind === 'app')) // A26: "weight rounded up to the next column"
+    : '<button class="primary" data-action="weight">' + T('referenceSheets.enterWeightButton') + '</button>';
+  sheet(card.title, `${doseList}<div class="card-lines">${linesMarkup(card.lines)}</div>`);
 }

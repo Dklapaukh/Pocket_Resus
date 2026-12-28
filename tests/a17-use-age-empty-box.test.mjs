@@ -2,7 +2,7 @@
 // a non-number or a negative age saves nothing, and the pop-up shows what applies without it: with no weight and
 // no age, A18's line "Enter weight or age to show the paediatric ETT size and length at lips.".
 // Before A17: an empty box saved age 0 (infant sizes "3–4 mm"); "abc" and "-1" showed "Enter a valid age.".
-// Unchanged: a real age is saved ("0.5" shows the 5 kg band, "3 mm" since A18); above 120 still "Enter a valid age.".
+// Since A25 ages are whole years, 0 for under 1 year; a part year or an age above 120 is refused.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openApp } from './helpers/dom-app.mjs';
@@ -45,11 +45,13 @@ test('A17: an empty box keeps an age saved earlier', () => {
   assert.ok(got.lines.includes('Cuffed ETT: 4 or 5 mm'), 'age 3 still gives the 20 kg band');
 });
 
-test('A17: unchanged: a real age is saved, and an age above 120 is still refused', () => {
-  const infant = useAge('0.5');
-  assert.equal(infant.age, '0.5');
-  assert.ok(infant.lines.includes('Cuffed ETT: 3 mm'), '0.5 years: 5 kg band (A18)');
-  const old = useAge('121');
-  assert.equal(old.age, '');
-  assert.equal(old.error, 'Enter a valid age.');
+test('A17, A25: a whole age is saved (0 is under 1 year); a part year and an age above 120 are refused', () => {
+  const infant = useAge('0');
+  assert.equal(infant.age, '0');
+  assert.ok(infant.lines.includes('Cuffed ETT: 3 mm'), 'under 1 year: 5 kg band (A18)');
+  for (const typed of ['0.5', '121']) {
+    const refused = useAge(typed);
+    assert.equal(refused.age, '', typed);
+    assert.equal(refused.error, 'Enter a whole number of years, or 0 for under 1 year.', typed);
+  }
 });

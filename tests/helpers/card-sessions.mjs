@@ -1,5 +1,5 @@
 // Builds sessions for the card engine tests (step C3) with the APP'S OWN recording routines (src/engine/core.js and
-// rhythm-care.js, unchanged), so every session is exactly what the app saves today: shocks, no-shock checks, rhythm
+// rhythm-care.js), so every session is exactly what the app saves today: shocks, no-shock checks, rhythm
 // not recorded, "+ Previous shock", earlier counts, doses, ROSC, re-arrest, end, voided events, weight.
 // Then it asks the new engine (src/cards/engine.js) which cards show, using the real card file.
 import { readFileSync } from 'node:fs';
@@ -14,8 +14,8 @@ export const CARDS = readCardFile(CARD_TEXT);
 export const GUIDELINE_TEXT = JSON.parse(readFileSync(new URL('src/cards/guideline-text.json', ROOT), 'utf8'));
 export const MIN = 60000;
 export const T0 = 1700000000000;
-// The app's largest accepted weight (an input limit, read from the live rules file).
-export const MAX_WEIGHT_KG = core.RULES.numbers.weight.maxKg;
+// The app's largest accepted weight (an input limit, from src/text/app-text.yaml).
+export const MAX_WEIGHT_KG = core.RULES.settings.maxWeightKg;
 
 /* A new patient, CPR started (unless start: false), weight as typed ('' = no weight). Each step moves the case
    clock on as the app would (a rhythm check two minutes after the last) and fails loudly if the app's engine
@@ -32,6 +32,8 @@ export function arrest({ weight = '', start = true, file = CARDS } = {}) {
     advance(ms) { now += ms; return c; },
     shock(rhythm = 'VF') { now += 2 * MIN; must(core.check(s, 'shock', rhythm, '', now), 'shock ' + rhythm); return c; },
     noShock(rhythm) { now += 2 * MIN; must(core.check(s, 'noshock', rhythm, '', now), 'no shock ' + rhythm); return c; },
+    // A no-shock check with a rhythm an older version offered ("Other", removed by A20), as that version saved it.
+    olderNoShock(rhythm) { c.noShock('Asystole'); Object.assign(s.events.at(-1), { rhythm, details: rhythm }); s.rhythm = rhythm; return c; },
     // Step one of a rhythm check only: shock or no shock recorded, the rhythm not (yet) chosen.
     notRecorded(outcome = 'shock') { now += 2 * MIN; must(care.startOutcome(s, outcome, now), 'rhythm not recorded'); return c; },
     previousShock() { care.addPreAppShock(s, now); return c; },

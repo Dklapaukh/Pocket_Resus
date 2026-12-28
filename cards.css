@@ -1,0 +1,37 @@
+/* Medicine cards and guideline lines drawn from the card file (loaded last). */
+
+/* Live screen: the cards take the height they need and the timer takes the rest; a small phone with three cards
+   (torsades, then PEA) scrolls. */
+.live-mode .live-dashboard,.large.live-mode .live-dashboard{grid-template-rows:minmax(150px,1fr) 36px auto auto;height:auto;min-height:100%}
+.live-mode .live-dashboard:has(.postrosc-main),.large.live-mode .live-dashboard:has(.postrosc-main){grid-template-rows:minmax(180px,1fr) 34px auto auto auto}
+.live-mode #main{overflow-y:auto}
+.live-mode .drug-grid{grid-template-rows:none;grid-auto-rows:auto;overflow:visible}
+.live-mode .drug-grid .drug{grid-template-rows:none;grid-auto-rows:auto;align-items:center}
+.live-mode .drug-grid .drug .record{grid-row:auto}
+.live-mode .drug-grid .drug .drug-links{grid-row:auto}
+.live-mode .drug-grid .drug-dose.words{font-size:14px;font-weight:650}
+/* Magnesium and fluids: the dose sentence has its own full line, the guideline line sits beside the status. */
+.live-mode .drug-grid .magnesium .drug-dose.words,.live-mode .drug-grid .fluids .drug-dose.words{grid-column:1/3}
+.live-mode .drug-grid .drug .guideline-line{grid-column:1;grid-row:3;margin:1px 0;font-size:12.5px;line-height:17px}
+.live-mode .drug-grid .magnesium .caption,.live-mode .drug-grid .fluids .caption{grid-row:3}
+
+@media(max-height:740px){
+ .live-mode .drug-grid{gap:5px}
+ .live-mode .drug-grid .drug,.live-mode .drug-grid .drug:last-child{padding:2px 8px 1px}
+ .live-mode .drug-grid .drug .record{margin:1px 0}
+ .live-mode .drug-grid .drug .drug-links{margin:0}
+}
+
+/* Shock energy under the weight: "Maximum joule setting for an adult." runs on one line under the clocks. */
+#headerWeight .weight-button .header-energy{position:relative;z-index:1;width:max-content;white-space:nowrap}
+#headerWeight .weight-row:has(.special-flag) .header-energy{font-size:9.5px}
+
+/* Lists of guideline lines (Guidance tab, pop-ups, Settings note). */
+.card-lines p,.special-note p{margin:0 0 7px;line-height:1.4}
+.card-lines .app-line{color:#52665b}
+.card-lines h3{margin:12px 0 6px}
+.causes-board{flex:1 0 auto}
+.causes-board .card-lines{display:block;height:auto}
+.causes-board .card-lines p{margin:0;padding:5px 0;font-size:15px;border-top:1px solid #e3ead9}
+.special-note p{margin-bottom:4px}
+.check-heading{margin:0;padding:12px 10px 6px;font-size:16px;background:#f3f6f4;border-bottom:1px solid #e0e8e2}

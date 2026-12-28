@@ -1,27 +1,21 @@
-/* CORE ENGINE: the session record, weight-based references, timers and rhythm checks.
+/* CORE ENGINE: the session record, weight and age checks, timers, undo and rhythm checks. Which card shows and what
+   dose it gives is decided by the card engine (src/cards/engine.js), never here.
 
-   Rewritten for readability on 11 Nov 2026 (owner-approved). It gives exactly the same results as
-   the original compact engine (root core.js plus change A1): tests/side-by-side.test.mjs runs both
-   through thousands of random case sequences and every state and derived value must match.
-
-   Clinical numbers come from the rules file (src/rules/nz-eas.yaml), not from this file.
+   Clinical numbers come from the card file (src/cards/nz-eas-cards.yaml), not from this file.
    Times are epoch milliseconds. Nothing here records a clinical event just because time passed. */
 import { RULES } from '../rules/load.js';
+import { BAND_TABLE, patientNow } from '../cards/engine.js';
 export { RULES }; // the active rule set, so the app reads limits and wording from the same place
 
-export const CYCLE = RULES.numbers.timing.cprCycleMs;
+const SETTINGS = RULES.settings;
+export const CYCLE = SETTINGS.timing.cprCycleMs;
 
-/* One entry of the wording part of the rules file. A plain name such as 'childDoseBasis' is read
-   directly; a name with dots such as 'liveCards.reviewInactive' is read from inside a group. */
-function wordingEntry(key) {
-  return key.split('.').reduce((node, part) => node[part], RULES.wording);
-}
-
-/* Wording from the rules file with its {name} gaps filled, e.g. wording('childDoseBasis', { band: 20 }). */
+/* The app's own words, from src/text/app-text.yaml, with {name} gaps filled from the values given:
+   wording('medicines.recordDose', { dose: 1, unit: 'mg' }). */
 export function wording(key, values = {}) {
-  return wordingEntry(key).replace(/\{(\w+)\}/g, (gap, name) => String(values[name]));
+  const entry = key.split('.').reduce((node, part) => node[part], RULES.wording);
+  return entry.replace(/\{(\w+)\}/g, (gap, name) => String(values[name]));
 }
-export const ADR = RULES.numbers.timing.adrenalineIntervalMs;
 
 /* ---------- Session ---------- */
 
@@ -108,190 +102,69 @@ function isBlank(weight) {
 /* Valid = digits with at most one decimal place, above 0 and up to the maximum weight. */
 export function validWeight(weight) {
   const looksLikeAWeight = /^\d+(\.\d)?$/.test(String(weight).trim().replace(',', '.'));
-  return looksLikeAWeight && weightNumber(weight) > 0 && weightNumber(weight) <= RULES.numbers.weight.maxKg;
+  return looksLikeAWeight && weightNumber(weight) > 0 && weightNumber(weight) <= SETTINGS.maxWeightKg;
 }
 
-/* A child = a valid weight at or below the adult threshold (40 kg). */
+/* A weight that may be ENTERED: valid, and whole kg only (A25). A weight saved with a decimal by an older version
+   stays as saved and is still valid above. */
+export function validWeightEntry(weight) {
+  return /^\d+$/.test(String(weight).trim()) && validWeight(weight);
+}
+
+// The EAS 7.2 weight bands, from the card file's table: 5, 10, 20, 30 and 40 kg.
+const BANDS = RULES.cards.tables[BAND_TABLE];
+const bandKg = (row) => row[BANDS.key];
+
+// The last child band: any weight above it is an adult (owner decision 2).
+export const ADULT_ABOVE_KG = bandKg(BANDS.rows.at(-1));
+
+/* A child = a valid weight at or below the last band. */
 export function isPaediatric(session) {
-  return validWeight(session.weight) && weightNumber(session.weight) <= RULES.numbers.weight.adultAboveKg;
+  return validWeight(session.weight) && weightNumber(session.weight) <= ADULT_ABOVE_KG;
 }
 
-/* The CPG weight band for a weight in kg: the smallest band at or above it (rounded UP).
-   Returns undefined above 40 kg or for a weight that is not a number. */
-export function childBand(kg) {
-  return RULES.numbers.childBands.find((band) => kg <= band.maxKg);
+/* The label naming the band a dose came from; also saved with a recorded dose. null when the weight is not valid. */
+export function doseBasis(session) {
+  const patient = patientNow(RULES.cards, session, { maxWeightKg: SETTINGS.maxWeightKg });
+  if (patient.who === null) return null;
+  return patient.who === 'child' ? wording('medicines.childDoseBasis', { band: patient.bandKg }) : wording('medicines.adultDoseBasis', { adultAboveKg: ADULT_ABOVE_KG });
 }
 
-/* Age from the EAS 7.2 band table headings (change A16): an age under 1 year stays as typed; an age of 1 year
-   or more is ROUNDED UP to the next whole year (1.1 -> 2). null for a blank or non-number entry, 0 or less,
-   or above numbers.ageEstimate.adultUpToAge (no estimate). */
-function roundedUpAge(age) {
-  const years = Number(age);
-  if (String(age).trim() === '' || !Number.isFinite(years) || years <= 0 || years > RULES.numbers.ageEstimate.adultUpToAge) return null;
-  return years < 1 ? years : Math.ceil(years);
+/* ---------- Age (whole years only, 0 = under 1 year; A25) ---------- */
+
+// The age as a whole number, or null when it is blank, not whole or above the limit.
+export function wholeAge(age) {
+  const text = String(age).trim();
+  return /^\d+$/.test(text) && Number(text) <= SETTINGS.maxAgeYears ? Number(text) : null;
 }
 
-/* Paediatric weight estimate from age in years (change A16): under 1 year = underOneYearKg; otherwise the
-   weightKg of the first band whose maxAge the rounded-up age does not pass. null when no weight is given:
-   an age outside the rules, or an adult age (see adultAge). */
+/* Weight from age, read from the EAS 7.2 table headings ("20 kg / 2-5 years"; A16). null when no heading covers it. */
 export function estimate(age) {
-  const rules = RULES.numbers.ageEstimate, years = roundedUpAge(age);
+  const years = wholeAge(age);
   if (years === null) return null;
-  if (years < 1) return rules.underOneYearKg;
-  return rules.bands.find((band) => years <= band.maxAge)?.weightKg ?? null;
+  const row = BANDS.rows.find(({ ageYears: [first, last] }) => years >= first && years <= last);
+  return row ? bandKg(row) : null;
 }
 
-/* The rounded-up age when it is above every band but not above adultUpToAge (age 14 = adult, owner decision
-   8): the weight pop-up then says to enter the weight. null for any other age. */
+/* True for an age above every heading (14 and over is adult, owner decision 8). */
 export function adultAge(age) {
-  const years = roundedUpAge(age);
-  return years !== null && years >= 1 && estimate(age) === null ? years : null;
+  const years = wholeAge(age);
+  return years !== null && years >= SETTINGS.adultAgeYears;
 }
 
-/* The numbers and phrases the age-estimate wording shows, all built from numbers.ageEstimate:
-   ageBandList "1 year: 10 kg. 2–5 years: 20 kg. ...", adultAges "14 years", ageMaxYears 14. */
-export function ageEstimateGaps() {
-  const { underOneYearKg, bands, adultUpToAge } = RULES.numbers.ageEstimate;
-  const ages = (from, to) => (from === to ? wording(from === 1 ? 'ageOneYear' : 'ageManyYears', { age: from }) : wording('ageYearRange', { from, to }));
-  const ageBandList = bands.map((band, i) => wording('ageBandWeight', { ages: ages(i === 0 ? 1 : bands[i - 1].maxAge + 1, band.maxAge), kg: band.weightKg })).join(' ');
-  return { underOneYearKg, ageBandList, adultAges: ages(bands.at(-1).maxAge + 1, adultUpToAge), ageMaxYears: adultUpToAge };
+// An age in words: "under 1 year", "1 year", "7 years".
+export function ageInWords(years) {
+  return years === 0 ? wording('ages.underOne') : years === 1 ? wording('ages.one') : wording('ages.many', { age: years });
 }
 
-/* Every number the wording can show, taken from part 1 of the rules file (stored once there), plus
-   the source names from part 5. */
-const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-export function wordingGaps() {
-  const n = RULES.numbers, prep = n.preparation, rsi = n.rsi;
-  return {
-    ...ageEstimateGaps(),
-    cprCycleMinWord: NUMBER_WORDS[n.timing.cprCycleMs / 60000] ?? String(n.timing.cprCycleMs / 60000),
-    adrenalineEveryMin: n.timing.adrenalineIntervalMs / 60000,
-    warningSeconds: n.timing.warningAtMs / 1000,
-    amiodaroneFirstShocks: n.amiodarone.dueAtShocks[0],
-    amiodaroneSecondShocks: n.amiodarone.dueAtShocks[1],
-    amiodaroneMaxDoses: n.amiodarone.dueAtShocks.length,
-    magnesiumMaxDoses: n.magnesium.maxDoses,
-    bandList: n.childBands.map((band) => band.maxKg).join(' / '),
-    joulesPerKg: n.shock.joulesPerKg,
-    adultShockJ: n.adult.shockJ,
-    padsUpToJ: n.shock.paediatricPadsUpToJ,
-    adultAboveKg: n.weight.adultAboveKg,
-    adultRoundedToKg: n.weight.adultRoundedToKg,
-    fluid: n.products.fluid,
-    fluidShort: n.products.fluidShort,
-    adrDiluteMg: prep.adrenalineChild.drugMg,
-    adrDiluteMl: prep.adrenalineChild.totalMl,
-    adrDiluteMgPerMl: prep.adrenalineChild.drugMg / prep.adrenalineChild.totalMl,
-    adultMagnesiumMmol: n.adult.magnesiumMmol,
-    magAdultGrams: prep.magnesium.adultGrams,
-    magAdultDiluteToMl: prep.magnesium.adultDiluteToMl,
-    magOverMinMinutes: prep.magnesium.overMinMinutes,
-    magOverMaxMinutes: prep.magnesium.overMaxMinutes,
-    magChildMmolPerMl: prep.magnesium.ampouleMmol / prep.magnesium.childDiluteToMl,
-    magAmpouleMmol: prep.magnesium.ampouleMmol,
-    magAmpouleMl: prep.magnesium.ampouleMl,
-    magChildDiluteToMl: prep.magnesium.childDiluteToMl,
-    adultFluidsMinL: n.adult.fluidsMinMl / 1000,
-    adultFluidsMaxL: n.adult.fluidsMaxMl / 1000,
-    childFluidsMinPerKg: n.child.fluidsMinMlPerKg,
-    childFluidsMaxPerKg: n.child.fluidsMaxMlPerKg,
-    fentanylMcgPerKg: rsi.fentanyl.mcgPerKg,
-    fentanylMaxMcg: rsi.fentanyl.maxMcg,
-    ketamineMgPerKg: rsi.ketamine.mgPerKg,
-    ketamineMaxMg: rsi.ketamine.maxMg,
-    reducedKetamineMgPerKg: rsi.reducedKetamine.mgPerKg,
-    blockerMgPerKg: rsi.blocker.mgPerKg,
-    blockerMaxMg: rsi.blocker.maxMg,
-    blockerRoundMg: rsi.blocker.roundAdultToMg,
-    // part 5
-    exportDate: RULES.sources.exportDate,
-    reversibleCauses: RULES.sources.reversibleCauses,
-  };
-}
-
-/* Wording with its gaps filled from part 1 (plus any values given, e.g. { age: 7 }). A list entry
-   gives back a list (one item per paragraph). */
-export function guideText(key, values = {}) {
-  const entry = wordingEntry(key);
-  const hasGap = (text) => text.includes('{');
-  const all = [].concat(entry).some(hasGap) ? { ...wordingGaps(), ...values } : values;
-  const fill = (text) => (hasGap(text) ? text.replace(/\{(\w+)\}/g, (gap, name) => String(all[name])) : text);
-  return Array.isArray(entry) ? entry.map(fill) : fill(entry);
-}
-
-/* ---------- Guidance-tab references (RSI doses, tube sizes) ---------- */
-
-/* RSI dose references looked up in the EAS 9.3 dose summary tables (change A12). Reference only; records nothing.
-   A child (weight.adultAboveKg or less) uses the column of its weight band, rounded up (decision 2). The 5 kg band
-   has no column, so null is returned and the pop-up shows "Seek clinical advice" (decision 7 rule 3).
-   An adult uses the first adult column at or above the weight; above the last column, the last ("≥ 100 kg").
-   Returns a copy of the column: { columnKg, fentanylMcg, ketamineMg, reducedKetamineMg, blockerMg }, or null. */
-export function rsiDoses(weightKg) {
-  const { paediatric, adult } = RULES.numbers.rsi.tables;
-  const column = weightKg <= RULES.numbers.weight.adultAboveKg
-    ? paediatric.find((c) => c.columnKg === childBand(weightKg)?.maxKg)
-    : adult.find((c) => weightKg <= c.columnKg) ?? adult.at(-1);
-  return column ? { ...column } : null;
-}
-
-/* Cuffed ETT size and length at lips from the EAS 7.2 band tables (change A18). The band comes from the saved
-   weight, rounded up; with no valid weight, from the saved age (weight from age, A16). A saved weight wins.
-   Returns { size, length, lma } for a child band (lma: the band's LMA size and cuff volume, change A15),
-   { adult: true } for a weight over adultAboveKg or an age above the age rows (14 years or more), or null when
-   neither weight nor age gives a band. */
-export function tubeReference(weight, age) {
-  const kg = validWeight(weight) ? weightNumber(weight) : estimate(age);
-  if (kg === null) return adultAge(age) !== null || Number(age) > RULES.numbers.ageEstimate.adultUpToAge ? { adult: true } : null;
-  const band = childBand(kg);
-  if (!band) return { adult: true };
-  const [first, second] = band.ettSizesMm;
-  const sizes = second === undefined ? first : wording('tubeSizeOr', { first, second });
-  return {
-    size: wording('tubeSizeBand', { sizes }),
-    length: wording('tubeLengthBand', { cm: band.ettLengthCm }),
-    lma: wording('lmaBand', { size: band.lmaSize, cuffMl: band.lmaCuffMl }),
-  };
-}
-
-/* ---------- Shock energy ---------- */
-
-/* Shock energy reference in joules (change A1): the child band's energy, or the adult energy above
-   40 kg. null when the weight is not valid. */
-export function joules(weight) {
-  if (!validWeight(weight)) return null;
-  const band = childBand(weightNumber(weight));
-  return band ? band.shockJ : RULES.numbers.adult.shockJ;
-}
-
-/* True when the energy reference is low enough to prompt paediatric pads. */
-export function needsPaediatricPads(weight) {
-  const energy = joules(weight);
-  return energy !== null && energy <= RULES.numbers.shock.paediatricPadsUpToJ;
-}
-
-/* ---------- Medicine references ---------- */
-
-/* Adrenaline and amiodarone dose references in mg. No weight entered, or above 40 kg = adult.
-   An invalid weight gives null (no reference shown). A child has no second amiodarone dose (amio2 is
-   null): EAS 7.2 gives none, so the card says "Seek clinical advice" or shows no dose (C6b, A10). */
-export function dose(session) {
-  const adult = isBlank(session.weight) || (validWeight(session.weight) && weightNumber(session.weight) > RULES.numbers.weight.adultAboveKg);
-  if (adult) {
-    return {
-      adr: RULES.numbers.adult.adrenalineMg,
-      amio1: RULES.numbers.adult.amiodaroneFirstMg,
-      amio2: RULES.numbers.adult.amiodaroneSecondMg,
-      basis: wording('adultDoseBasis', { adultAboveKg: RULES.numbers.weight.adultAboveKg }),
-    };
-  }
-  if (!validWeight(session.weight)) return null;
-  const band = childBand(weightNumber(session.weight));
-  return {
-    adr: band.adrenalineMg,
-    amio1: band.amiodaroneFirstMg,
-    amio2: null, // A10: no guideline source for a child's second dose
-    basis: wording('childDoseBasis', { band: band.maxKg }),
-  };
+/* The list under the age box, built from the table headings: "Under 1 year: 5 kg. 1 year: 10 kg. 2–5 years: 20 kg. ..." */
+export function ageBandList() {
+  const rows = BANDS.rows.map((row) => {
+    const [first, last] = row.ageYears;
+    const ages = last === 0 ? wording('ages.underOneStart') : first === last ? ageInWords(first) : wording('ages.range', { from: first, to: last });
+    return wording('ages.bandWeight', { ages, kg: bandKg(row) });
+  });
+  return [...rows, wording('ages.adult', { ages: ageInWords(SETTINGS.adultAgeYears) })].join(' ');
 }
 
 /* ---------- Events ---------- */
@@ -301,32 +174,9 @@ export function active(session) {
   return session.events.filter((event) => !event.voided);
 }
 
-function byTime(a, b) {
-  return a.at - b.at;
-}
-
-/* Shock, no-shock and amiodarone counts, including those entered for care before the app opened.
-   streak = rhythm checks without a shock since the last shock. */
-export function counts(session) {
-  const checks = active(session)
-    .filter((event) => event.type === 'shock' || event.type === 'noshock')
-    .sort(byTime);
-  let streak = session.priorStreak;
-  for (const event of checks) streak = event.type === 'shock' ? 0 : streak + 1;
-  return {
-    shocks: session.priorShocks + checks.filter((event) => event.type === 'shock').length,
-    noShock: session.priorNoShock + checks.filter((event) => event.type === 'noshock').length,
-    streak,
-    amio: session.priorAmio + active(session).filter((event) => event.type === 'amiodarone').length,
-  };
-}
-
-/* The most recent active event of a type, or undefined. */
-export function latest(session, type) {
-  return active(session)
-    .filter((event) => event.type === type)
-    .sort(byTime)
-    .at(-1);
+/* Shocks so far, counting those entered for care before the app opened. */
+export function shocks(session) {
+  return session.priorShocks + active(session).filter((event) => event.type === 'shock').length;
 }
 
 /* Event ids are random; tests replace crypto.randomUUID to make them repeatable. */
@@ -345,18 +195,14 @@ export function add(session, type, title, details = '', now = Date.now(), extra 
 
 /* All clock values in ms:
    left  = time left in the CPR cycle      app   = since the app was opened
-   resus = resuscitation duration so far   adr   = until the next adrenaline review (negative = overdue)
-   amio  = since the last amiodarone       late  = how far past the end of the cycle */
+   resus = resuscitation duration so far   late  = how far past the end of the cycle
+   (the medicine clocks belong to the cards: src/cards/engine.js) */
 export function timing(session, now = Date.now()) {
   const left = session.deadline === null ? session.remaining : Math.max(0, session.deadline - now);
-  const lastAdrenaline = latest(session, 'adrenaline');
-  const lastAmiodarone = latest(session, 'amiodarone');
   return {
     left,
     app: Math.max(0, now - session.appStart),
     resus: Math.max(0, (session.end ?? now) - session.resusStart),
-    adr: lastAdrenaline ? lastAdrenaline.at + ADR - now : null,
-    amio: lastAmiodarone ? now - lastAmiodarone.at : null,
     late: session.deadline !== null && now > session.deadline ? now - session.deadline : 0,
   };
 }
@@ -377,14 +223,13 @@ export function begin(session, now) {
 
 /* ---------- Undo ---------- */
 
-const UNDO_DEPTH = 30;
-
-/* Save a copy of the session (without its own undo list) so the next change can be undone. */
+/* Save a copy of the session (without its own undo list) so the next change can be undone. Only the newest
+   settings.undoSteps copies are kept: they are most of the size of every save (A39). */
 export function snapshot(session) {
   const copy = JSON.parse(JSON.stringify(session));
   delete copy.undo;
   session.undo.push(copy);
-  session.undo = session.undo.slice(-UNDO_DEPTH);
+  session.undo = session.undo.slice(-SETTINGS.undoSteps);
 }
 
 /* Return the session as it was before the last saved change (or unchanged if there is none). */
@@ -398,7 +243,7 @@ export function undo(session) {
 
 /* A recorded energy is optional; if given it must be a number above 0 and no more than the maximum. */
 export function invalidEnergy(energy) {
-  return energy !== '' && (!Number.isFinite(+energy) || +energy <= 0 || +energy > RULES.numbers.shock.maxRecordableJ);
+  return energy !== '' && (!Number.isFinite(+energy) || +energy <= 0 || +energy > SETTINGS.maxRecordableJ);
 }
 
 /* Event text, e.g. "VF · 200 J" or "VF · energy not recorded"; no-shock events show the rhythm only. */
@@ -411,7 +256,7 @@ export function rhythmDetails(type, rhythm, energy) {
    a rhythm not allowed for that outcome, after ROSC or the end, or an invalid energy.
    ROSC stops the cycle clock; any other outcome starts the next cycle. */
 export function check(session, outcome, rhythm, energy = '', now = Date.now()) {
-  const allowed = Object.hasOwn(RULES.numbers.rhythms, outcome) ? RULES.numbers.rhythms[outcome] : [];
+  const allowed = RULES.cards.settings.rhythms[outcome] ?? [];
   if (!allowed.includes(rhythm) || session.phase === 'ROSC' || session.phase === 'Ended' || invalidEnergy(energy)) return false;
   snapshot(session);
   session.rhythm = rhythm;
