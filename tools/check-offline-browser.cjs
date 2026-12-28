@@ -31,6 +31,8 @@ const server = http.createServer((request, response) => {
     if (failRules) return response.writeHead(503).end();
   }
   fs.readFile(filename, (error, bytes) => {
+    // The v18 worker lists files that have since been deleted: while it is being played, those are served empty.
+    if (error && servePreviousWorker) return response.writeHead(200).end();
     if (error) return response.writeHead(404).end();
     if (serveCopy && url.pathname === '/sw.js')
       bytes = Buffer.from(bytes.toString().replace(/const CACHE='[^']+'/, `const CACHE='${copyNames[serveCopy]}'`));

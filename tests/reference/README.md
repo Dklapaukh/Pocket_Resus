@@ -1,4 +1,4 @@
-# Reference recordings (stage 0 safety net)
+# Reference recordings (the safety net)
 
 **What this is.** Thousands of generated cases were played on the reference app (the commit named in each file's header:
 the card version, step C5, after every difference from v24 had been traced to an approved A-row) through the fake browser: a "person" taps buttons,
@@ -81,15 +81,12 @@ item; a case running across midnight; every time threshold just below, on and ju
 highlight 30 s before review, adrenaline overdue after 4 min, magnesium and fluids 5 s locks, the one-hour clock style);
 and the characters ' " < > & typed into every free-text box that is shown again, then the Log and every export.
 
-**Size (recorded from commit 91843ae, generator version 3).** 3,609 cases (9 sweeps + 3,600 themed),
-258,234 steps, 6 screen surfaces and 2 saved surfaces per step; `screens.json` 2.2 MB,
-`saved-sessions.json` 0.85 MB. The fast set is the first 249 cases (the 9 sweeps and 20 per theme,
-under a minute); it still shows every behaviour on the stage 0 list (`census.mjs --to 248`).
-The deep set is all 3,609 (about 8-10 minutes).
+**Size (generator version 4).** 3,609 cases (9 sweeps + 3,600 themed), 259,434 steps, 6 screen surfaces and 2 saved
+surfaces per step; `screens.json` 2.2 MB, `saved-sessions.json` 0.86 MB. The fast set is the first 249 cases (the 9 sweeps
+and 20 per theme, about a minute); `census.mjs --to 248` lists the behaviours it shows (all but one: a shock corrected to
+Torsades). The deep set is all 3,609 (about 8-10 minutes).
 
-**What the cases reach** (`coverage.mjs`, fast set): 2,381 of 2,485 code lines in `src/app` and
-`src/engine` (95.8%); the full set reaches the same lines. `census.mjs` shows every behaviour on the
-stage 0 list in at least 3 fast-set cases and at least 48 of all cases. Not reached, and why:
+**What the cases do not reach,** and why:
 - no button or element leads there: the `data-checklist` tap branch, the size slider / size unit / cannula gauge handlers,
   an invalid tube size, the amiodarone-after-torsades warning in the manual form (the amiodarone card never shows after
   torsades), the engine's one-step shock/no-shock record (the app always uses two steps);
