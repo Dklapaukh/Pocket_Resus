@@ -45,26 +45,17 @@ export function local(at) {
   return new Date(at - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-/* Escape the text, then show references such as "EAS 3.14" or "CPG 3.14" as an italic "EAS guideline 3.14"
-   (ANZCOR references keep the ANZCOR name). */
-export function formatGuidelineReference(value) {
-  return esc(value).replace(
-    /\b(EAS|CPG|ANZCOR)(?: guideline)?\s+(\d+\.\d+)/g,
-    (_, issuer, number) =>
-      '<em>' + T('references.guidelineName', { issuer: issuer === 'ANZCOR' ? 'ANZCOR' : 'EAS', number }) + '</em>',
-  );
-}
-
-/* Restyle guideline references found in the text inside a screen area. */
+/* Show references such as "EAS 3.14" or "CPG 7.2" inside a screen area as an italic "EAS guideline 3.14". Card lines
+   (data-as-written) are left exactly as the card file has them. */
 export function normalizeGuidelineReferences(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT),
     nodes = [];
   let node;
   while ((node = walker.nextNode()))
-    if (!node.parentElement.closest('em,script,style,textarea,code,pre')) nodes.push(node);
+    if (!node.parentElement.closest('em,script,style,textarea,code,pre,[data-as-written]')) nodes.push(node);
   for (const textNode of nodes) {
     const text = textNode.nodeValue,
-      re = /\b(EAS|CPG|ANZCOR)(?: guideline)?\s+(\d+\.\d+(?:\s*(?:\/|and|,)\s*\d+\.\d+)*)/g;
+      re = /\b(?:EAS|CPG)(?: guideline)?\s+(\d+\.\d+(?:\s*(?:\/|and|,)\s*\d+\.\d+)*)/g;
     let m,
       last = 0,
       fragment = document.createDocumentFragment(),
@@ -72,12 +63,11 @@ export function normalizeGuidelineReferences(root) {
     while ((m = re.exec(text))) {
       found = true;
       fragment.append(document.createTextNode(text.slice(last, m.index)));
-      const issuer = m[1] === 'ANZCOR' ? 'ANZCOR' : 'EAS',
-        parts = m[2].split(/(\s*(?:\/|and|,)\s*)/);
+      const parts = m[1].split(/(\s*(?:\/|and|,)\s*)/);
       for (const part of parts) {
         if (/^\d/.test(part)) {
           const em = document.createElement('em');
-          em.textContent = T('references.guidelineName', { issuer, number: part });
+          em.textContent = T('references.guidelineName', { number: part });
           fragment.append(em);
         } else fragment.append(document.createTextNode(part));
       }

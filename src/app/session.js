@@ -3,9 +3,11 @@
    Shared screen and session state lives in st (see state.js). */
 import { $, KEY, R, T } from './base.js';
 import { render } from './views.js';
-import { closeSheet, error, openDrug, openSettings, peaSnippet, sheet, torsadesSnippet } from './sheets.js';
+import { linesMarkup, liveCards, liveMedicine } from './cards.js';
+import { closeSheet, error, fluidsExtract, magnesiumExtract, openDrug, openSettings, sheet } from './sheets.js';
 import { finished, st } from './state.js';
 import { toast } from './format.js';
+import { recordState } from '../cards/engine.js';
 
 /* Save the session to the phone. If storage is blocked or full, show the warning banner. */
 export function save() {
@@ -75,44 +77,37 @@ export async function requestWakeSilently() {
   } catch {}
 }
 
-/* Record the second-line support item for the current rhythm: magnesium (torsades; a repeat
-   needs confirming; maximum 2) or open the fluids sheet (PEA, Asystole or Other). */
-export function recordSupport(type, confirmed = false) {
-  if (
-    !canRecord() ||
-    st.s.special ||
-    ['ROSC', 'Ended'].includes(st.s.phase) ||
-    R.lowerCard(st.s) !== type ||
-    R.lockLeft(st.s, type) > 0 // A5: no repeat within 5 s
-  )
-    return;
-  if (type === 'fluids') {
-    openDrug('fluids');
-    return;
-  }
-  const ref = R.magnesiumReference(st.s),
-    stats = R.supportStats(st.s, type);
-  if (ref.dose === null || stats.count >= R.RULES.numbers.magnesium.maxDoses) return;
-  if (stats.count && !confirmed) {
+/* A medicine card's record button was tapped. recordState (src/cards/engine.js) is the same check that draws the
+   button, asked again at the moment of recording. Fluids open the form (the volume is typed); a repeat dose is
+   confirmed first when the card has confirm lines (magnesium); anything else records the dose on the card. */
+export function recordMedicine(drug, confirmed = false) {
+  if (!canRecord()) return;
+  const card = liveMedicine(drug);
+  if (!card || recordState(card, st.s) !== 'ready') return;
+  const { amount, value, unit } = card.record;
+  if (amount === 'typed') return openDrug(drug);
+  if (card.doses.confirm.length && !confirmed) {
     sheet(
       T('magnesiumRepeatSheet.title'),
-      `${torsadesSnippet()}<p>${R.guideText('repeatMagnesium')}</p>` +
-      `<button class="primary" data-confirm-magnesium>${T('magnesiumRepeatSheet.recordButton', { dose: ref.dose })}</button>` +
+      `${linesMarkup(card.doses.confirm)}` +
+      `<button class="primary" data-confirm-magnesium>${T('magnesiumRepeatSheet.recordButton', { dose: value })}</button>` +
       `<button class="primary" data-close>${T('magnesiumRepeatSheet.backButton')}</button>`,
       { kind: 'repeat-magnesium' },
     );
     return;
   }
+  const dose = T('medicines.childDose', { dose: value, unit });
   commit(
     () =>
-      R.add(st.s, 'magnesium', T('drugNames.magnesium'), T('liveCards.doseMmolIv', { dose: ref.dose }), Date.now(), {
-        dose: ref.dose,
-        unit: 'mmol',
+      R.add(st.s, drug, card.title, dose, Date.now(), {
+        dose: value,
+        unit,
         route: 'IV',
+        weightBasis: R.doseBasis(st.s),
         weight: st.s.weight,
-        weightBasis: ref.basis,
+        group: st.s.group,
       }),
-    T('toasts.magnesiumRecorded'),
+    drug === 'magnesium' ? T('toasts.magnesiumRecorded') : T('toasts.recordedDose', { dose }),
   );
   closeSheet();
 }
@@ -150,7 +145,7 @@ export function saveRhythm(
 }
 
 /* A rhythm button was tapped in the rhythm pop-up. Torsades after a shock asks for confirmation
-   first; PEA, asystole or Other at a no-shock check shows fluid guidance after saving (A2c, A7, A8). */
+   first; a card marked pop_up_on_show in the card file (fluids, after PEA: A20) opens its lines after saving. */
 export function selectRhythm(rhythm) {
   const ctx = st.sheetContext;
   if (ctx?.kind !== 'rhythm') return;
@@ -163,7 +158,7 @@ export function selectRhythm(rhythm) {
     }
     sheet(
       T('torsadesConfirmSheet.title'),
-      `${torsadesSnippet()}<p>${R.guideText('confirmTorsades')}</p>` +
+      `${magnesiumExtract()}<p>${T('torsadesConfirmSheet.text')}</p>` +
       `<button class="primary" data-confirm-torsades>${T('torsadesConfirmSheet.confirmButton')}</button>` +
       `<button class="primary" data-back-rhythms>${T('torsadesConfirmSheet.backButton')}</button>`,
       {
@@ -177,10 +172,7 @@ export function selectRhythm(rhythm) {
     );
     return;
   }
-  // A8: never after ROSC (the ROSC rhythm "Other" is not a non-shockable arrest rhythm).
-  if (saveRhythm(outcome, rhythm, energy) && outcome !== 'rosc' && R.RULES.numbers.lowerCard.fluidRhythms.includes(rhythm))
-    sheet(
-      T('fluidGuidanceSheet.title'),
-      `${peaSnippet()}<button class="primary" data-close>${T('fluidGuidanceSheet.continueButton')}</button>`,
-    );
+  if (!saveRhythm(outcome, rhythm, energy) || outcome === 'rosc') return; // A8: never after ROSC
+  const card = liveCards().find((shown) => shown.pop_up_on_show);
+  if (card) sheet(card.title, `${fluidsExtract()}<button class="primary" data-close>${T('fluidGuidanceSheet.continueButton')}</button>`);
 }

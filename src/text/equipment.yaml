@@ -1,0 +1,174 @@
+about: "EQUIPMENT: devices, sizes, sites and form choices that can be RECORDED (not recommendations). iGel sizes and colours: Intersurgical."
+equipment:
+  devices:
+    iv:
+      name: IV cannulation
+      sizes:
+        - "24"
+        - "22"
+        - "20"
+        - "18"
+        - "16"
+    io:
+      name: IO access
+      sizes:
+        - Large
+        - Medium
+        - Small
+    opa:
+      name: OPA
+      sizes:
+        - "0"
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+    npa:
+      name: NPA
+      sizes:
+        - "6"
+        - "7"
+        - "8"
+    igel:
+      name: iGel
+      sizes:
+        - "1"
+        - "1.5"
+        - "2"
+        - "2.5"
+        - "3"
+        - "4"
+        - "5"
+    laryngoscopy:
+      name: Laryngoscopy
+      sizes:
+        - "00"
+        - "0"
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+    intubation:
+      name: Intubation
+      sizes:
+        - "3"
+        - "4"
+        - "5"
+        - "6"
+        - "7"
+        - "8"
+        - "9"
+  blades:
+    Video:
+      - "1"
+      - "2"
+      - "3"
+      - "4"
+      - X blade
+    Direct:
+      - Mac 1
+      - Mac 2
+      - Mac 3
+      - Mac 4
+      - Miller 0
+      - Miller 1
+      - Miller 2
+  maxTubeSizeMm: 12
+  sites:
+    iv:
+      - ACF
+      - Forearm
+      - Hand
+      - Foot
+      - EJ
+    io:
+      - Proximal tibia
+      - Proximal humerus
+      - Distal Femur
+  colours:
+    iv:
+      "16": "#aeb2b3"
+      "18": "#68b88b"
+      "20": "#ef99ba"
+      "22": "#439be0"
+      "24": "#f4cc28"
+    io:
+      Large: "#f4cc28"
+      Medium: "#439be0"
+      Small: "#ef99ba"
+    igel:
+      "1": "#ef99ba"
+      "2": "#aeb2b3"
+      "3": "#f4cc28"
+      "4": "#68b88b"
+      "5": "#ee9b43"
+      "1.5": "#88c9ee"
+      "2.5": "#fff"
+  accessDevices:
+    - iv
+    - io
+  forms:
+    laryngoscopy:
+      methodQuestion: Laryngoscopy
+      methods:
+        - Video
+        - Direct
+      bladeHint: Choose video or direct to show blade sizes.
+      bladeQuestion: Blade
+      forcepsQuestion: Magill forceps
+      forcepsChoices:
+        - Used
+        - Not used
+      viewQuestion: View
+      views:
+        - Grade I
+        - Grade IIa
+        - Grade IIb
+        - Grade III
+        - Grade IV
+        - No view
+    intubation:
+      introducerQuestion: Introducer
+      introducers:
+        - Bougie
+        - Stylet
+      lipsQuestion: Length at lips (cm)
+      lipsMinCm: 1
+      lipsMaxCm: 50
+      confirmQuestion: Confirmed with
+      confirmMethods:
+        - Waveform capnography
+        - Visualised through cords
+        - Chest rise
+        - Auscultation
+      sizeLegend: Tube size (mm)
+      sizeUnit: mm
+    outcome:
+      question: Outcome
+      choices:
+        - Successful
+        - Unsuccessful
+    access:
+      sideQuestion: Side
+      sides:
+        - Left
+        - Right
+      locationQuestion: Location
+    sizes:
+      cannulaLegend: Cannula size
+      otherLegend: Size
+      cannulaSuffix: G
+notes:
+  equipment.devices: Airway and access device types and their size choices (record forms).
+  equipment.blades: Laryngoscope blade choices, by method.
+  equipment.maxTubeSizeMm: a recorded intubation tube size must be above 0 and no more than this
+  equipment.sites: IV / IO access site choices.
+  equipment.colours: Colours shown beside cannula, IO and iGel sizes.
+  equipment.accessDevices: Devices listed under Access. Every other device is listed under Airway; with no group chosen all devices are listed.
+  equipment.forms: "The questions and answer choices on the equipment forms, in the order shown. The words used as field names in the log (for example \"method: Video\") are the program's own and are not set here."
+  equipment.forms.laryngoscopy.methods: Must match the two blade lists in equipment.blades (first = Video list, second = Direct list).
+  equipment.forms.intubation.lipsMinCm: "Length at lips: the smallest value the box accepts, in cm."
+  equipment.forms.intubation.lipsMaxCm: "Length at lips: the largest value the box accepts, in cm."
+...

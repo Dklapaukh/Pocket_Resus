@@ -15,7 +15,7 @@
 //
 // IMPORTANT: changing anything in this file changes the cases. Then GENERATOR_VERSION must go up
 // and the recordings must be made again FROM THE REFERENCE COMMIT (see tests/reference/README.md).
-export const GENERATOR_VERSION = 3;
+export const GENERATOR_VERSION = 4; // 4: whole weights and ages, no-shock PEA or Asystole only, no cause pop-ups (A20, A24, A25)
 export const SEED_BASE = 20261112;
 
 export const THEMES = [
@@ -50,19 +50,18 @@ const SEC = 1000, MIN = 60000;
 const CYCLE_MS = 2 * MIN;
 
 /* Weights: none, every CPG band and both sides of each edge, adult, maximum and invalid entries. */
-export const WEIGHTS = ['', '0.5', '3', '5', '5.1', '7.5', '10', '10.1', '12', '15', '20', '20.1', '25', '30', '30.1',
-  '35', '40', '40.1', '41', '42', '50', '80', '120', '500'];
-export const BAD_WEIGHTS = ['0', '500.1', '600', '7.55', '15,5', 'abc', ' 12', '.'];
-export const AGES = ['0.5', '0.01', '1', '2.5', '3', '7', '10', '11', '14', '15', '0', '-1', 'abc', ''];
+export const WEIGHTS = ['', '1', '3', '5', '6', '8', '10', '11', '12', '15', '20', '21', '25', '30', '31',
+  '35', '40', '41', '42', '50', '80', '120', '500'];
+export const BAD_WEIGHTS = ['0', '501', '600', '7.5', '15,5', 'abc', ' 12', '.'];
+export const AGES = ['0', '1', '2', '3', '7', '10', '11', '14', '15', '0.5', '2.5', '-1', 'abc', ''];
 const ENERGIES = ['', '200', '150', '120', '80', '20', '1000', '0', '1001', '-3', 'abc', '4.5'];
 const ROSC_RHYTHMS = ['Sinus rhythm', 'Organised rhythm', 'AF', 'Other', 'Unknown'];
-const NOSHOCK_RHYTHMS = ['PEA', 'Asystole', 'Other', 'Unknown'];
+const NOSHOCK_RHYTHMS = ['PEA', 'Asystole'];
 const SHOCK_RHYTHMS = ['VF', 'VT'];
 const MEDICINE_NAMES = ['', 'adrenaline', 'AMIODARONE', 'Magnesium', ' Adrenaline ', 'Adrenalin', '0.9% Sodium Chloride',
   '0.9% sodium chloride', 'Calcium chloride', 'Sodium bicarbonate', 'magnesium sulphate', 'Fluids'];
 const DEVICES = ['iv', 'io', 'opa', 'npa', 'igel', 'laryngoscopy', 'intubation'];
 const CHECKLISTS = ['arrest', 'postrosc', 'preparation', 'rsi'];
-const CAUSES = ['oxygen', 'volume', 'metabolic', 'temperature', 'tension', 'tamponade', 'toxins', 'thrombosis'];
 
 /* Clock text for a time box (HH:MM), in the fake browser's UTC. */
 const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
@@ -141,15 +140,12 @@ class Story {
       if (!this.has('#sheet [data-action=weight]')) return this.closeSheet();
       await this.D.tap('#sheet [data-action=weight]');
     }
-    method = method || this.weighted([[6, 'keypad'], [2, 'typed'], [1, 'mistakes']]);
+    method = method || (/^\d*$/.test(value) ? this.weighted([[6, 'keypad'], [2, 'typed'], [1, 'mistakes']]) : 'typed'); // the keypad has digits only
     if (method === 'typed') await this.D.fill('#weightInput', value);
     else {
-      const keys = [...value].filter((k) => '0123456789.'.includes(k));
-      if (method === 'mistakes') { await this.D.tap(`[data-key="${this.pick(['9', '1', '.', '0'])}"]`); await this.D.tap('[data-key="⌫"]'); }
-      for (const k of keys) {
-        await this.D.tap(`[data-key="${k}"]`);
-        if (method === 'mistakes' && k === '.' && this.p(0.5)) await this.D.tap('[data-key="."]'); // a second point is ignored
-      }
+      const keys = [...value].filter((k) => '0123456789'.includes(k));
+      if (method === 'mistakes') { await this.D.tap(`[data-key="${this.pick(['9', '1', '0'])}"]`); await this.D.tap('[data-key="⌫"]'); }
+      for (const k of keys) await this.D.tap(`[data-key="${k}"]`);
       if (method === 'mistakes' && this.p(0.5)) { await this.D.tap('[data-key="⌫"]'); if (keys.length) await this.D.tap(`[data-key="${keys.at(-1)}"]`); }
     }
     if (!sure && this.p(0.08)) return this.closeSheet(); // changed their mind
@@ -204,7 +200,7 @@ class Story {
         if (this.D.sheetTitle() === 'Confirm Torsades') await this.D.tap('#sheet [data-confirm-torsades]');
       } else await this.D.tap('#sheet [data-confirm-torsades]');
     }
-    if (/fluid guidance/.test(this.D.sheetTitle())) {
+    if (/^Fluids · /.test(this.D.sheetTitle())) {
       const how = opt.fluidClose ?? this.pick(['button', 'button', 'x', 'leave']);
       if (how !== 'leave') await this.closeSheet(how);
     }
@@ -235,14 +231,9 @@ class Story {
   async adrenaline(taps = 1) { await this.live(); for (let i = 0; i < taps; i++) await this.D.tap('[data-drug=adrenaline]'); }
   async amiodarone() {
     await this.live();
-    if (this.has('[data-select-dose]')) {
-      await this.D.tap('[data-select-dose]');
-      await this.D.fill('#drugForm [name=dose]', this.pick(['12.5', '25', '50', '75', '0', '-5', 'abc']));
-      if (this.p(0.2)) await this.D.fill('#drugForm [name=at]', hhmm(this.D.now - 2 * MIN));
-      await this.D.tap('#drugForm button[type=submit]');
-      return this.closeSheet();
-    }
-    await this.D.tap(this.D.$('[data-drug=amiodarone]') ? '[data-drug=amiodarone]' : '#amiodaronePending');
+    const button = this.D.$('[data-drug=amiodarone]');
+    if (button?.disabled && this.p(0.5)) return this.other('amiodarone'); // a child's second dose is entered by "Other…"
+    await this.D.tap('[data-drug=amiodarone]');
   }
   async support(opt = {}) {
     await this.live();
@@ -383,14 +374,14 @@ class Story {
   }
   async guidanceTour() {
     await this.toTab('guidance');
-    const what = this.pick(['rsi', 'tubes', 'cause', 'checklist']);
+    const what = this.pick(['rsi', 'tubes', 'sources', 'checklist']);
     if (what === 'rsi') { await this.D.tap('[data-reference=rsi]'); await this.closeSheet(); }
     if (what === 'tubes') {
       await this.D.tap('[data-reference=tubes]');
-      if (this.p(0.7)) { await this.D.fill('#referenceAge', this.pick(['', '0', '0.5', '1', '4', '7', '10.5', '14', '15', '121', '-2'])); await this.D.tap('[data-save-age]'); }
+      if (this.p(0.7)) { await this.D.fill('#referenceAge', this.pick(['', '0', '0.5', '1', '4', '7', '10', '14', '15', '121', '-2'])); await this.D.tap('[data-save-age]'); }
       await this.closeSheet();
     }
-    if (what === 'cause') { await this.D.tap(`[data-cause-guide="${this.pick(CAUSES)}"]`); await this.closeSheet(); }
+    if (what === 'sources') { await this.menu(); await this.D.tap('#sheet [data-action=guidance]'); await this.closeSheet(); }
     if (what === 'checklist') await this.checklist(this.pick(CHECKLISTS));
   }
 
@@ -496,7 +487,7 @@ class Story {
     if (this.D.tab() !== 'live' && this.p(0.5)) await this.live();
     const last = this.lastDose('adrenaline');
     if (this.p(adrenaline) && (!last || this.D.now - last.at >= 3.5 * MIN || this.p(0.15))) await this.adrenaline(this.p(0.12) ? this.int(2, 3) : 1);
-    if (this.D.$('#main [data-drug=amiodarone]:not([disabled]), #main [data-select-dose]') && this.p(amiodarone)) await this.amiodarone();
+    if (this.D.$('#main [data-drug=amiodarone]') && this.p(amiodarone)) await this.amiodarone();
     if (this.D.$('#main [data-support]:not([disabled])') && this.p(support)) await this.support();
     await this.interrupt();
   }
@@ -538,7 +529,7 @@ const STORIES = {
     for (let i = 0; i < n; i++) await S.cycle({ outcome: 'shock', adrenaline: i === 0 ? 0.3 : 0.7 });
     if (S.p(0.3)) await S.cycle({ outcome: S.pick(['noshock', 'rosc']) });
   },
-  /* PEA / Asystole / Other / Unknown, the fluid pop-up and fluids form, switching rhythm families. */
+  /* PEA / Asystole, the fluid pop-up and fluids form, switching rhythm families. */
   async nonShockable(S) {
     const n = S.int(3, 7);
     for (let i = 0; i < n; i++) {
@@ -563,7 +554,7 @@ const STORIES = {
   async rosc(S) {
     for (let i = S.int(0, 3); i > 0; i--) await S.cycle({ outcome: S.pick(['shock', 'noshock']) });
     await S.rosc(S.pick([...ROSC_RHYTHMS, 'Other', 'Other']));
-    if (S.p(0.5)) { await S.live(); await S.adrenaline(); await S.D.tap('[data-support], #main [data-drug=amiodarone], #amiodaronePending'); }
+    if (S.p(0.5)) { await S.live(); await S.adrenaline(); await S.D.tap('[data-support], #main [data-drug=amiodarone]'); }
     if (S.p(0.3)) await S.D.wait(S.pick([30000, 5 * MIN]), 'after ROSC');
     if (S.p(0.2)) await S.D.reload();
     if (S.p(0.85)) {
@@ -585,8 +576,8 @@ const STORIES = {
     }
   },
   /* Earlier counts, "+ Previous shock", resus start, then crossing the amiodarone shock counts.
-     Sometimes the team holds the amiodarone and a shock is then taken back (void or undo): A2 says
-     the card, once shown, stays for that patient. */
+     Sometimes the team holds the amiodarone and a shock is then taken back (void or undo): the card goes
+     again when the count is no longer met (A23). */
   async counts(S) {
     if (S.p(0.6)) await S.previousShock(S.int(1, 6));
     if (S.p(0.6)) await S.history();
@@ -600,11 +591,11 @@ const STORIES = {
     }
     if (takeBack && S.D.$('#amiodaroneCard')) {
       const byVoid = S.p(0.6);
-      for (let k = 0; k < 3 && !S.D.$('#amiodaroneStatus')?.textContent.startsWith('Review at'); k++) {
+      for (let k = 0; k < 3 && S.D.$('#amiodaroneCard'); k++) {
         if (byVoid) await S.correction('void', /^Edit Shock delivered/); else await S.undo(S.int(1, 3));
         await S.live();
       }
-      if (S.p(0.3)) await S.D.reload(); // the "card has appeared" memory is not saved (doc 18 inventory 5)
+      if (S.p(0.3)) await S.D.reload();
       if (S.p(0.5)) await S.amiodarone();
       await S.cycle();
     } else if (S.p(0.4)) await S.correction('void');
@@ -630,7 +621,7 @@ const STORIES = {
       await S.cycle({ adrenaline: 0.4 });
     }
   },
-  /* Administration pop-ups for every card at adult and child weights; weight pop-up and pads. */
+  /* Administration pop-ups for every card at adult and child weights; weight pop-up. */
   async references(S) {
     for (let i = S.int(2, 4); i > 0; i--) {
       await S.randomWeight(true);
@@ -720,12 +711,12 @@ const STORIES = {
 
 /* ---------- the sweeps (cases 0-6) ---------- */
 /* Every whole year 0-15 plus fractions, the upper limits the boxes accept or refuse, and bad entries. */
-export const SWEEP_AGES = ['0', '0.01', '0.5', '0.99', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '10.5', '11', '12', '13', '14',
+export const SWEEP_AGES = ['0', '0.5', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14',
   '14.5', '15', '16', '120', '121', '-1', 'abc', ''];
 /* Just below, on and just above every band edge (5, 10, 20, 30, 40 kg), plus RSI cap and rounding edges,
    the maximum and refused entries. */
-export const SWEEP_WEIGHTS = ['0.5', '3', '4.9', '5', '5.1', '7.5', '9.9', '10', '10.1', '15', '19.9', '20', '20.1', '25', '29.9', '30', '30.1',
-  '35', '39.9', '40', '40.1', '41', '42', '50', '62.4', '62.5', '80', '99', '100', '101', '112.5', '120', '499.9', '500', '500.1', '600', '0'];
+export const SWEEP_WEIGHTS = ['1', '3', '4', '5', '6', '9', '10', '11', '15', '19', '20', '21', '25', '29', '30', '31',
+  '35', '39', '40', '41', '42', '50', '51', '60', '61', '70', '71', '80', '81', '90', '91', '99', '100', '101', '120', '499', '500', '501', '600', '0'];
 
 const SWEEP_STORIES = {
   /* Weight from age (weight pop-up) and tube sizes (Guidance) for every age in SWEEP_AGES. */
@@ -744,7 +735,7 @@ const SWEEP_STORIES = {
     await S.closeSheet();
     await S.live();
   },
-  /* Every weight: header energy and pads, adrenaline card and pop-up, RSI doses. */
+  /* Every weight: header energy, adrenaline card and pop-up, RSI doses. */
   async bandsAdrenaline(S) {
     for (const w of SWEEP_WEIGHTS) {
       await S.weight(w, 'keypad', true);
@@ -752,7 +743,7 @@ const SWEEP_STORIES = {
       await S.closeSheet();
       await S.toTab('guidance'); await S.D.tap('[data-reference=rsi]'); await S.closeSheet(); await S.live();
     }
-    await S.start(); await S.check('shock', 'VF', { energy: null }); // the shock pop-up's pre-filled energy at the last weight
+    await S.start(); await S.check('shock', 'VF', { energy: null }); // the shock pop-up at the last weight: nothing pre-filled
   },
   /* Every weight with the amiodarone card showing (3 shocks): first-dose number and pop-up. */
   async bandsAmiodarone(S) {
@@ -760,10 +751,10 @@ const SWEEP_STORIES = {
     for (let i = 0; i < 3; i++) await S.check('shock', 'VF', { energy: null, late: 0 });
     await S.live();
     for (const w of SWEEP_WEIGHTS) { await S.weight(w, 'keypad', true); await S.info('amiodarone'); await S.closeSheet(); }
-    await S.weight('80', 'keypad', true); await S.amiodarone(); // adult: second dose "Due after 6 shocks"
-    for (const w of ['5', '15', '40', '40.1']) { await S.weight(w, 'keypad', true); await S.info('amiodarone'); await S.closeSheet(); }
+    await S.weight('80', 'keypad', true); await S.D.tap('[data-drug=amiodarone]'); // the first dose; the card then says "1 dose recorded"
+    for (const w of ['5', '15', '40', '41']) { await S.weight(w, 'keypad', true); await S.info('amiodarone'); await S.closeSheet(); }
   },
-  /* Every weight with the magnesium card showing (torsades), incl. "Dose: clinical review" at 5 / 10 kg. */
+  /* Every weight with the magnesium card showing (torsades), incl. "Seek clinical advice" at 5 / 10 kg. */
   async bandsMagnesium(S) {
     await S.start();
     await S.check('shock', 'Torsades', { energy: null, late: 0, torsades: 'confirm' });
@@ -776,7 +767,7 @@ const SWEEP_STORIES = {
     for (const w of SWEEP_WEIGHTS) { await S.weight(w, 'keypad', true); await S.info('fluids'); await S.closeSheet(); }
   },
   /* Every equipment size (and blade for both laryngoscopy methods, every access site and side), every
-     checklist with every item ticked, every reversible cause. */
+     checklist with every item ticked, the "Guidance & sources" pop-up. */
   async lists(S) {
     await S.start();
     for (const device of DEVICES) {
@@ -809,7 +800,7 @@ const SWEEP_STORIES = {
       for (const b of S.D.$$('#main [data-check]').map((x) => x.dataset.check)) await S.D.tap(`#main [data-check="${b}"]`);
     }
     await S.toTab('guidance');
-    for (const c of CAUSES) { await S.D.tap(`[data-cause-guide="${c}"]`); await S.closeSheet(); }
+    await S.menu(); await S.D.tap('#sheet [data-action=guidance]'); await S.closeSheet();
     await S.toTab('log'); await S.D.fill('#checklistDisplay', 'times');
   },
   /* Every time threshold just below, on and just above it: the cycle clock captions and yellow panel,

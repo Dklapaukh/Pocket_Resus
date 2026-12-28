@@ -2,7 +2,7 @@
 // Used by tests/reference/coverage.mjs --census to report, for each behaviour on the stage 0 list,
 // in how many generated cases it appears (an honest count, not a guess from the story code).
 import { RULES as CLINICAL } from '../../../src/rules/load.js';
-import { SWEEP_AGES, SWEEP_WEIGHTS } from './cases.mjs';
+import { SWEEP_AGES, SWEEP_WEIGHTS, WEIGHTS } from './cases.mjs';
 
 const parsed = new WeakMap();
 const sess = (step) => {
@@ -17,26 +17,27 @@ const child = (step) => { const w = +sess(step).weight; return w > 0 && w <= 40;
 /* name -> test(step, previous step, all steps so far). True if the case shows it at this step. */
 const RULES = {
   // weights
-  ...Object.fromEntries(['0.5', '3', '5', '5.1', '7.5', '10', '10.1', '12', '15', '20', '20.1', '25', '30', '30.1', '35', '40', '40.1', '41', '42', '50', '80', '120', '500']
+  ...Object.fromEntries(WEIGHTS.slice(1)
     .map((w) => [`weight ${w} kg saved`, (s) => s.screens.header.includes(`<strong>${w} kg</strong>`)])),
   'no weight all case': () => false, // filled in at the end
-  'invalid weight refused': (s) => s.screens.sheet.includes('Enter weight above zero'),
+  'invalid weight refused': (s) => s.screens.sheet.includes('Enter a whole number of kg above zero'),
   'age estimate shown in weight box': (s) => s.label.includes('data-action=estimate') && /weightInput=\d/.test(s.screens.sheet),
-  'age estimate refused': (s) => s.screens.sheet.includes('Use an infant age'),
-  'estimated weight saved (est.)': (s) => s.screens.header.includes('· est.'),
+  'age estimate refused': (s) => s.screens.sheet.includes('Enter a whole number of years, from 0'),
+  'estimated weight saved': (s) => /^Estimated/.test(sess(s).weightSource),
+  'shock energy: child range': (s) => /header-energy[^>]*>\d+-\d+ J</.test(s.screens.header),
+  'shock energy: adult sentence': (s) => s.screens.header.includes('Maximum joule setting for an adult.'),
   'weight changed mid-case': (s, p, all) => s.label.includes('save-weight') && ev(s).filter((e) => e.type === 'weight').length >= 2 && ev(s).some((e) => e.type === 'start'),
-  'pads prompt in header': (s) => s.screens.header.includes('pads-prompt'),
-  'pads prompt in weight pop-up': (s) => /id="weightPadPrompt" class="pads-entry">/.test(s.screens.sheet) && open(s),
   // rhythms
   ...Object.fromEntries(['VF', 'VT', 'Torsades'].map((r) => [`shock ${r}`, (s) => ev(s).some((e) => e.type === 'shock' && e.rhythm === r && !e.preApp)])),
-  ...Object.fromEntries(['PEA', 'Asystole', 'Other', 'Unknown'].map((r) => [`no-shock ${r}`, (s) => ev(s).some((e) => e.type === 'noshock' && e.rhythm === r && e.details === r)])),
+  ...Object.fromEntries(['PEA', 'Asystole'].map((r) => [`no-shock ${r}`, (s) => ev(s).some((e) => e.type === 'noshock' && e.rhythm === r && e.details === r)])),
   ...Object.fromEntries(['Sinus rhythm', 'Organised rhythm', 'AF', 'Other', 'Unknown'].map((r) => [`ROSC ${r}`, (s) => ev(s).some((e) => e.type === 'rosc' && e.rhythm === r)])),
   'shock rhythm left unrecorded (pop-up closed)': (s) => ev(s).some((e) => e.details === 'Rhythm not recorded') && !open(s),
   'invalid energy refused': (s) => title(s) === 'Record shock delivered' && s.screens.sheet.includes('Check the recorded energy'),
   'Confirm Torsades shown': (s) => title(s) === 'Confirm Torsades',
   'Confirm Torsades: back to rhythms': (s) => s.label.includes('data-back-rhythms'),
   'Confirm Torsades: confirmed': (s) => s.label.includes('data-confirm-torsades') && ev(s).some((e) => e.rhythm === 'Torsades'),
-  ...Object.fromEntries(['PEA', 'Asystole', 'Other'].map((r) => [`fluid pop-up after ${r}`, (s, p) => /fluid guidance/.test(title(s)) && ev(s).filter((e) => e.type === 'noshock').at(-1)?.rhythm === r])),
+  'fluids pop-up after PEA': (s) => title(s).startsWith('Fluids') && s.label.includes('data-record-rhythm=PEA'),
+  'magnesium and fluids together (torsades, then PEA)': (s) => s.screens.main.includes('id="magnesiumCard"') && s.screens.main.includes('id="fluidsCard"'),
   'ROSC Other, re-arrest, then more checks': (s) => { const e = ev(s).filter((x) => !x.voided).sort((a, b) => a.at - b.at); const i = e.findIndex((x) => x.type === 'rosc' && x.rhythm === 'Other'); return i >= 0 && e.slice(i).some((x) => x.type === 'rearrest') && e.slice(e.findIndex((x, k) => k > i && x.type === 'rearrest')).some((x) => ['shock', 'noshock'].includes(x.type)); },
   're-arrest then more checks and doses': (s) => { const e = ev(s).filter((x) => !x.voided).sort((a, b) => a.at - b.at); const i = e.findIndex((x) => x.type === 'rearrest'); return i >= 0 && e.slice(i).some((x) => ['shock', 'noshock'].includes(x.type)) && e.slice(i).some((x) => ['adrenaline', 'amiodarone', 'magnesium', 'fluids'].includes(x.type)); },
   'second ROSC': (s) => ev(s).filter((e) => e.type === 'rosc' && !e.voided).length >= 2,
@@ -45,24 +46,21 @@ const RULES = {
   'adrenaline (adult)': (s) => !child(s) && ev(s).some((e) => e.type === 'adrenaline'),
   'adrenaline (child)': (s) => child(s) && ev(s).some((e) => e.type === 'adrenaline' && e.weight === sess(s).weight),
   'adrenaline tap while locked (A5)': (s) => s.label.includes('data-drug=adrenaline') && s.label.includes('greyed out'),
-  'adrenaline lock frees itself': (s, p) => p && /data-drug="adrenaline" data-a5-free/.test(p.screens.main) && !/data-drug="adrenaline" data-a5-free/.test(s.screens.main) && s.label.startsWith('wait'),
+  'adrenaline lock frees itself': (s, p) => p && s.label.startsWith('wait') && /data-drug="adrenaline" disabled/.test(p.screens.main) && /data-drug="adrenaline">Record/.test(s.screens.main),
   'amiodarone first dose (adult)': (s) => !child(s) && ev(s).some((e) => e.type === 'amiodarone' && e.title === 'Amiodarone' && e.details === '300 mg IV'),
   'amiodarone first dose (child)': (s) => child(s) && ev(s).some((e) => e.type === 'amiodarone' && e.group === 'Child'),
   'amiodarone second dose (adult 150)': (s) => ev(s).some((e) => e.type === 'amiodarone' && e.details === '150 mg IV'),
-  '"Due after 6 shocks"': (s) => s.screens.main.includes('Due after 6 shocks'),
   '"Seek clinical advice"': (s) => s.screens.main.includes('Seek clinical advice'),
-  '"Select dose" form': (s) => title(s) === 'Select amiodarone dose',
-  'child second dose recorded by form': (s) => child(s) && ev(s).filter((e) => e.type === 'amiodarone' && !e.voided).length >= 2,
-  'amiodarone "Not yet due" tile': (s) => s.screens.main.includes('id="amiodaronePending"'),
-  'amiodarone card stays after shock voided/undone': (s) => s.screens.main.includes('id="amiodaroneCard"') && /Review at 3 shocks/.test(s.screens.main),
+  'child second dose recorded by "Other…"': (s) => child(s) && ev(s).filter((e) => e.type === 'amiodarone' && !e.voided).length >= 2,
+  'amiodarone "1 dose recorded"': (s) => /data-drug="amiodarone"[^>]*>1 dose recorded/.test(s.screens.main),
+  'amiodarone card gone after a shock was voided or undone (A23)': (s, p) => p && /id="amiodaroneCard"/.test(p.screens.main) && !/id="amiodaroneCard"/.test(s.screens.main) && /data-void|undo/.test(s.label),
   '"2 doses recorded" (amiodarone)': (s) => /data-drug="amiodarone"[^>]*>2 doses recorded/.test(s.screens.main),
   'magnesium first dose': (s) => ev(s).some((e) => e.type === 'magnesium'),
   '"Repeat magnesium?"': (s) => title(s) === 'Repeat magnesium?',
   'magnesium repeat confirmed': (s) => s.label.includes('data-confirm-magnesium'),
-  'magnesium maximum reached': (s) => s.screens.main.includes('2 doses · clinical review'),
+  'magnesium maximum reached': (s) => /data-support="magnesium"[^>]*>2 doses recorded/.test(s.screens.main),
   'magnesium tap within 5 s ignored': (s, p) => s.label.includes('data-support=magnesium') && p && ev(s).length === ev(p).length && !open(s) && !s.label.includes('greyed'),
-  // A9 (14 Nov 2026): this text was "Dose: clinical review" in recordings made before A9
-  'magnesium "Seek clinical advice" (5/10 kg)': (s) => s.screens.main.includes('Magnesium\nSeek clinical advice') || s.screens.main.includes('Dose: clinical review'),
+  'magnesium "Seek clinical advice" (5/10 kg)': (s) => /data-support="magnesium" disabled="">Seek clinical advice/.test(s.screens.main),
   'fluids card': (s) => s.screens.main.includes('id="fluidsCard"'),
   'fluids recorded by form': (s) => ev(s).some((e) => e.type === 'fluids'),
   'fluids total shown': (s) => /mL recorded · review total/.test(s.screens.main),
@@ -108,13 +106,13 @@ const RULES = {
   'countdown at 00:15 exactly': (s) => s.screens.main.includes('>00:15<') && s.screens.main.includes('Prepare for rhythm check'),
   '"Rhythm check due"': (s) => s.screens.main.includes('>Rhythm check due<'),
   '"Rhythm check due · +" (overdue)': (s) => s.screens.main.includes('Rhythm check due · +'),
-  'adrenaline review highlight': (s) => /class="drug attention" id="adrenalineCard"/.test(s.screens.main),
+  'adrenaline review highlight': (s) => /class="drug adrenaline attention" id="adrenalineCard"/.test(s.screens.main),
   'adrenaline "4 min elapsed · review"': (s) => s.screens.main.includes('4 min elapsed · review'),
   'arrest-checklist reminder on': (s) => s.screens.frame.includes('checklist-attention'),
   'clock over one hour': (s) => s.screens.header.includes('long-clock'),
   'phone away and back': (s) => s.label.startsWith('phone away'),
   // pop-ups
-  ...Object.fromEntries(['Adrenaline · reference', 'Amiodarone · reference', 'Magnesium · administration', 'Fluids · administration'].flatMap((t) => [
+  ...Object.fromEntries(['Adrenaline · reference', 'Amiodarone · reference', 'Magnesium', 'Fluids · NaCl 0.9%'].flatMap((t) => [
     [`${t} (adult)`, (s) => title(s) === t && !child(s)], [`${t} (child)`, (s) => title(s) === t && child(s)]])),
   'reload': (s) => s.label.startsWith('reload'),
   'reload reopens the rhythm pop-up': (s) => s.label.startsWith('reload') && open(s) && /Record (shock delivered|no-shock cycle)/.test(title(s)),
@@ -125,10 +123,10 @@ const RULES = {
   'Log: checklist reopened': (s) => s.screens.main.includes('Reopened for review'),
   'Log: empty': (s) => s.screens.main.includes('No events in this view yet'),
   'Guidance tab': (s) => s.screens.main.includes('<h2>Guidance</h2>'),
-  ...Object.fromEntries(['Arrest', 'Post ROSC', 'Preparation', 'RSI'].map((c) => [`checklist ${c} open`, (s) => new RegExp(`<h2>[^<]*${c}[^<]*</h2>`, 'i').test(s.screens.main) && s.screens.main.includes('check-item')])),
+  ...Object.fromEntries(['Cardiac arrest checklist', 'Post cardiac', 'Airway Backup', 'RSI'].map((c) => [`checklist ${c} open`, (s) => new RegExp(`<h2>[^<]*${c}[^<]*</h2>`, 'i').test(s.screens.main) && s.screens.main.includes('check-item')])),
   'RSI dose pop-up': (s) => title(s) === 'RSI dose references',
   'tube sizes pop-up': (s) => title(s) === 'Tube sizes &amp; age criteria',
-  'reversible cause pop-up': (s) => /<h3>/.test(s.screens.sheet) && s.label.includes('data-cause-guide'),
+  'Guidance & sources pop-up': (s) => title(s) === 'Guidance &amp; sources',
   ...Object.fromEntries(['IV cannulation', 'IO access', 'OPA', 'NPA', 'iGel', 'Laryngoscopy', 'Intubation'].map((d) => [`equipment recorded: ${d}`, (s) => ev(s).some((e) => e.type === 'equipment' && e.title === d)])),
   'note recorded': (s) => ev(s).some((e) => e.type === 'note'),
   'export: text download': (s) => s.screens.export.startsWith('download'),
@@ -146,7 +144,7 @@ const equipment = (s, name, part) => ev(s).some((e) => e.type === 'equipment' &&
 Object.assign(RULES, {
   ...Object.fromEntries(SWEEP_AGES.map((a) => [`weight from age "${a}"`, (s, p) => s.label.includes('data-action=estimate') && typed(p, 'ageInput', a)])),
   ...Object.fromEntries(SWEEP_AGES.map((a) => [`tube sizes for age "${a}"`, (s, p) => s.label.includes('data-save-age') && typed(p, 'referenceAge', a)])),
-  ...Object.fromEntries(SWEEP_WEIGHTS.filter((w) => +w > 0 && +w <= 500).flatMap((w) => ['Adrenaline · reference', 'Amiodarone · reference', 'Magnesium · administration', 'Fluids · administration', 'RSI dose references']
+  ...Object.fromEntries(SWEEP_WEIGHTS.filter((w) => +w > 0 && +w <= 500).flatMap((w) => ['Adrenaline · reference', 'Amiodarone · reference', 'Magnesium', 'Fluids · NaCl 0.9%', 'RSI dose references']
     .map((t) => [`${t} at ${w} kg`, (s) => title(s) === t && s.screens.header.includes(`<strong>${String(+w)} kg</strong>`)]))),
   ...Object.fromEntries(Object.entries(devices).flatMap(([id, d]) => (id === 'laryngoscopy' ? [] : d.sizes).map((v) => [`${d.name} size ${v}`, (s) => equipment(s, d.name, 'size: ' + v)]))),
   ...Object.fromEntries(['Video', 'Direct'].flatMap((m) => CLINICAL.equipment.blades[m].map((v) => [`Laryngoscopy ${m} blade ${v}`, (s) => ev(s).some((e) => e.title === 'Laryngoscopy' && e.details.includes('method: ' + m) && e.details.split(' · ').includes('size: ' + v))]))),

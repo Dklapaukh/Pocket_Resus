@@ -1,12 +1,11 @@
-/* RULES FILE READER: turns the text of nz-eas.yaml into the rule set the app uses.
-
-   It keeps only the five parts (numbers, wording, checklists, equipment, sources) and ignores the
-   "about" and "notes" entries, which are explanations for people. The file must hold exactly the names
-   about, numbers, wording, checklists, equipment, sources, notes in that order, and must end with the end
-   mark line "..." (so a file cut short is refused). If the text is not valid YAML, uses
-   anything beyond plain values, or one of the five parts is missing, it stops with a plain-English
-   message: the app must never start with a partial or surprising rule set. The full pre-publish checks
-   are in check.js and run in the tests, not on the phone. This file holds no clinical numbers or wording.
+/* RULE FILE READER: turns the text of the app's three data files into the rule set the app uses:
+     src/cards/nz-eas-cards.yaml   the clinical file: one card per guideline instruction, dose tables, checklists
+     src/text/app-text.yaml        the app's own words and settings (not clinical)
+     src/text/equipment.yaml       devices, sizes and form choices that can be recorded (not clinical)
+   Each file must hold exactly its own parts in order (FILES below) and must end with the end mark line "..."
+   (so a file cut short is refused). If a file is not valid YAML, uses anything beyond plain values, or a part is
+   missing, it stops with a plain-English message: the app must never start with a partial rule set. The full
+   checks of the cards are in src/cards/check.js and run in the tests, not on the phone.
 
    STRICT READING. The reader is js-yaml (src/vendor/js-yaml.mjs) in its strictest schema, the "JSON schema":
      - only the words true, false and null are special; yes, no, on, off, ~ and 0x1F stay plain TEXT,
@@ -16,15 +15,16 @@
      - anchors and aliases (&x, *x), tags (!, !!), % directives and # comments are refused (see below);
      - an empty value (a name followed by nothing) is refused: write null, or "" for empty text.
    Everything the reader returns is a finite number, true/false, text, null, a list or a plain map.
-   (null is allowed because the rule set uses it for "no number", for example no magnesium dose listed;
-   check.js, run in the tests, only allows it in those places.) */
+   (null is allowed because the cards use it for "no number", for example no magnesium dose listed; the card
+   checker only allows it in those places.) */
 import { parseEvents, constructFromEvents, JSON_SCHEMA, EVENT_ID, SCALAR_STYLE_PLAIN } from '../vendor/js-yaml.mjs';
 
-export const PARTS = ['numbers', 'wording', 'checklists', 'equipment', 'sources'];
-
-// The names at the top of the rules file, in the one order the standard layout writes them. Anything
-// missing, extra or in another order is refused (see readRulesFile).
-export const FILE_NAMES = ['about', ...PARTS, 'notes'];
+// The three files and the names at the top of each, in the one order allowed.
+export const FILES = {
+  cards: { path: 'src/cards/nz-eas-cards.yaml', parts: ['about', 'guidelines', 'settings', 'tables', 'cards', 'checklists'] },
+  text: { path: 'src/text/app-text.yaml', parts: ['about', 'settings', 'wording', 'notes'] },
+  equipment: { path: 'src/text/equipment.yaml', parts: ['about', 'equipment', 'notes'] },
+};
 
 /* THE END MARK. The standard layout ends with the YAML "end of document" line (three full stops on a line
    of their own). A file that stops anywhere before it, even inside the last part, is a cut-short file and is
@@ -79,7 +79,7 @@ export function checkPlainValues(value, where = 'the file') {
   throw new Error('the rules file has a value that is not a number, true/false, text, a list or a map (at ' + where + ').');
 }
 
-/* Reads the WHOLE text of a rules file, strictly (see the top of this file), and returns the file as
+/* Reads the WHOLE text of a data file, strictly (see the top of this file), and returns the file as
    plain values in the order written. The text must end with the end mark line (see END_MARK) and have it
    nowhere else. Throws one plain-English error if anything is wrong. */
 export function readYamlStrict(text) {
@@ -102,25 +102,24 @@ export function readYamlStrict(text) {
   return documents[0];
 }
 
-/* Reads a rules file and checks its top-level names: exactly FILE_NAMES, in that order. Returns the whole
-   file (about and notes too). Throws one plain-English error if anything is wrong. */
-export function readRulesFile(text) {
+/* Reads one of the three files (kind: a name in FILES) and checks that it holds exactly its parts, in order, none
+   of them empty. Throws one plain-English error naming the file. */
+export function readFilePart(kind, text) {
+  const { path, parts } = FILES[kind];
   const file = readYamlStrict(text);
-  if (!isPlainObject(file)) throw new Error('the rules file is empty or has the wrong shape.');
+  if (!isPlainObject(file)) throw new Error('the file ' + path + ' is empty or has the wrong shape.');
   const names = Object.keys(file);
-  const absent = FILE_NAMES.filter((name) => !names.includes(name));
-  if (absent.length) throw new Error('the rules file is missing part: ' + absent.join(', ') + '.');
-  const unknown = names.filter((name) => !FILE_NAMES.includes(name));
-  if (unknown.length) throw new Error('the rules file has a part it should not have: ' + unknown.join(', ') + '.');
-  if (names.join() !== FILE_NAMES.join()) throw new Error('the rules file has its parts in the wrong order (it must be: ' + FILE_NAMES.join(', ') + ').');
+  if (names.join() !== parts.join()) throw new Error('the file ' + path + ' must hold exactly these parts, in this order: ' + parts.join(', ') + ' (found: ' + names.join(', ') + ').');
+  const empty = parts.filter((part) => file[part] === null || (typeof file[part] === 'object' && !Object.keys(file[part]).length));
+  if (empty.length) throw new Error('the file ' + path + ' has an empty part: ' + empty.join(', ') + '.');
   return file;
 }
 
-export function parseRules(text) {
-  const file = readRulesFile(text);
-  const missing = PARTS.filter((part) => !isPlainObject(file[part]));
-  if (missing.length) throw new Error('the rules file is missing part: ' + missing.join(', ') + '.');
-  return Object.fromEntries(PARTS.map((part) => [part, file[part]]));
+/* The rule set the app uses, from the text of the three files: { cards (the whole card file), settings, wording,
+   equipment }. */
+export function parseRules({ cards, text, equipment }) {
+  const app = readFilePart('text', text);
+  return { cards: readFilePart('cards', cards), settings: app.settings, wording: app.wording, equipment: readFilePart('equipment', equipment).equipment };
 }
 
 /* The one message shown on the page when the rules cannot be loaded. */

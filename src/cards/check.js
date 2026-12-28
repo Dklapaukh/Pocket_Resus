@@ -21,10 +21,10 @@
    It is a pure function: it reads only what it is given and changes nothing. It holds no clinical values.
    The phone never runs it; the tests do (and the rules editor will). */
 
-import { readYamlStrict } from '../rules/parse.js';
+import { FILES, readFilePart } from '../rules/parse.js';
 
 // The names at the top of a card file, in this order (anything missing, extra or out of order is refused).
-export const FILE_NAMES = ['about', 'guidelines', 'settings', 'tables', 'cards', 'checklists'];
+export const FILE_NAMES = FILES.cards.parts;
 
 // Where a card is drawn on the screen. Step C4 (owner decision 23e): "settings" is the Settings tab note (special
 // situations); "weight-sheet" is opened from the weight sheet (weight from age).
@@ -147,13 +147,7 @@ export function readSource(source) {
 
 /* Reads the text of a card file strictly (the same strict YAML reader as the live rule set: no anchors, tags or
    comments; must end with the "..." line) and checks its top-level names. Throws one plain-English error. */
-export function readCardFile(text) {
-  const file = readYamlStrict(text);
-  if (!isMap(file)) throw new Error('the card file is empty or has the wrong shape.');
-  const names = Object.keys(file);
-  if (names.join() !== FILE_NAMES.join()) throw new Error('the card file must hold exactly these parts, in this order: ' + FILE_NAMES.join(', ') + ' (found: ' + names.join(', ') + ').');
-  return file;
-}
+export const readCardFile = (text) => readFilePart('cards', text);
 
 /* Checks a whole card file (as returned by readCardFile). guidelineText is src/cards/guideline-text.json:
    { "<pdf file>": ["page 1 text", ...] }. Returns the list of problems (empty when the file passes). */

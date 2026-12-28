@@ -41,7 +41,7 @@ test('A20: torsades then Asystole shows magnesium only', () => {
 
 test('A20: "Rhythm not recorded" changes nothing; an older session\'s "Other" counts as not PEA; ROSC "Other" is ignored (A8)', () => {
   assert.deepEqual(lower(arrest().noShock('PEA').notRecorded('noshock')), ['fluids']);
-  assert.deepEqual(lower(arrest().noShock('PEA').noShock('Other')), []);
+  assert.deepEqual(lower(arrest().noShock('PEA').olderNoShock('Other')), []);
   assert.deepEqual(lower(arrest().noShock('PEA').rosc('Other').rearrest()), ['fluids']);
 });
 

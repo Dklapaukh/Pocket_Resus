@@ -9,8 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as core from '../src/engine/core.js';
-import * as drugCards from '../src/engine/drug-cards.js';
-import { cardsNow, patientNow, latestRhythm, shockCount, doseCount } from '../src/cards/engine.js';
+import { cardsNow, patientNow, latestRhythm, recordState, shockCount, doseCount } from '../src/cards/engine.js';
 import { readCardFile } from '../src/cards/check.js';
 import { arrest, texts, CARDS, CARD_TEXT, MIN, T0, MAX_WEIGHT_KG, fileLines } from './helpers/card-sessions.mjs';
 
@@ -93,7 +92,7 @@ test('latest_rhythm: a rhythm recorded with ROSC is ignored (A8); after a re-arr
 });
 
 test('latest_rhythm: an older saved session whose latest no-shock rhythm is "Other" counts as not PEA (A20)', () => {
-  const c = arrest().noShock('PEA').noShock('Other');
+  const c = arrest().noShock('PEA').olderNoShock('Other');
   assert.equal(latestRhythm(c.s), 'Other');
   assert.deepEqual(lower(c), []);
 });
@@ -212,7 +211,7 @@ test('group rule: a card with no group is never held back by another card', () =
 
 /* ---------- Adult or child: the dose line only ---------- */
 
-test('look-up: no weight and over 40 kg are adult; 40 kg or less is a child, rounded UP to the band; same as today', () => {
+test('look-up: no weight and over 40 kg are adult; 40 kg or less is a child, rounded UP to the band', () => {
   const who = (weight) => patientNow(CARDS, { weight }, { maxWeightKg: MAX_WEIGHT_KG });
   assert.deepEqual(who(''), { who: 'adult', kg: null });
   assert.deepEqual(who('70'), { who: 'adult', kg: 70 });
@@ -221,14 +220,6 @@ test('look-up: no weight and over 40 kg are adult; 40 kg or less is a child, rou
   for (const [kg, band] of Object.entries(bands)) assert.deepEqual(who(String(kg)), { who: 'child', kg: Number(kg), bandKg: band }, kg + ' kg');
   assert.deepEqual(who('15,5'), { who: 'child', kg: 15.5, bandKg: 20 }, 'a decimal comma reads as a point');
   for (const bad of ['0', 'abc', '12.25', '-5', '501']) assert.deepEqual(who(bad), { who: null, kg: null }, bad);
-  // The same answer as today's look-up (src/engine/core.js dose() and childBand()), weight by weight.
-  for (const weight of ['', '0', '1', '3', '4.9', '5', '5.1', '9', '10', '15', '15,5', '20', '29.9', '30', '39', '40', '40.1', '41', '70', '500', '501', 'abc']) {
-    const today = core.dose({ weight });
-    const now = who(weight);
-    if (today === null) assert.equal(now.who, null, weight);
-    else if (core.isPaediatric({ weight })) assert.equal(now.bandKg, core.childBand(Number(weight.replace(',', '.'))).maxKg, weight);
-    else assert.equal(now.who, 'adult', weight);
-  }
 });
 
 test('dose lines: adult text lines, with the number a tap records read from the printed dose', () => {
@@ -294,12 +285,11 @@ test('dose lines: RSI columns (decision 2, A12, A26): child band column, adult n
   assert.deepEqual(keys(rsi('130')), [100, 100, 100, 100]);
   assert.deepEqual(rsi('3').lines.map((l) => l.kind), ['seek_advice', 'seek_advice', 'seek_advice', 'seek_advice'], 'the 5 kg band has no column');
   assert.deepEqual(rsi('').lines.map((l) => l.kind), ['needs_weight', 'needs_weight', 'needs_weight', 'needs_weight', 'app'], 'no weight: no column can be chosen');
-  // The same columns as today's look-up (src/engine/core.js rsiDoses).
-  for (const kg of [3, 5, 9, 10, 11, 20, 33, 40, 41, 50, 51, 77, 90, 91, 100, 250]) {
-    const today = core.rsiDoses(kg);
+  // Every column edge: the child band, or the next adult column up, the last column above that.
+  for (const [kg, column] of [[3, null], [5, null], [9, 10], [10, 10], [11, 20], [20, 20], [33, 40], [40, 40], [41, 50], [50, 50], [51, 60], [77, 80], [90, 90], [91, 100], [100, 100], [250, 100]]) {
     const cells = rsi(String(kg)).lines.filter((l) => l.kind === 'cell');
-    if (today === null) assert.equal(cells.length, 0, kg + ' kg');
-    else assert.deepEqual(Object.fromEntries(cells.map((l) => [l.column, l.value])), { fentanylMcg: today.fentanylMcg, ketamineMg: today.ketamineMg, reducedKetamineMg: today.reducedKetamineMg, blockerMg: today.blockerMg }, kg + ' kg');
+    if (column === null) assert.equal(cells.length, 0, kg + ' kg');
+    else assert.deepEqual(cells.map((l) => l.rowKey), [column, column, column, column], kg + ' kg');
   }
 });
 
@@ -347,19 +337,17 @@ test('card fields: dose count, limit and repeat confirm lines (magnesium: confir
   assert.deepEqual(a.card('amiodarone-1').doses, { count: 1, max: 1, complete: true, confirm: [] }, 'earlier doses count');
 });
 
-test('card fields: double-tap lock (A5) runs from the latest dose; a voided dose frees it; the same as today', () => {
+test('card fields: double-tap lock (A5) runs from the latest dose; a voided dose frees it', () => {
   const c = arrest();
   assert.deepEqual(c.card('adrenaline').lock, { seconds: 210, leftMs: 0 });
   c.dose('adrenaline').advance(10000);
   assert.equal(c.card('adrenaline').lock.leftMs, 200000);
-  assert.equal(c.card('adrenaline').lock.leftMs, drugCards.lockLeft(c.s, 'adrenaline', c.now), 'same as today');
   c.advance(200000);
   assert.equal(c.card('adrenaline').lock.leftMs, 0);
   c.dose('adrenaline').voidLast('adrenaline');
   assert.equal(c.card('adrenaline').lock.leftMs, 0);
   const t = arrest().shock('Torsades').dose('magnesium', 10, 'mmol').advance(2000);
   assert.equal(t.card('magnesium').lock.leftMs, 3000);
-  assert.equal(t.card('magnesium').lock.leftMs, drugCards.lockLeft(t.s, 'magnesium', t.now));
   assert.equal(arrest().shock().shock().shock().card('amiodarone-1').lock, null, 'no lock_s: no lock');
 });
 
@@ -400,17 +388,17 @@ test('special situation (DECISIONS.md section 8, at C4): header cards are marked
   assert.equal(before.card('weight-from-age', { request: 'weight-from-age' }).manual_review, false, 'an on_request card is never marked');
 });
 
-/* ---------- Same counts as today; nothing changed ---------- */
+/* ---------- Counts; nothing changed ---------- */
 
-test('counts: shocks and amiodarone doses equal today\'s counts on the same sessions', () => {
+test('counts: shocks and amiodarone doses, with previous shocks, earlier counts and voided events', () => {
   const cases = [
-    arrest(), arrest().previousShock().previousShock().shock(), arrest().earlier({ shocks: 4, amiodarone: 1 }).shock().dose('amiodarone', 150),
-    arrest().shock().shock().voidLast('shock').notRecorded('shock'), arrest().shock().dose('amiodarone').dose('amiodarone').voidLast('amiodarone'),
+    [arrest(), 0, 0], [arrest().previousShock().previousShock().shock(), 3, 0], [arrest().earlier({ shocks: 4, amiodarone: 1 }).shock().dose('amiodarone', 150), 5, 2],
+    [arrest().shock().shock().voidLast('shock').notRecorded('shock'), 2, 0], [arrest().shock().dose('amiodarone').dose('amiodarone').voidLast('amiodarone'), 1, 1],
   ];
-  for (const c of cases) {
-    const today = core.counts(c.s);
-    assert.equal(shockCount(c.s), today.shocks);
-    assert.equal(doseCount(c.s, 'amiodarone'), today.amio);
+  for (const [c, shocks, amiodarone] of cases) {
+    assert.equal(shockCount(c.s), shocks);
+    assert.equal(core.shocks(c.s), shocks, 'the shock count on the dial');
+    assert.equal(doseCount(c.s, 'amiodarone'), amiodarone);
   }
 });
 
@@ -433,4 +421,23 @@ test('every card in the file can be shown by the engine and every condition in t
   // The seven conditions of CARDS-DESIGN.md section 2, plus "always" (owner decision 23a, step C4).
   const known = new Set(['arrest_running', 'on_request', 'always', 'latest_rhythm', 'shocks_at_least', 'ever_recorded', 'never_recorded', 'doses_at_least']);
   for (const card of CARDS.cards) for (const condition of card.show_when) assert.ok(known.has(typeof condition === 'string' ? condition : Object.keys(condition)[0]));
+});
+
+/* ---------- One check for drawing and recording ---------- */
+
+test('recordState: the first reason that applies, for every state; anyPhase keeps the cards outside a running arrest', () => {
+  const state = (c, id) => recordState(c.card(id, { anyPhase: true }), c.s);
+  assert.equal(state(arrest({ start: false }), 'adrenaline'), 'ready', 'before Start CPR (decision 29)');
+  assert.equal(arrest({ start: false }).card('adrenaline'), undefined, 'without anyPhase the card waits for the arrest');
+  assert.equal(state(arrest().dose('adrenaline'), 'adrenaline'), 'locked');
+  assert.equal(state(arrest().dose('adrenaline').advance(210000), 'adrenaline'), 'ready');
+  assert.equal(state(arrest({ weight: 'abc' }), 'adrenaline'), 'needs_weight');
+  assert.equal(state(arrest({ weight: '7' }).shock('Torsades'), 'magnesium'), 'seek_advice');
+  assert.equal(state(arrest().shock('Torsades').dose('magnesium', 10, 'mmol').dose('magnesium', 10, 'mmol'), 'magnesium'), 'complete');
+  assert.equal(state(arrest().shock().shock().shock().dose('amiodarone', 300), 'amiodarone-1'), 'complete');
+  assert.equal(state(arrest({ weight: '15' }).shock().shock().shock().dose('amiodarone', 100).shock().shock().shock(), 'amiodarone-2'), 'seek_advice');
+  assert.equal(state(arrest({ weight: 'abc' }).noShock('PEA'), 'fluids'), 'ready', 'a typed amount needs no weight');
+  assert.equal(state(arrest().special().dose('adrenaline'), 'adrenaline'), 'manual');
+  assert.equal(state(arrest().special().rosc(), 'adrenaline'), 'rosc');
+  assert.equal(state(arrest().end(), 'adrenaline'), 'ended');
 });

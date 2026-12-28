@@ -1,12 +1,9 @@
-/* LOG VIEW: which events the log screen and text export show. Both use the same filters.
-
-   Rewritten for readability on 11 Nov 2026 (owner-approved); results are identical to the original
-   (see tests/side-by-side.test.mjs). */
+/* LOG VIEW: which events the log screen and text export show. Both use the same filters. */
 import { RULES } from '../rules/load.js';
 import * as R from './core.js';
 
-/* Event types shown under the "Interventions only" filter (the list is in the rules file). */
-const interventionTypes = () => new Set(RULES.numbers.log.interventionEventTypes);
+/* Event types shown under the "Interventions only" filter (the list is in src/text/app-text.yaml). */
+const interventionTypes = () => new Set(RULES.settings.interventionEventTypes);
 
 /* Summary rows for the "times" checklist display: when each checklist was started, reopened
    and finished. Checklist events have a key like "<list id>:<item number>". */
@@ -48,7 +45,8 @@ export function checklistTimes(events, lists) {
 }
 
 /* Log rows in time order.
-   scope 'interventions' = treatment events only (plus causes marked treated);
+   scope 'interventions' = treatment events only, plus causes marked treated (nothing records a cause now;
+   a case saved by one of the first versions may hold one);
    checklists 'times' = replace individual checklist ticks with start/finish summary rows;
    includeVoided = also show voided events. */
 export function logEntries(session, lists, { scope = 'all', checklists = 'items', includeVoided = true } = {}) {
@@ -65,9 +63,4 @@ export function logEntries(session, lists, { scope = 'all', checklists = 'items'
     ? [...events.filter((event) => event.type !== 'checklist'), ...checklistTimes(activeEvents, lists)]
     : events.slice();
   return rows.sort((a, b) => a.at - b.at);
-}
-
-/* Default energy for the shock form: adult energy when no weight is entered. */
-export function shockEnergy(session) {
-  return String(session.weight).trim() === '' ? RULES.numbers.adult.shockJ : R.joules(session.weight);
 }

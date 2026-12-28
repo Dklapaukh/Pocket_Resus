@@ -198,10 +198,10 @@ function sourcesOf(parts) {
 /* ---------- Conditions ---------- */
 
 /* One condition of show_when, true or false for this session (CARDS-DESIGN.md section 2, the conditions).
-   request: the ids of the cards opened from the Guidance tab (on_request). */
-function conditionMet(condition, card, session, request) {
+   request: the ids of the cards opened from the Guidance tab (on_request). anyPhase: see cardsNow. */
+function conditionMet(condition, card, session, request, anyPhase) {
   if (condition === 'always') return true;
-  if (condition === 'arrest_running') return arrestRunning(session);
+  if (condition === 'arrest_running') return anyPhase || arrestRunning(session);
   if (condition === 'on_request') return request.includes(card.id);
   const [[name, value]] = Object.entries(condition);
   switch (name) {
@@ -215,8 +215,8 @@ function conditionMet(condition, card, session, request) {
 }
 
 // True when every condition of the card is met (show_when is "all of these").
-function cardMatches(card, session, request) {
-  return card.show_when.every((condition) => conditionMet(condition, card, session, request));
+function cardMatches(card, session, request, anyPhase) {
+  return card.show_when.every((condition) => conditionMet(condition, card, session, request, anyPhase));
 }
 
 /* ---------- The routine ---------- */
@@ -225,6 +225,9 @@ function cardMatches(card, session, request) {
    before amiodarone-1). options:
      request      the id (or list of ids) of on_request cards opened from the Guidance tab; none by default
      maxWeightKg  the largest weight the app accepts (the input limit, a setting); no limit by default
+     anyPhase     true: arrest_running counts as met in every phase. The Live screen uses this (owner decision 29):
+                  the cards stay on screen before Start CPR and after ROSC or the end, and recordState below says
+                  whether they can still be recorded
    Each card returned:
      { id, title, place, group, lines, dose, record, timer, doses, lock, details, pop_up_on_show, manual_review, sources }
    dose          null, or { who, lines } (see resolveDose)
@@ -244,11 +247,35 @@ export function cardsNow(cardFile, session, nowMs, options = {}) {
   const shown = [];
   for (const card of cardFile.cards) {
     if (card.group && groupsShown.has(card.group)) continue;
-    if (!cardMatches(card, session, request)) continue;
+    if (!cardMatches(card, session, request, options.anyPhase === true)) continue;
     if (card.group) groupsShown.add(card.group);
     shown.push(drawCard(card, cardFile, session, nowMs, patient));
   }
   return shown;
+}
+
+/* One card by its id, whether or not it shows now (for its pop-up, or a card opened on request). */
+export function cardById(cardFile, session, nowMs, id, options = {}) {
+  return drawCard(cardFile.cards.find((card) => card.id === id), cardFile, session, nowMs, patientNow(cardFile, session, options));
+}
+
+/* CAN THIS MEDICINE BE RECORDED FROM ITS CARD NOW? The one check used both to draw the button and to record the dose,
+   so the two can never disagree. card is a card returned by cardsNow or cardById. The first that applies:
+     'rosc', 'ended'   the arrest is over (owner decision 29)
+     'manual'          the special-situation switch is on
+     'complete'        all doses of this card are recorded
+     'needs_weight'    the saved weight is not valid, so there is no dose
+     'seek_advice'     the guideline gives no dose for this patient ("Seek clinical advice")
+     'locked'          within the double-tap lock after the last dose (A5)
+     'ready'           it can be recorded */
+export function recordState(card, session) {
+  if (session.phase === 'ROSC') return 'rosc';
+  if (session.phase === 'Ended') return 'ended';
+  if (card.manual_review) return 'manual';
+  if (card.doses.complete) return 'complete';
+  if (card.record.amount === 'dose' && card.record.value === null) return card.dose.who === null ? 'needs_weight' : 'seek_advice';
+  if (card.lock && card.lock.leftMs > 0) return 'locked';
+  return 'ready';
 }
 
 /* Everything the screen needs to draw one card that shows now. */

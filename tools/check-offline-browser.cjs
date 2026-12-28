@@ -12,7 +12,7 @@ let servePreviousWorker = false;
 const currentName = fs.readFileSync(path.join(root, 'sw.js'), 'utf8').match(/const CACHE='([^']+)'/)[1];
 let copyNames = {};        // cache names (with correct fingerprints) for the two served copies; set at start
 let serveCopy = null;      // null (normal), 'old' or 'new'
-let failRules = false;     // make src/rules/nz-eas.yaml fail while true
+let failRules = false;     // make src/cards/nz-eas-cards.yaml fail while true
 let rulesRequests = 0;
 const mime = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.yaml': 'text/yaml',
@@ -26,7 +26,7 @@ const server = http.createServer((request, response) => {
     response.writeHead(403).end();
     return;
   }
-  if (url.pathname === '/src/rules/nz-eas.yaml') {
+  if (url.pathname === '/src/cards/nz-eas-cards.yaml') {
     rulesRequests++;
     if (failRules) return response.writeHead(503).end();
   }
@@ -82,14 +82,14 @@ async function until(page, test, arg, what) {
     await context.setOffline(true);
     await page.reload({ waitUntil: 'load' });
     await page.click('[data-action="weight"]');
-    await page.fill('#weightInput', '15.5');
+    await page.fill('#weightInput', '15');
     await page.click('[data-action="save-weight"]');
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('resus-pocket-v1')));
-    if (stored.weight !== '15.5') throw new Error('Offline weight entry did not persist');
+    if (stored.weight !== '15') throw new Error('Offline weight entry did not persist');
     const secondPage = await context.newPage();
     secondPage.on('pageerror', error => errors.push(error.message));
     await secondPage.goto(url, { waitUntil: 'load' });
-    await secondPage.locator('#headerWeight').getByText('15.5 kg').waitFor();
+    await secondPage.locator('#headerWeight').getByText('15 kg').waitFor();
     await page.click('[data-action="weight"]');
     await page.fill('#weightInput', '16');
     await page.click('[data-action="save-weight"]');

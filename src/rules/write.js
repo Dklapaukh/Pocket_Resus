@@ -1,5 +1,6 @@
-/* RULES FILE WRITER: turns the whole rules file (as read by parse.js) into the ONE standard layout of
-   nz-eas.yaml. Not loaded by the phone app; the tests use it now and the rules editor will use it to save.
+/* RULE FILE WRITER: turns a whole data file (as read by parse.js) into ONE standard layout. Not loaded by the
+   phone app and not in the sw.js list; the tests use it now and the rules editor (E2) will use it to save.
+   src/text/*.yaml are in exactly this layout; the card file is laid out by hand, one line per card line.
 
    The layout (so a one-value change is a one-line difference):
      - 2-space indent, no comments, no anchors, no tags, one value per line, no wrapping or folding;
@@ -10,8 +11,8 @@
      - ALL other text (digits first, colons, #, empty, leading/trailing spaces, line breaks, symbols
        first) is written in "double quotes", so it can never be mistaken for a number, true/false,
        null or a date.
-   The file on disk must be exactly rulesFileText(readYamlStrict(file)): a test proves it, so "open, save
-   without edits" leaves the file unchanged. This file holds no clinical numbers or wording. */
+   A test proves the two src/text files are exactly rulesFileText(readYamlStrict(file)), so "open, save without
+   edits" leaves them unchanged. This file holds no clinical numbers or wording. */
 import { dump, JSON_SCHEMA, DEFAULT_SCALAR_STYLE_RULES, SCALAR_STYLE_PLAIN, SCALAR_STYLE_DOUBLE_QUOTED } from '../vendor/js-yaml.mjs';
 import { checkPlainValues, END_MARK } from './parse.js';
 

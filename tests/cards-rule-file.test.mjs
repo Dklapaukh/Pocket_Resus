@@ -1,15 +1,14 @@
 // CARD RULE FILE (cards plan step C2): src/cards/nz-eas-cards.yaml, the new rule file written as cards.
 //  1. It passes the card checker (src/cards/check.js): every field is known, every guideline sentence is found
 //     word for word on its cited page of the packaged PDF.
-//  2. Its copied tables (EAS 7.2 bands, EAS 9.3 RSI columns) hold the same values as the live rules file
-//     (src/rules/nz-eas.yaml), run through the same guideline values as tests/rules-file.test.mjs, AND each value is
-//     read back from the packaged PDF text page by page. A22 changes the shock energy to the printed range.
+//  2. Its tables (EAS 7.2 bands, EAS 9.3 RSI columns) hold the values typed here from the guideline, AND each value
+//     is read back from the packaged PDF text page by page.
 //  3. A few things the approved rows A20, A31, A32, A34, A35 and A37 and owner decision 23 say about the file itself.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readCardFile, checkCardFile, pageBody, sameWords } from '../src/cards/check.js';
-import { RULES } from '../src/rules/load.js';
+import { RULES } from '../src/rules/load.js'; // only for the settings of src/text/app-text.yaml
 
 const ROOT = new URL('..', import.meta.url);
 const TEXT = readFileSync(new URL('src/cards/nz-eas-cards.yaml', ROOT), 'utf8');
@@ -44,7 +43,7 @@ test('the card rule file holds the cards of CARDS-DESIGN.md section 1, amiodaron
 
 /* ---------- EAS 7.2 band table ---------- */
 
-test('EAS 7.2 table (card file): adrenaline, amiodarone, magnesium per weight band (same values as the rules-file test)', () => {
+test('EAS 7.2 table (card file): adrenaline, amiodarone, magnesium per weight band', () => {
   const t = FILE.tables.eas72;
   assert.equal(t.key, 'maxKg');
   assert.deepEqual(t.rows.map((b) => [b.maxKg, b.adrenalineMg, b.amiodaroneFirstMg, b.magnesiumMmol]), [
@@ -57,27 +56,22 @@ test('EAS 7.2 table (card file): adrenaline, amiodarone, magnesium per weight ba
   assert.ok(t.rows.every((b) => !Object.hasOwn(b, 'amiodaroneSecondMg')), 'A10: no child band holds a second amiodarone dose');
 });
 
-test('EAS 7.2 table (card file): every copied value equals the live rules file', () => {
-  const live = RULES.numbers.childBands;
-  assert.equal(FILE.tables.eas72.rows.length, live.length);
-  for (const name of ['maxKg', 'adrenalineMg', 'amiodaroneFirstMg', 'magnesiumMmol', 'fluidsTableMl', 'ettSizesMm', 'ettLengthCm', 'lmaSize', 'lmaCuffMl']) {
-    assert.deepEqual(column('eas72', name), live.map((band) => band[name]), name);
-  }
-  // A22 (D3): the energy is the printed range; its low end is today's single value (4 J/kg of the band, A1).
+test('EAS 7.2 table (card file): fluids, tubes, LMA (A11, A15, A18, A19) and shock energy as printed (A22)', () => {
+  assert.deepEqual(column('eas72', 'fluidsTableMl'), [100, 200, 400, 600, 800]);
+  assert.deepEqual(column('eas72', 'ettSizesMm'), [[3], [3, 4], [4, 5], [5, 6], [6, 7]]);
+  assert.deepEqual(column('eas72', 'ettLengthCm'), [9, 12, 15, 17, 19]);
+  assert.deepEqual(FILE.tables.eas72.rows.map((row) => [row.lmaSize, row.lmaCuffMl]), [[1, 4], [2, 10], [2, 10], [3, 20], [3, 20]]);
   assert.deepEqual(column('eas72', 'shockRangeJ'), [[20, 25], [40, 50], [80, 100], [120, 150], [160, 200]]);
-  assert.deepEqual(column('eas72', 'shockRangeJ').map(([low]) => low), live.map((band) => band.shockJ));
-  for (const [low, high] of column('eas72', 'shockRangeJ')) assert.ok(low <= high && high <= RULES.numbers.shock.maxRecordableJ, 'decision 16: low <= high, not above the highest recordable energy');
+  for (const [low, high] of column('eas72', 'shockRangeJ')) assert.ok(low <= high && high <= RULES.settings.maxRecordableJ, 'decision 16: low <= high, not above the highest recordable energy');
 });
 
-test('EAS 7.2 table (card file): weight from age equals the live age estimate (decision 8, A16)', () => {
-  const { underOneYearKg, bands, adultUpToAge } = RULES.numbers.ageEstimate;
+test('EAS 7.2 table (card file): weight from age, read from the headings (decision 8, A16)', () => {
   const rows = FILE.tables.eas72.rows;
   // 0 years means "under 1 year"; the rows run on with no gap and stop one year before the adult age.
   assert.deepEqual(rows[0].ageYears, [0, 0]);
-  assert.equal(rows[0].maxKg, underOneYearKg);
   rows.forEach((row, i) => { if (i) assert.equal(row.ageYears[0], rows[i - 1].ageYears[1] + 1, row.maxKg + ' kg'); });
-  assert.equal(rows.at(-1).ageYears[1], adultUpToAge - 1);
-  assert.deepEqual(rows.slice(1).map((row) => [row.ageYears[1], row.maxKg]), bands.map((band) => [band.maxAge, band.weightKg]));
+  assert.equal(rows.at(-1).ageYears[1], RULES.settings.adultAgeYears - 1);
+  assert.deepEqual(rows.map((row) => [row.ageYears[1], row.maxKg]), [[0, 5], [1, 10], [5, 20], [10, 30], [13, 40]]);
 });
 
 test('EAS 7.2 table (card file): every value is printed on its band page of the packaged PDF', () => {
@@ -106,9 +100,10 @@ test('EAS 7.2 table (card file): every value is printed on its band page of the 
 
 /* ---------- EAS 9.3 RSI tables ---------- */
 
-test('EAS 9.3 tables (card file): every copied value equals the live rules file', () => {
-  assert.deepEqual(FILE.tables.eas93child.rows, RULES.numbers.rsi.tables.paediatric);
-  assert.deepEqual(FILE.tables.eas93adult.rows, RULES.numbers.rsi.tables.adult);
+test('EAS 9.3 tables (card file): fentanyl, ketamine, reduced ketamine and blocker by column (A12)', () => {
+  const rows = (table) => FILE.tables[table].rows.map((row) => [row.columnKg, row.fentanylMcg, row.ketamineMg, row.reducedKetamineMg, row.blockerMg]);
+  assert.deepEqual(rows('eas93child'), [[10, 20, 20, 10, 20], [20, 40, 40, 20, 40], [30, 60, 60, 30, 60], [40, 80, 80, 40, 80]]);
+  assert.deepEqual(rows('eas93adult'), [[50, 100, 100, 50, 100], [60, 120, 120, 60, 100], [70, 140, 140, 70, 150], [80, 160, 160, 80, 150], [90, 180, 180, 90, 200], [100, 200, 200, 100, 200]]);
 });
 
 test('EAS 9.3 tables (card file): every value is printed in the dose summary tables on page 2', () => {
@@ -134,7 +129,7 @@ test('A32: the nine guidelines, each with its website link; EAS 14.27 has no pac
 });
 
 test('A20: the no-shock choices are PEA and Asystole only; fluids show after PEA only', () => {
-  assert.deepEqual(FILE.settings.rhythms, { shock: ['VF', 'VT', 'Torsades'], noshock: ['PEA', 'Asystole'], rosc: RULES.numbers.rhythms.rosc });
+  assert.deepEqual(FILE.settings.rhythms, { shock: ['VF', 'VT', 'Torsades'], noshock: ['PEA', 'Asystole'], rosc: ['Sinus rhythm', 'Organised rhythm', 'AF', 'Other', 'Unknown'] });
   assert.deepEqual(card('fluids').show_when, ['arrest_running', { latest_rhythm: ['PEA'] }]);
 });
 

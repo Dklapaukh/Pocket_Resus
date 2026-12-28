@@ -1,4 +1,4 @@
-// Stage 0 safety net (doc 19): thousands of generated cases were played on the reference app (v22 + A8)
+// The safety net (tests/reference/README.md): thousands of generated cases were played on the reference app (the commit named in the recordings)
 // through the fake browser, tapping and typing like a person, and every screen and the saved session
 // were recorded after every step (tests/reference/). This test replays the FAST set of those cases on
 // the current app and requires an exact match. `npm run test:deep` replays every recorded case.
