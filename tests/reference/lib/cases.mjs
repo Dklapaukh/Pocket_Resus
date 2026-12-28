@@ -15,7 +15,7 @@
 //
 // IMPORTANT: changing anything in this file changes the cases. Then GENERATOR_VERSION must go up
 // and the recordings must be made again FROM THE REFERENCE COMMIT (see tests/reference/README.md).
-export const GENERATOR_VERSION = 4; // 4: whole weights and ages, no-shock PEA or Asystole only, no cause pop-ups (A20, A24, A25)
+export const GENERATOR_VERSION = 5; // 5: amiodarone double taps in the timers sweep (A40)
 export const SEED_BASE = 20261112;
 
 export const THEMES = [
@@ -805,7 +805,7 @@ const SWEEP_STORIES = {
   },
   /* Every time threshold just below, on and just above it: the cycle clock captions and yellow panel,
      due and overdue, the arrest-checklist reminder, the adrenaline highlight, review and lock, the
-     magnesium and fluids double-tap locks, and the one-hour clock style. */
+     fluids, amiodarone and magnesium double-tap locks, and the one-hour clock style. */
   async timers(S) {
     const since = (type) => S.lastDose(type).at;
     const at = async (base, ms, why, tap) => { const gap = base + ms - S.D.now; if (gap > 0) await S.D.wait(gap, why); if (tap) await S.D.tap(tap); };
@@ -824,6 +824,11 @@ const SWEEP_STORIES = {
     await S.fillDrugForm({ dose: '250' });
     const fluid = since('fluids');
     for (const ms of [4999, 5000, 5001]) { await at(fluid, ms, `${ms} ms after fluids (double-tap lock edge)`, '[data-support=fluids]'); if (S.D.sheetOpen()) await S.closeSheet(); }
+    await S.previousShock(4);
+    await S.check('shock', 'VF', { energy: null, late: 0 }); // the sixth shock: both amiodarone doses are due
+    await S.D.tap('#main [data-drug=amiodarone]');
+    const amiodarone = since('amiodarone');
+    for (const ms of [1, 4999, 5000, 5001]) await at(amiodarone, ms, `${ms} ms after amiodarone (double-tap lock edge)`, '#main [data-drug=amiodarone]');
     await S.check('shock', 'Torsades', { energy: null, late: 0, torsades: 'confirm' });
     await S.D.tap('[data-support=magnesium]');
     const mag = since('magnesium');

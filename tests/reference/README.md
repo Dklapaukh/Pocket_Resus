@@ -78,10 +78,10 @@ every weight-band and RSI-column edge, the maximum and refused weights, each in 
 fluids and RSI pop-ups and cards; every equipment size, both laryngoscopy blade lists, every access site, every checklist
 item; a case running across midnight; every time threshold just below, on and just above it (cycle captions at 30 s and
 15 s, yellow panel, due at 0, overdue "+" after 1 s, checklist reminder at 90 s left, adrenaline lock 3 min 30 s and
-highlight 30 s before review, adrenaline overdue after 4 min, magnesium and fluids 5 s locks, the one-hour clock style);
+highlight 30 s before review, adrenaline overdue after 4 min, amiodarone, magnesium and fluids 5 s locks, the one-hour clock style);
 and the characters ' " < > & typed into every free-text box that is shown again, then the Log and every export.
 
-**Size (generator version 4).** 3,609 cases (9 sweeps + 3,600 themed), 259,434 steps, 6 screen surfaces and 2 saved
+**Size (generator version 5).** 3,609 cases (9 sweeps + 3,600 themed), 259,451 steps, 6 screen surfaces and 2 saved
 surfaces per step; `screens.json` 2.2 MB, `saved-sessions.json` 0.86 MB. The fast set is the first 249 cases (the 9 sweeps
 and 20 per theme, about a minute); `census.mjs --to 248` lists the behaviours it shows (all but one: a shock corrected to
 Torsades). The deep set is all 3,609 (about 8-10 minutes).
