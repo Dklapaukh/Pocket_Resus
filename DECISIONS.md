@@ -96,7 +96,7 @@ is a clinician, not a developer, and is the clinical reviewer.
 
 - **Live (`main`): v24,** published 15 Nov 2026. It still runs the old rule file.
 - **Branch `rules-editor`: the card version.** Every dose, sentence and rule comes from `src/cards/nz-eas-cards.yaml`
-  through one engine; the old rule file, engine and checker are gone. It holds A20 to A39 and has not been on a phone yet.
+  through one engine; the old rule file, engine and checker are gone. It holds A20 to A40 and has not been on a phone yet.
 - **The scheduled build is paused** (the owner starts each chat). Store publication is on hold (decision 24).
 
 ## 5. Build queue (README "How the build is run" has the method; commit messages hold each step's proof)
@@ -125,7 +125,9 @@ is a clinician, not a developer, and is the clinical reviewer.
 | 10 | Guideline candidates G1, G2, G3, G10, G11 through the editor, one at a time, each an approved A-row | Each appears in the what-changed report and nowhere else | Sonnet · medium; clinical cross-check Opus · high |
 
 ## 6. Waiting for the owner (ask in this order, one at a time)
-1. **C6 phone check:** the "Phone check" column in section 7, on the branch version.
+1. **C6 phone check:** the "Phone check" column in section 7, on the branch version. Test copy for the phone (private page,
+   marked "not for patient care"): https://claude.ai/artifact/Tno8onSKGTU6rhjFxCFmxx. It cannot show offline use, installing,
+   the packaged PDFs, file downloads or keeping the screen awake: check those on the installed app at the v25 release.
 2. **Store publication, owner actions** (on hold until the owner reaches an agreement with the employer, decision 24):
    - Ask Medsafe whether the app is a medical device (section 2 "Regulatory position").
    - Written permission from the guideline's owners to reproduce CPG text and PDFs in a published app. Ask Wellington Free
@@ -167,7 +169,7 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 | A32, A37 | No source lines on screen; guideline sentences trimmed by decision 22, all kept in the card file as `trace_only` (`a37` test lists them). The fourteen EAS 3.14 p1 sentences of the opening text are not drawn | Nothing needed during a case has been lost |
 | A38 | Settings "Clinical guidance & sources" opens "Guidance & sources": opening text, nine guideline links, and the caption "Packaged NZCPG exports: 24 September 2026. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use." (decision 27) | The pop-up opens; links open the website, and the PDFs in airplane mode |
 | A39 | Undo keeps 10 steps (decision 28) | Undo several actions in a row |
-| A40 | **Approved, being built (decision 31).** After an amiodarone dose is recorded, the amiodarone button on the Live screen does nothing for 5 seconds. It keeps its normal look and words. After 5 seconds it works as before. Undoing or voiding the dose frees it at once; "Other…" is not affected. Dose, wording and when the card shows do not change. Built as `lock_s: 5` on both amiodarone cards. Screens: Live. Test: `a40`. Source: none, app mechanic (listed in GUIDELINE-TRACE.md section 6) | Adult, 6 × "+ Previous shock", then a shock in VF: tap amiodarone twice quickly: the Log shows one 300 mg dose; wait 5 seconds, tap again: 150 mg is recorded |
+| A40 | Amiodarone button: a tap within 5 seconds of a dose does nothing; not greyed out (decision 31, app mechanic) | Adult, 6 × "+ Previous shock", then a shock in VF: tap amiodarone twice quickly: the Log shows one 300 mg dose; wait 5 seconds, tap again: 150 mg is recorded |
 | Decision 29 | Medicine cards before Start CPR, after ROSC and after the end | Before Start: adrenaline can be recorded; after ROSC: cards greyed out, "ROSC recorded" |
 
 ## 8. Carried forward (not blocking; each has a "do before")
@@ -182,6 +184,10 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 - The "Withhold amiodarone." warning on the amiodarone "Other…" form (A27) can never appear, because the amiodarone card is
   hidden once torsades is recorded. Typing amiodarone under "Record another medicine" gives no warning.
 - On a very small phone (360 × 640) the third card (torsades, then PEA) needs a scroll to reach its button.
+
+**From the A40 review**
+- Every double-tap lock runs from the dose's given time, not from when it was saved. After an "Other…" dose given an earlier
+  time (or a form left open longer than the lock), the button is free at once.
 
 **Before the editor is used (E2)**
 - Card checker: a page listed twice in a source ("p1, p1") is accepted; a table cell's cited pages are not checked against

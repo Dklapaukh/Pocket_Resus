@@ -87,3 +87,21 @@ test('A40: a child (15 kg): a quick second tap records nothing and the card says
   a.advance(6 * SEC); tap(a);
   assert.equal(doses(a).length, 1, 'still nothing to record once the lock has ended');
 });
+
+test('A40: a 300 mg dose entered by "Other…" also starts the 5-second lock', () => {
+  const a = sixShocks('70');
+  a.click('[data-custom-drug=amiodarone]');
+  a.type('#drugForm [name=dose]', '300'); a.check('#drugForm [name=route][value=IV]'); a.submit('#drugForm');
+  a.click('[data-tab=live]');
+  tap(a);
+  assert.deepEqual(mg(a), [300], 'a tap straight after is ignored');
+  a.advance(5 * SEC); tap(a);
+  assert.deepEqual(mg(a), [300, 150]);
+});
+
+test('A40: the amiodarone lock does not stop another medicine: adrenaline is recorded straight after', () => {
+  const a = sixShocks('70');
+  tap(a);
+  a.click('[data-drug=adrenaline]');
+  assert.equal(JSON.parse(a.surfaces().stored).events.filter(e => e.type === 'adrenaline').length, 1);
+});
