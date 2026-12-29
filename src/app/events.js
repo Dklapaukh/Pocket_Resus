@@ -124,7 +124,7 @@ function startCycle() {
     const now = Date.now();
     R.begin(st.s, now);
     R.add(st.s, 'start', T('eventTitles.cycleStarted'), T('eventDetails.cycleNumber', { number: st.s.cycle }), now);
-  }, T('toasts.cycleStarted'));
+  });
   requestWakeSilently();
 }
 
@@ -133,7 +133,7 @@ function recordRearrest() {
   commit(() => {
     R.begin(st.s, Date.now());
     R.add(st.s, 'rearrest', T('eventTitles.rearrest'));
-  }, T('toasts.rearrestRecorded'));
+  });
 }
 
 function endSession() {
@@ -200,7 +200,7 @@ async function handleAction(action) {
     render();
   }
   if (action === 'previous-shock' && canRecord())
-    commit(() => R.addPreAppShock(st.s), T('toasts.previousShockAdded'));
+    commit(() => R.addPreAppShock(st.s));
   if (action === 'explain-me') openExplainMe();
   if (action === 'weight') openWeight();
   if (action === 'cycle-log') openCycleLog();
@@ -483,17 +483,15 @@ function submitDrug(form, at) {
   if (!name || !Number.isFinite(dose) || dose <= 0 || !route)
     return error(T('errors.medicineIncomplete'));
   const type = manualMedicineType(name);
-  commit(
-    () =>
-      R.add(
-        st.s,
-        type,
-        name,
-        T(form.get('notes') ? 'eventDetails.doseUnitRouteNotes' : 'eventDetails.doseUnitRoute', { dose, unit, route, notes: form.get('notes') }),
-        at,
-        { dose, unit, route, notes: form.get('notes') },
-      ),
-    T('toasts.administrationRecorded'),
+  commit(() =>
+    R.add(
+      st.s,
+      type,
+      name,
+      T(form.get('notes') ? 'eventDetails.doseUnitRouteNotes' : 'eventDetails.doseUnitRoute', { dose, unit, route, notes: form.get('notes') }),
+      at,
+      { dose, unit, route, notes: form.get('notes') },
+    ),
   );
   closeSheet();
 }
@@ -518,13 +516,11 @@ function submitEquipment(form, at, submitEvent) {
     parts.push(
       confirmed.length ? T('eventDetails.confirmedWith', { methods: confirmed.join(', ') }) : T('eventDetails.confirmationNotRecorded'),
     );
-  commit(
-    () =>
-      R.add(st.s, 'equipment', R.RULES.equipment.devices[type].name, parts.join(' · '), at, {
-        procedure: type,
-        equipment: { ...data, confirmation: confirmed },
-      }),
-    T('toasts.interventionRecorded'),
+  commit(() =>
+    R.add(st.s, 'equipment', R.RULES.equipment.devices[type].name, parts.join(' · '), at, {
+      procedure: type,
+      equipment: { ...data, confirmation: confirmed },
+    }),
   );
   closeSheet();
   if (type === 'laryngoscopy' && submitEvent.submitter?.value === 'intubation') openEquipment('intubation');
@@ -534,7 +530,7 @@ function submitNote(form, at) {
   if (!canRecord()) return;
   const text = form.get('text').trim();
   if (!text) return error(T('errors.eventEmpty'));
-  commit(() => R.add(st.s, 'note', T('eventTitles.note'), text, at, {}), T('toasts.eventRecorded'));
+  commit(() => R.add(st.s, 'note', T('eventTitles.note'), text, at, {}));
   closeSheet();
 }
 

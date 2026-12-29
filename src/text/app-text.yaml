@@ -432,17 +432,10 @@ wording:
     weightUpdated: Weight reference updated
     resusDurationUpdated: Resus duration updated
     earlierCountsSaved: Earlier counts saved
-    cycleStarted: CPR cycle started
-    rearrestRecorded: Re-arrest recorded
     sessionEnded: Session ended · log kept
     newPatient: New patient · clocks started
-    previousShockAdded: Previous shock added
     undone: Last action undone
-    recordedDose: Recorded {dose} · Undo available
     eventUpdated: Event updated
-    administrationRecorded: Administration recorded
-    interventionRecorded: Intervention recorded
-    eventRecorded: Event recorded
     eventCorrected: Event corrected
     otherTab: Session updated from another tab
     recordCopied: Record copied
@@ -450,9 +443,6 @@ wording:
     sessionEndedUndo: Session ended. Undo the end action to continue.
     wakeLockUnavailable: Screen wake lock is unavailable in this browser.
     keepAwakeFailed: Could not keep screen awake. Check device settings.
-    magnesiumRecorded: Magnesium recorded · Undo available
-    roscRecorded: ROSC recorded · clocks stopped
-    rhythmRecorded: Rhythm recorded
     recoveryBackedUp: Saved case could not be read. A backup copy was kept and a new case started.
     recoveryNotBackedUp: Saved case could not be read and no backup could be kept. A new case started.
   errors:

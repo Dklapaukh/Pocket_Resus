@@ -97,17 +97,15 @@ export function recordMedicine(drug, confirmed = false) {
     return;
   }
   const dose = T('medicines.childDose', { dose: value, unit });
-  commit(
-    () =>
-      R.add(st.s, drug, card.title, dose, Date.now(), {
-        dose: value,
-        unit,
-        route: 'IV',
-        weightBasis: R.doseBasis(st.s),
-        weight: st.s.weight,
-        group: st.s.group,
-      }),
-    drug === 'magnesium' ? T('toasts.magnesiumRecorded') : T('toasts.recordedDose', { dose }),
+  commit(() =>
+    R.add(st.s, drug, card.title, dose, Date.now(), {
+      dose: value,
+      unit,
+      route: 'IV',
+      weightBasis: R.doseBasis(st.s),
+      weight: st.s.weight,
+      group: st.s.group,
+    }),
   );
   closeSheet();
 }
@@ -140,7 +138,6 @@ export function saveRhythm(
     st.checkReturn = 'live';
   }
   render();
-  toast(T(rosc ? 'toasts.roscRecorded' : 'toasts.rhythmRecorded'));
   return true;
 }
 
