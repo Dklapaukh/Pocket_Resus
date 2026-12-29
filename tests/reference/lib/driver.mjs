@@ -128,7 +128,7 @@ export class Driver {
   label(el) {
     if (!el) return '';
     const attrs = ['data-action', 'data-tab', 'data-outcome', 'data-record-rhythm', 'data-drug', 'data-support', 'data-drug-info', 'data-custom-drug', 'data-key', 'data-equipment', 'data-earlier', 'data-check', 'data-open-check', 'data-reference',
-      'data-confirm-torsades', 'data-back-rhythms', 'data-confirm-magnesium', 'data-edit', 'data-void', 'data-review-checklist', 'data-save-age', 'data-close', 'data-explain-next', 'data-explain-prev', 'id', 'name', 'value', 'type']
+      'data-confirm-torsades', 'data-back-rhythms', 'data-confirm-magnesium', 'data-edit', 'data-void', 'data-review-checklist', 'data-save-age', 'data-age-band', 'data-close', 'data-explain-next', 'data-explain-prev', 'id', 'name', 'value', 'type']
       .filter((a) => el.hasAttribute(a)).map((a) => `${a}=${el.getAttribute(a)}`);
     const text = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     return `${el.tagName.toLowerCase()}[${attrs.join(' ')}]${text ? ' "' + text + '"' : ''}`;

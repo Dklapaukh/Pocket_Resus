@@ -164,12 +164,18 @@ export function ageInWords(years) {
   return years === 0 ? wording('ages.underOne') : years === 1 ? wording('ages.one') : wording('ages.many', { age: years });
 }
 
-/* The list under the age box: "Under 1 year: 5 kg. 1 year: 10 kg. 2–5 years: 20 kg. ... 14 years: 50 kg." */
+/* The age rows, youngest first, for the age buttons on the weight pop-up (A42) and the list on Tube sizes. "from" is
+   the first age; "label" starts a button or sentence ("Under 1 year"); "words" sits inside one ("under 1 year"). */
+export function ageBands() {
+  return AGE_ROWS.map(({ ageYears: [from, to], kg }) => {
+    const words = from === to ? ageInWords(from) : wording('ages.range', { from, to });
+    return { from, kg, words, label: to === 0 ? wording('ages.underOneStart') : words };
+  });
+}
+
+/* The ages and weights as one line: "Under 1 year: 5 kg. 1 year: 10 kg. 2–5 years: 20 kg. ... 14 years: 50 kg." */
 export function ageBandList() {
-  return AGE_ROWS.map(({ ageYears: [first, last], kg }) => {
-    const ages = last === 0 ? wording('ages.underOneStart') : first === last ? ageInWords(first) : wording('ages.range', { from: first, to: last });
-    return wording('ages.bandWeight', { ages, kg });
-  }).join(' ');
+  return ageBands().map(({ label, kg }) => wording('ages.bandWeight', { ages: label, kg })).join(' ');
 }
 
 /* ---------- Events ---------- */

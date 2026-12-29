@@ -78,8 +78,8 @@ caught on a case where the unchanged app matches (so a change that does nothing 
 text is no longer in the source exactly once, so the proof cannot quietly stop working; if code moves,
 update the search text to the new code with the same kind of change.
 
-**Sweeps (cases 0-8, always in the fast set).** Tables are tried value by value, not by chance: weight from age and tube
-sizes for every whole year 0-16, 120, 121 and refused entries (part years, letters, empty); just below, on and just above
+**Sweeps (cases 0-8, always in the fast set).** Tables are tried value by value, not by chance: the weight pop-up's age
+buttons for every whole year 0-14, and tube sizes for every whole year 0-16, 120, 121 and refused entries (part years, letters, empty); just below, on and just above
 every weight-band and RSI-column edge, the maximum and refused weights, each in the adrenaline, amiodarone, magnesium,
 fluids and RSI pop-ups and cards; every equipment size, both laryngoscopy blade lists, every access site, every checklist
 item; a case running across midnight; every time threshold just below, on and just above it (cycle captions at 30 s and
@@ -87,7 +87,7 @@ item; a case running across midnight; every time threshold just below, on and ju
 highlight 30 s before review, adrenaline overdue after 4 min, amiodarone, magnesium and fluids 5 s locks, the one-hour clock style);
 and the characters ' " < > & typed into every free-text box that is shown again, then the Log and every export.
 
-**Size (generator version 5).** 3,609 cases (9 sweeps + 3,600 themed), 259,451 steps, 6 screen surfaces and 2 saved
+**Size (recorded with generator version 5).** 3,609 cases (9 sweeps + 3,600 themed), 259,451 steps, 6 screen surfaces and 2 saved
 surfaces per step; `screens.json` 2.2 MB, `saved-sessions.json` 0.86 MB. The fast set is the first 249 cases (the 9 sweeps
 and 20 per theme, about a minute); `census.mjs --to 248` lists the behaviours it shows (all but one: a shock corrected to
 Torsades). The deep set is all 3,609 (about 8-10 minutes).

@@ -1,4 +1,4 @@
-/* Medicine cards and guideline lines drawn from the card file (loaded last). */
+/* Medicine cards and guideline lines drawn from the card file, and the weight pop-up (loaded last). */
 
 /* Live screen: the cards take the height they need and the timer takes the rest; a small phone with three cards
    (torsades, then PEA) scrolls. */
@@ -57,3 +57,32 @@
 .checklist-mode #updateBanner{display:none}
 /* With the bar up, the Live screen scrolls rather than squeezing the timer box (its button would cover the clock). */
 .live-mode #updateBanner:not([hidden]) ~ #main .live-dashboard{grid-template-rows:minmax(185px,1fr) 36px auto auto}
+
+/* A42: "Patient weight" on one screen with no scrolling, down to 360x640 with larger text: the weight box beside
+   "Use weight", the keypad, then the age buttons (two rows of three) and the guideline sentence. */
+#sheet .weight-entry{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+#sheet.input-sheet .sheet-content .weight-entry label:not(.toggle),#sheet.input-sheet .sheet-content .weight-entry .primary{margin:0}
+#sheet.input-sheet .sheet-content #weightBasis{margin:4px 0 0}
+#sheet .weight-entry~.number-pad{margin:8px 0}
+#sheet .number-pad~h3{margin:0 0 6px;font-size:18px;line-height:1.25}
+#sheet .age-bands{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#sheet .age-bands button{min-height:48px;padding:4px 2px;line-height:1.2}
+#sheet .age-bands span{display:block;font-size:14px;font-weight:400}
+#sheet .age-bands strong{display:block;white-space:nowrap}
+#sheet.input-sheet .sheet-content .age-bands~p{margin:8px 0 0;font-size:14px;line-height:1.35}
+.large #sheet .number-pad~h3{font-size:19px}
+.large #sheet .age-bands span{font-size:16px}
+.large #sheet.input-sheet .sheet-content .age-bands~p{font-size:15px}
+@media(max-height:740px){
+#sheet.input-sheet .sheet-heading{padding:4px 12px}
+#sheet.input-sheet .sheet-content:has(.age-bands){padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
+#sheet .weight-entry~.number-pad{gap:5px;margin:5px 0}
+#sheet .weight-entry~.number-pad button{min-height:44px;height:44px;padding:0;font-size:22px}
+#sheet .number-pad~h3{margin:0 0 4px;font-size:16px}
+#sheet .age-bands{gap:5px}
+#sheet .age-bands button{min-height:44px;padding:2px}
+#sheet.input-sheet .sheet-content .age-bands~p{margin:5px 0 0;font-size:13px;line-height:1.3}
+.large #sheet .number-pad~h3{font-size:17px}
+.large #sheet .age-bands span{font-size:15px}
+.large #sheet.input-sheet .sheet-content .age-bands~p{font-size:14px}
+}
