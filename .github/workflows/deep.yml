@@ -1,0 +1,24 @@
+# The long test (npm run test:deep: every recorded case) on every push of code to rules-editor, so no chat waits for it.
+# It publishes nothing. `node tools/deep-result.mjs` reads the result: a release and the next build both need it to have
+# passed on the exact version.
+name: deep
+on:
+  push:
+    branches: [rules-editor]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run test:deep

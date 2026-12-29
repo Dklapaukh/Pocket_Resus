@@ -56,10 +56,10 @@ export class Pool {
   }
 
   /* Play `ids` on appDir. onResult(enc) runs as each case finishes (in no fixed order); returning true
-     stops early (used to stop at the first difference). Resolves to the encoded cases that finished. */
-  play(appDir, ids, { onResult = () => false, mode = 'encode' } = {}) {
+     stops early (used to stop at the first difference). mode 'compare' also needs extra (compare-versions.mjs). Resolves to the encoded cases that finished. */
+  play(appDir, ids, { onResult = () => false, mode = 'encode', extra = null } = {}) {
     return new Promise((resolve, reject) => {
-      this.run = { token: ++this.token, appDir, queue: [...ids], done: [], onResult, mode, resolve, reject, inflight: 0, stopped: false };
+      this.run = { token: ++this.token, appDir, queue: [...ids], done: [], onResult, mode, extra, resolve, reject, inflight: 0, stopped: false };
       for (const slot of this.slots) if (!slot.busy) this.#feed(slot);
       this.#maybeFinish();
     });
@@ -71,7 +71,7 @@ export class Pool {
     const run = this.run;
     if (!run || run.stopped || !run.queue.length) return;
     slot.busy = true; run.inflight++;
-    slot.w.postMessage({ token: run.token, appDir: run.appDir, id: run.queue.shift(), mode: run.mode });
+    slot.w.postMessage({ token: run.token, appDir: run.appDir, id: run.queue.shift(), mode: run.mode, extra: run.extra });
   }
   #maybeFinish() {
     const run = this.run;

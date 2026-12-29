@@ -15,6 +15,8 @@ separately, what the app saved on the phone. Later stages must leave all of it i
 | `lib/cases.mjs` | the case generator: 9 fixed sweeps (cases 0-8) then 12 themes in turn, seeded, fixed clock (read this to see what is exercised) |
 | `lib/driver.mjs` | the "person" tapping the real app in the fake browser |
 | `record.mjs` | makes the recordings (run on purpose only) |
+| `compare-versions.mjs` | plays every case on the old and the new version and proves every difference is an approved one; with `--record` it then makes the recordings from the same run |
+| `approved-differences.mjs` | the approved differences of the current build, one or more narrow rules per A-row; rewritten each build |
 | `show.mjs` | readable before/after for one case |
 | `coverage.mjs`, `census.mjs` | which code lines, and which clinical behaviours, the cases reach |
 | `deep.test.mjs` | replays every recorded case (`npm run test:deep`) |
@@ -42,7 +44,8 @@ temp folder, named `pocket-resus-reference-…`) and remove it again when they f
 **What runs where.**
 - `npm test` runs `tests/reference-screens.test.mjs`: the **fast set** (the first `fastCases` cases,
   every theme equally), and `tests/reference-planted-changes.test.mjs` (see below).
-- `npm run test:deep` replays **every** recorded case.
+- `npm run test:deep` replays **every** recorded case. GitHub runs it after every code push to `rules-editor`
+  (`.github/workflows/deep.yml`); `node tools/deep-result.mjs` says whether it passed on this version.
 
 **When a test fails.** The message names the case, the step, the surface, the taps just before and the
 lines around the first change (taken from the reference commit when git is available). If this
@@ -57,7 +60,7 @@ a test pass. They are re-recorded only from the commit that contains the change,
 these, and the commit message says which:
 - an owner-approved A-table change (DECISIONS.md section 7);
 - a non-clinical change the owner asked for (owner decision 32), when a before-and-after report shows that every
-  difference is that change and nothing else. Any other difference: stop. Then run `npm test` and the deep run once, and
+  difference is that change and nothing else. Any other difference: stop. Then run `npm test` once, and
   tell the owner. Never for anything clinical.
 
 If the case generator itself must change,

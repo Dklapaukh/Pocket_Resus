@@ -5,7 +5,7 @@ below. To change it, update the task and this file together. An unattended chat 
 (owner decision 19) only when the what-changed report shows that every difference belongs to an
 approved A-row or cards step and the reviewer has no blocking findings: commit the change, then
 `node tests/reference/record.mjs --commit <it>`, check the recordings differ only where the report
-said, run `npm test` and the deep run, and commit the recordings.
+said, run `npm test`, and commit the recordings.
 
 ```
 Continue the Pocket Resus build (github.com/Dklapaukh/Pocket_Resus). This is an UNATTENDED run started by a schedule: the owner is not watching and cannot answer questions now.

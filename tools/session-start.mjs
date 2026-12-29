@@ -2,7 +2,8 @@
    1. fetches `rules-editor` and `main` with their full history,
    2. switches to `rules-editor` and brings it up to date (only when nothing is half-changed),
    3. installs the test packages when package-lock.json has changed (npm ci),
-   4. runs the build-progress check (is another chat working?).
+   4. runs the build-progress check (is another chat working?),
+   5. says whether GitHub's long test passed on this version (tools/deep-result.mjs).
    The SessionStart hook in .claude/settings.json runs it only when the repo is already there as the chat
    starts; after a fresh clone Claude runs it by hand (CLAUDE.md). It never discards work, and always exits 0
    so that a failure never blocks a chat: read the "Session start:" lines. */
@@ -11,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deepResult } from './deep-result.mjs';
 
 const WORK_BRANCH = 'rules-editor';
 const LIVE_BRANCH = 'main';
@@ -84,6 +86,7 @@ function main() {
     }),
     ...attempt('Installing packages', installPackages),
     ...attempt('The build-progress check', () => run('sh', 'tools/build-progress.sh', 'check').split('\n')),
+    ...attempt('Reading the long test result', () => deepResult().line),
   ];
   console.log(lines.map((line) => `Session start: ${line}`).join('\n'));
 }

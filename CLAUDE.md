@@ -1,7 +1,7 @@
 # Pocket Resus: rules for Claude
 
 **Start:** `node tools/session-start.mjs`, unless "Session start:" lines are already in this chat. If it says BUSY, CANNOT
-TELL or UNFINISHED WORK, stop and tell the owner (the `build-step` skill picks unfinished work up). Work only on `rules-editor`; push tested work there without asking. When you start changing files run
+TELL or UNFINISHED WORK, or the long test FAILED, stop and tell the owner (the `build-step` skill picks unfinished work up). Work only on `rules-editor`; push tested work there without asking. When you start changing files run
 `sh tools/build-progress.sh save "<what>"`; after your last push, `save "IDLE: <what is next>"`.
 
 **Protected principles**
@@ -23,7 +23,8 @@ TELL or UNFINISHED WORK, stop and tell the owner (the `build-step` skill picks u
 
 **Tests**
 - While building, run only the relevant ones (`node --test tests/<name>.test.mjs`); `npm test` once before pushing.
-- `npm run test:deep` (about 9 minutes) for clinical, engine, card file and saved-case changes, any re-recording, and releases.
+- The long test (`test:deep`, every recorded case) runs on GitHub after each code push; do not wait for it. A release, and the next
+  build, need `node tools/deep-result.mjs` to say PASSED for that exact version.
 - Notes-only changes (`.md`) skip tests, unless a test reads that file (none does today).
 - After changing a shipped file run `node tools/set-cache-name.mjs`. GitHub runs `npm test` on every code push; a pass on
   `rules-editor` updates the preview, https://dklapaukh.github.io/Pocket_Resus/preview/.

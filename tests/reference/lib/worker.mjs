@@ -2,14 +2,16 @@
 import { parentPort } from 'node:worker_threads';
 import { playEncoded, playFull } from './run.mjs';
 import { censusOf } from './census.mjs';
+import { compareCase } from './approved.mjs';
 
 process.env.TZ = 'UTC';
-parentPort.on('message', async ({ token, appDir, id, mode }) => {
+parentPort.on('message', async ({ token, appDir, id, mode, extra }) => {
   try {
     if (mode === 'census') {
       const { info, steps } = await playFull(appDir, id);
       parentPort.postMessage({ token, id, enc: { id, theme: info.theme, steps: steps.length, census: censusOf(steps) } });
-    } else parentPort.postMessage({ token, id, enc: await playEncoded(appDir, id) });
+    } else if (mode === 'compare') parentPort.postMessage({ token, id, enc: await compareCase(appDir, extra, id) });
+    else parentPort.postMessage({ token, id, enc: await playEncoded(appDir, id) });
   } catch (err) {
     parentPort.postMessage({ token, id, error: err.stack || String(err) });
   }
