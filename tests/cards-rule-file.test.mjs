@@ -163,7 +163,7 @@ test('A31: every checklist line is in the same order as on the PDF pages; sectio
 });
 
 /* ---------- Every card's clinical fields, pinned (written out here, not taken from the file) ----------
-   From the approved CARDS-DESIGN.md section 3 examples, rows A20 to A37 (A33 withdrawn, owner decision 23c) and A43. A
+   From the approved CARDS-DESIGN.md section 3 examples, rows A20 to A37 (A33 withdrawn, owner decision 23c), A43 and A44. A
    change to any of these needs an approved A-row and this list changed with it. Lines are shown as their text; app
    text starts "APP: ", a line for one patient only ends " [child only]", and a line kept in the file for audit but
    never drawn (trace_only, owner decision 22; every one is an A37 item) ends " [trace]". Step C4 changed this list to
@@ -190,11 +190,13 @@ const EXPECTED_CARDS = {
       'Children whose weight has been rounded to 40 kg or less: dilute 1 mg of adrenaline to a total of 10 ml using 0.9% sodium chloride. This solution is 1:10,000 and contains 0.1 mg/ml. Draw up the dose from this solution and administer as an IV bolus.'] },
   'amiodarone-2': { group: 'amiodarone', place: 'lower',
     show_when: ['arrest_running', { latest_rhythm: ['VF', 'VT'] }, { never_recorded: 'Torsades' }, { shocks_at_least: 6 }, { doses_at_least: 1 }],
+    shock_without_rhythm: 'VF', // A44
     lines: ['If in VF or VT after six shocks, including shocks delivered prior to ambulance arrival, administer a second dose of amiodarone: [trace]'],
     dose: { adult: { text: '150 mg IV for an adult.', source: 'EAS 3.14 p1' }, child: { app_text: 'Seek clinical advice', source: 'Owner ruling A10 · EAS 3.14 p1' } },
     record: { drug: 'amiodarone', amount: 'dose', unit: 'mg' }, repeat: { max: 2 }, lock_s: 5, details: AMIODARONE_DETAILS },
   'amiodarone-1': { group: 'amiodarone', place: 'lower',
     show_when: ['arrest_running', { latest_rhythm_not: ['PEA', 'Asystole'] }, { never_recorded: 'Torsades' }], // A43
+    shock_without_rhythm: 'VF', // A44
     wait: { until: [{ latest_rhythm: ['VF', 'VT'] }, { shocks_at_least: 3 }], app_text: 'In VF or VT after 3 shocks', source: 'EAS 3.14 p1' },
     lines: ['If in VF or VT after three shocks, including shocks delivered prior to ambulance arrival: [trace]', 'Administer amiodarone: [trace]'],
     dose: { adult: { text: '300 mg IV for an adult.', source: 'EAS 3.14 p1' }, child: { table: 'eas72', column: 'amiodaroneFirstMg', source: S72_ARREST } },
@@ -251,7 +253,7 @@ const EXPECTED_CARDS = {
 const asText = (line) => (line.text ?? 'APP: ' + line.app_text) + (line.only ? ' [' + line.only + ' only]' : '') + (line.trace_only ? ' [trace]' : '');
 function clinicalFields(c) {
   const out = {};
-  for (const field of ['group', 'place', 'show_when', 'wait', 'pop_up_on_show', 'lines', 'dose', 'record', 'timer', 'repeat', 'lock_s', 'details']) {
+  for (const field of ['group', 'place', 'show_when', 'shock_without_rhythm', 'wait', 'pop_up_on_show', 'lines', 'dose', 'record', 'timer', 'repeat', 'lock_s', 'details']) {
     if (!(field in c)) continue;
     if (field === 'lines') out.lines = c.lines.map(asText);
     else if (field === 'details') { if (c.details.length) out.details = c.details.map(asText); }

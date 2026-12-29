@@ -101,7 +101,7 @@ test('decision 26: no weight entered, no shock energy in the header', () => {
 test('A23, A10: amiodarone only in VF or VT from 3 shocks; second dose at 6; a child\'s second dose says "Seek clinical advice"', () => {
   const adult = person({ weight: '80' });
   for (let i = 0; i < 3; i++) adult.tap('[data-action=previous-shock]');
-  assert.deepEqual(adult.card('Amiodarone').slice(4), ['In VF or VT after 3 shocks', true], '3 shocks but no rhythm recorded (A43)');
+  assert.deepEqual(adult.card('Amiodarone').slice(4), ['Record 300 mg IV', false], '3 shocks with no rhythm recorded count as VF (A44)');
   adult.shock('VT');
   assert.equal(adult.card('Amiodarone')[1], '300 mg IV for an adult.');
   adult.tap('[data-drug=amiodarone]').tap('[data-drug=amiodarone]');

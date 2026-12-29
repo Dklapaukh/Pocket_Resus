@@ -44,6 +44,7 @@ The checker is `src/cards/check.js` (README "Code map").
 | `lines` | each `{text, source}`, found word for word on a cited page of the packaged PDF (spacing, quote and dash style ignored; a sentence across a page break needs both pages cited); or `{app_text}` with an optional source, drawn differently. A header card may have no lines (decision 23a) |
 | `dose` | `adult:` one line and `child:` a table cell `{table, column, source}` and/or lines; a dose in app text needs a source citing an owner ruling; an empty ("-") cell shows "Seek clinical advice" |
 | `wait` | optional (A43): `until:` conditions with a value, `app_text:` and `source:`. The card shows, but its record button is grey with these words until every condition is met |
+| `shock_without_rhythm` | optional (A44): for this card's `latest_rhythm` conditions, a shock with no recorded rhythm, or an earlier shock count (placed first), counts as this rhythm |
 | `record` | what tapping records: drug, amount (`dose` or `typed`), unit; never pre-filled when `typed`. With `dose`, the first drawn adult dose line is a table cell or starts with the number and unit recorded ("1 mg IV for an adult." records 1 mg) |
 | `timer` | clock on the card, e.g. `every_min: 4, from: last_dose` |
 | `repeat` | `max` doses; optional `confirm` lines before a repeat |
@@ -63,7 +64,7 @@ sentence or table cell needs at least one EAS part. Card text is plain: no `{gap
 **Conditions (nine; no "or" between conditions, no formulas; each at most once per card; exactly one
 of `arrest_running`, `on_request` and `always`, and an `on_request` or `always` card has no other condition):**
 1. `arrest_running`: CPR started, no ROSC or end since. The Live screen asks the engine for its medicine cards in every phase (`anyPhase`, owner decision 29): before Start CPR they can be recorded, after ROSC or the end they stay, greyed out.
-2. `latest_rhythm: [list]`: the latest rhythm recorded at a rhythm check (ROSC rhythms ignored, A8; "not recorded" changes nothing).
+2. `latest_rhythm: [list]`: the latest rhythm recorded at a rhythm check (ROSC rhythms ignored, A8; "not recorded" changes nothing, except on a card with `shock_without_rhythm`, A44).
 3. `shocks_at_least: n`: shocks so far, counting "+ Previous shock" and earlier counts.
 4. `ever_recorded: rhythm`: recorded at any time in this arrest (torsades).
 5. `never_recorded: rhythm`.

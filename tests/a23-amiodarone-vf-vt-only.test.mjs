@@ -9,6 +9,8 @@
 // Step C4 (owner decision 22, A37 item 1, which wins on what is drawn): the card draws the dose line and the dose
 // count only. The three- and six-shock sentences and "Administer amiodarone:" stay in the card file as trace-only lines
 // (kept for audit, still matched with the PDF): checked here in the file, and absent from what the engine returns.
+// A43 and A44 (approved 29 Dec 2026) change the above: the card is on screen from the start, grey until it can record,
+// and a shock with no recorded rhythm counts as VF for this card.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arrest, texts, CARDS, GUIDELINE_TEXT, fileLines, traced } from './helpers/card-sessions.mjs';
@@ -19,9 +21,9 @@ const SIX = ['If in VF or VT after six shocks, including shocks delivered prior 
 // The lower cards by id; "(grey)" marks one whose record button is still waiting (A43).
 const lower = (c) => c.cards().filter((card) => card.place === 'lower').map((card) => card.id + (card.waiting ? ' (grey)' : ''));
 
-test('A23, A43: three "+ Previous shock" with no rhythm recorded: the card shows but cannot record', () => {
+test('A23, A44: three "+ Previous shock" with no rhythm recorded count as VF: the card can record', () => {
   const c = arrest({ weight: '70' }).previousShock().previousShock().previousShock();
-  assert.deepEqual(lower(c), ['amiodarone-1 (grey)']);
+  assert.deepEqual(lower(c), ['amiodarone-1']);
 });
 
 test('A23: then a shock in VF: the card with the adult dose; the three-shock sentence is in the file, not drawn (A37)', () => {

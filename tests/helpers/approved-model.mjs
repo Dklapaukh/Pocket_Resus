@@ -56,8 +56,11 @@ export function approvedCards(s, now) {
     status(left === null ? 'No dose recorded' : left < 0 ? '4 min elapsed · review' : 'Until 4 min review'),
     over ?? (p.invalid ? 'Weight needed' : `Record ${dose} mg IV`), !!(over || p.invalid || locked)]);
 
-  if (!['PEA', 'Asystole'].includes(latest) && !torsades) { // A43: on screen from the start
-    const vf = ['VF', 'VT'].includes(latest);
+  // A44, amiodarone only: a shock with no recorded rhythm counts as VF, and so does an earlier shock count (first of all).
+  const recordedAs = (e) => (e.rhythm && !['Unknown', 'Not recorded'].includes(e.rhythm) ? e.rhythm : e.type === 'shock' ? 'VF' : null);
+  const amio = checks.map(recordedAs).filter(Boolean).at(-1) ?? (s.priorShocks > 0 ? 'VF' : null);
+  if (!['PEA', 'Asystole'].includes(amio) && !torsades) { // A43: on screen from the start
+    const vf = ['VF', 'VT'].includes(amio);
     const doses = s.priorAmio + given('amiodarone').length, second = vf && shocks >= 6 && doses >= 1, complete = doses >= (second ? 2 : 1);
     const mg = p.adult ? (second ? 150 : 300) : second ? null : p.amiodarone; // A10: a child's second dose has no number
     const waiting = !second && !(vf && shocks >= 3) ? 'In VF or VT after 3 shocks' : null; // A43: grey until then

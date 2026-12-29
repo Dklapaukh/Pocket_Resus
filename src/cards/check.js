@@ -9,6 +9,8 @@
        conditions can all be true together;
      - a card's "wait" (A43: its record button stays grey until more conditions are met) has a card that records,
        at least one condition, words for the button and a guideline source, and can end;
+     - a card's "shock_without_rhythm" (A44: what a shock with no recorded rhythm counts as) is a shock rhythm, on a
+       card with a latest rhythm condition;
      - every guideline sentence ({text, source}) names its guideline and page(s), and is found WORD FOR WORD on
        one of those pages of the packaged PDF (owner rulings D6 and Q9). Spacing, curly quotes and dash styles
        are ignored, nothing else;
@@ -41,7 +43,7 @@ export const VALUE_CONDITIONS = ['latest_rhythm', 'latest_rhythm_not', 'shocks_a
 
 // Every field a card may have. The first five are required.
 const REQUIRED_FIELDS = ['id', 'title', 'place', 'show_when', 'lines'];
-const CARD_FIELDS = [...REQUIRED_FIELDS, 'group', 'wait', 'dose', 'record', 'timer', 'repeat', 'details', 'pop_up_on_show', 'lock_s', 'note'];
+const CARD_FIELDS = [...REQUIRED_FIELDS, 'group', 'shock_without_rhythm', 'wait', 'dose', 'record', 'timer', 'repeat', 'details', 'pop_up_on_show', 'lock_s', 'note'];
 
 // Wide limits that block the impossible. They are not clinical opinions.
 const LIMITS = { shocks: [1, 100], doses: [1, 20], timerMin: [1, 60], lockS: [0, 600], repeatMax: [1, 20] };
@@ -164,7 +166,8 @@ export function checkCardFile(file, guidelineText) {
   const guidelines = checkGuidelines(file.guidelines, guidelineText, problem);
   const rhythms = checkSettings(file.settings, problem);
   const tables = checkTables(file.tables, guidelines, guidelineText, problem);
-  const context = { guidelines, guidelineText, tables, rhythms, problem };
+  const shockList = file.settings?.rhythms?.shock;
+  const context = { guidelines, guidelineText, tables, rhythms, shockRhythms: new Set(Array.isArray(shockList) ? shockList : []), problem };
   checkCards(file.cards, context);
   checkChecklists(file.checklists, context);
   return problems;
@@ -268,8 +271,15 @@ function checkCards(cards, context) {
 
     const hasRecord = 'record' in card;
     const maxDoses = isMap(card.repeat) && Number.isInteger(card.repeat.max) ? card.repeat.max : null;
-    if ('show_when' in card) checkShowWhen(card.show_when, where + '.show_when', context, { hasRecord, maxDoses });
-    if ('wait' in card) checkWait(card, where + '.wait', context, { hasRecord, maxDoses });
+    if ('show_when' in card) checkShowWhen(card.show_when, where + '.show_when', context, { hasRecord, maxDoses, assumed: card.shock_without_rhythm });
+    if ('wait' in card) checkWait(card, where + '.wait', context, { hasRecord, maxDoses, assumed: card.shock_without_rhythm });
+    if ('shock_without_rhythm' in card) {
+      const conditions = [card.show_when, card.wait?.until].flat();
+      if (!context.shockRhythms.has(card.shock_without_rhythm)) problem(where + '.shock_without_rhythm', 'must be one rhythm from settings.rhythms.shock (found ' + show(card.shock_without_rhythm) + ')');
+      else if (!conditions.some((condition) => isMap(condition) && ('latest_rhythm' in condition || 'latest_rhythm_not' in condition))) {
+        problem(where + '.shock_without_rhythm', 'only changes latest_rhythm and latest_rhythm_not, and the card has neither');
+      }
+    }
     // A header card may have no lines (owner decision 23a: the shock energy header shows the energy only).
     if ('lines' in card) checkLines(card.lines, where + '.lines', context, { allowEmpty: card.place === 'header', allowTrace: true });
     if ('dose' in card) checkDose(card.dose, where + '.dose', context);
@@ -359,16 +369,20 @@ function conditionMap(card) {
      ever_recorded R      the later card has ever_recorded R, or its latest rhythm can only be R
      never_recorded R     the later card has never_recorded R
      always               always true
-   on_request is never "sure": each card is opened by its own request. Anything unreadable counts as not sure. */
+   on_request is never "sure": each card is opened by its own request. Anything unreadable counts as not sure, and so
+   does a latest rhythm condition when only one of the cards has shock_without_rhythm (A44), or they differ. */
 function alwaysMatchedWith(earlierCard, laterCard) {
   const earlier = conditionMap(earlierCard), later = conditionMap(laterCard);
   if (!earlier || !later) return false;
   const latest = Array.isArray(later.get('latest_rhythm')) ? later.get('latest_rhythm') : null;
+  const assumed = laterCard.shock_without_rhythm; // A44: can be the latest rhythm without ever being recorded
+  const sameRhythms = earlierCard.shock_without_rhythm === assumed;
   const ruledOut = (rhythm) => (Array.isArray(later.get('latest_rhythm_not')) && later.get('latest_rhythm_not').includes(rhythm)) ||
-    (latest !== null && !latest.includes(rhythm)) || later.get('never_recorded') === rhythm;
+    (latest !== null && !latest.includes(rhythm)) || (later.get('never_recorded') === rhythm && rhythm !== assumed);
   const sameDrug = isMap(earlierCard.record) && isMap(laterCard.record) && earlierCard.record.drug === laterCard.record.drug;
   for (const [name, value] of earlier) {
     const theirs = later.get(name);
+    if (name.startsWith('latest_rhythm') && !sameRhythms) return false;
     const sure =
       name === 'always' ? true :
       name === 'arrest_running' ? theirs === true :
@@ -376,7 +390,7 @@ function alwaysMatchedWith(earlierCard, laterCard) {
       name === 'latest_rhythm_not' ? Array.isArray(value) && value.every(ruledOut) :
       name === 'shocks_at_least' ? Number.isInteger(theirs) && theirs >= value :
       name === 'doses_at_least' ? sameDrug && Number.isInteger(theirs) && theirs >= value :
-      name === 'ever_recorded' ? theirs === value || (latest !== null && latest.length > 0 && latest.every((rhythm) => rhythm === value)) :
+      name === 'ever_recorded' ? theirs === value || (value !== assumed && latest !== null && latest.length > 0 && latest.every((rhythm) => rhythm === value)) :
       name === 'never_recorded' ? theirs === value :
       false; // on_request, or an unknown condition (reported elsewhere)
     if (!sure) return false;
@@ -415,8 +429,9 @@ function checkConditions(list, where, { rhythms, problem }, { hasRecord, maxDose
   return seen;
 }
 
-/* Conditions (from one or more lists read by checkConditions) that can never all be true together. */
-function checkTogether(maps, where, problem) {
+/* Conditions (from one or more lists read by checkConditions) that can never all be true together. assumed: the card's
+   shock_without_rhythm, which can be the latest rhythm without ever being recorded. */
+function checkTogether(maps, where, problem, assumed) {
   const all = (name) => maps.filter((map) => map.has(name)).map((map) => map.get(name));
   const never = all('never_recorded');
   for (const rhythm of all('ever_recorded')) if (never.includes(rhythm)) problem(where, '"' + rhythm + '" cannot be both ever_recorded and never_recorded');
@@ -425,7 +440,7 @@ function checkTogether(maps, where, problem) {
   const latest = lists.reduce((left, list) => left.filter((rhythm) => list.includes(rhythm)));
   const not = all('latest_rhythm_not').flat();
   if (latest.every((rhythm) => not.includes(rhythm))) problem(where, 'no latest rhythm can meet both latest_rhythm and latest_rhythm_not');
-  else if (latest.every((rhythm) => not.includes(rhythm) || never.includes(rhythm))) problem(where, 'the latest rhythm cannot be "' + latest.find((rhythm) => never.includes(rhythm)) + '" if it was never recorded');
+  else if (latest.every((rhythm) => not.includes(rhythm) || (never.includes(rhythm) && rhythm !== assumed))) problem(where, 'the latest rhythm cannot be "' + latest.find((rhythm) => never.includes(rhythm)) + '" if it was never recorded');
 }
 
 /* show_when: a list of conditions, all of which must be true. Exactly one of arrest_running, on_request and always;
@@ -438,7 +453,7 @@ function checkShowWhen(list, where, context, limits) {
   if (timing.length !== 1) problem(where, 'needs exactly one of arrest_running (shown during the arrest), always (shown at all times) or on_request (opened from the Guidance tab)');
   if (seen.has('on_request') && seen.size > 1) problem(where, 'an on_request card is opened by hand, so it takes no other condition');
   if (seen.has('always') && seen.size > 1) problem(where, 'an always card shows at all times, so it takes no other condition');
-  checkTogether([seen], where, problem);
+  checkTogether([seen], where, problem, limits.assumed);
 }
 
 /* wait: { until: [conditions], app_text, source } (A43). The card shows, but its record button is grey with the words
@@ -453,7 +468,7 @@ function checkWait(card, where, context, limits) {
   if (!Array.isArray(wait.until) || !wait.until.length) { problem(where + '.until', 'must be a list of at least one condition'); return; }
   const until = checkConditions(wait.until, where + '.until', context, limits);
   for (const name of WORD_CONDITIONS) if (until.has(name)) problem(where + '.until', name + ' says when a card shows; until takes only conditions with a value (' + VALUE_CONDITIONS.join(', ') + ')');
-  checkTogether([...(conditionMap(card) ? [conditionMap(card)] : []), until], where + '.until', problem);
+  checkTogether([...(conditionMap(card) ? [conditionMap(card)] : []), until], where + '.until', problem, limits.assumed);
 }
 
 /* A list of lines. Each line is {text, source} (guideline words, compared with the PDF) or {app_text} with an

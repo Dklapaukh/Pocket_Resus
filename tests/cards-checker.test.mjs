@@ -179,6 +179,34 @@ test('A43: group order understands latest_rhythm_not', () => {
   assert.equal(hidden([{ latest_rhythm: ['VF', 'VT'] }], [not('PEA', 'Asystole')]), false, 'no rhythm yet is not VF');
 });
 
+// A44: what a shock with no recorded rhythm counts as, on one card.
+BAD.push(
+  ['shock_without_rhythm that is not a shock rhythm', (f) => { card(f, 'amiodarone-1').shock_without_rhythm = 'PEA'; }, /\.shock_without_rhythm: must be one rhythm from settings\.rhythms\.shock \(found "PEA"\)/],
+  ['shock_without_rhythm as a list', (f) => { card(f, 'amiodarone-1').shock_without_rhythm = ['VF']; }, /\.shock_without_rhythm: must be one rhythm/],
+  ['shock_without_rhythm on a card with no rhythm condition', (f) => { card(f, 'adrenaline').shock_without_rhythm = 'VF'; }, /\.shock_without_rhythm: only changes latest_rhythm/],
+);
+
+test('A44: shock_without_rhythm is accepted, and group order does not treat it like a recorded rhythm', () => {
+  const file = good();
+  for (const id of ['amiodarone-2', 'amiodarone-1']) card(file, id).shock_without_rhythm = 'VF';
+  assert.deepEqual(check(file), []);
+  // amiodarone-1 is moved in front of amiodarone-2: is amiodarone-2 then refused as never able to show?
+  const hidden = (change) => {
+    const f = good();
+    const first = f.cards.findIndex((c) => c.id === 'amiodarone-1');
+    const [moved] = f.cards.splice(first, 1);
+    f.cards.splice(f.cards.findIndex((c) => c.id === 'amiodarone-2'), 0, moved);
+    change(card(f, 'amiodarone-1'), card(f, 'amiodarone-2'));
+    return check(f).some((p) => /can never show/.test(p));
+  };
+  assert.equal(hidden((a, b) => { a.shock_without_rhythm = 'VF'; b.shock_without_rhythm = 'VF'; }), true, 'both count alike');
+  assert.equal(hidden((a, b) => { b.shock_without_rhythm = 'VF'; }), false, 'only the later card counts an unrecorded shock');
+  assert.equal(hidden((a, b) => {
+    for (const c of [a, b]) c.shock_without_rhythm = 'VF';
+    a.show_when[2] = { ever_recorded: 'VF' }; b.show_when[1] = { latest_rhythm: ['VF'] };
+  }), false, 'latest VF no longer means VF was recorded');
+});
+
 for (const [name, plant, pattern] of BAD) {
   test('refused: ' + name, () => {
     const file = good();

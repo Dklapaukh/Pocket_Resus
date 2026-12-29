@@ -81,7 +81,7 @@ test('latest_rhythm: a rhythm check whose rhythm was not recorded changes nothin
   assert.equal(latestRhythm(c.s), 'PEA');
   assert.deepEqual(lower(c), ['fluids']);
   c.notRecorded('shock');
-  assert.deepEqual(lower(c), ['fluids']);
+  assert.deepEqual(lower(c), ['amiodarone-1 (grey)', 'fluids'], 'the amiodarone card alone counts that shock as VF (A44)');
   assert.equal(latestRhythm(arrest().notRecorded('shock').s), null);
 });
 
@@ -124,7 +124,7 @@ test('shocks_at_least: 2 shocks in VF is not enough for amiodarone, 3 is', () =>
 test('shocks_at_least: "+ Previous shock", earlier counts and shocks with the rhythm not recorded all count', () => {
   const c = arrest().previousShock().earlier({ shocks: 1 }).notRecorded('shock');
   assert.equal(shockCount(c.s), 3);
-  assert.deepEqual(lower(c), ['amiodarone-1 (grey)'], 'no rhythm recorded yet: amiodarone needs VF or VT');
+  assert.deepEqual(lower(c), ['amiodarone-1'], 'shocks with no rhythm count as VF for amiodarone (A44)');
   c.shock('VT');
   assert.equal(shockCount(c.s), 4);
   assert.deepEqual(lower(c), ['amiodarone-1']);

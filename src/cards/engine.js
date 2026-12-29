@@ -61,10 +61,14 @@ function arrestRunning(session) {
 
 /* The rhythm recorded at the latest rhythm check, or null if none. Rhythm checks only (ROSC rhythms are ignored,
    A8); a check whose rhythm was not recorded changes nothing (A20). A rhythm that is no longer a choice (an older
-   saved session's "Other") still counts as the latest rhythm, so it is "not PEA" (A20). */
-export function latestRhythm(session) {
-  const checks = activeEvents(session).filter((event) => RHYTHM_CHECK_EVENTS.includes(event.type) && isRecordedRhythm(event.rhythm));
-  return byTime(checks).at(-1)?.rhythm ?? null;
+   saved session's "Other") still counts as the latest rhythm, so it is "not PEA" (A20).
+   shockAs (A44, a card's shock_without_rhythm): for that card only, a shock with no recorded rhythm counts as this
+   rhythm, and so does an earlier shock count, which comes before every rhythm check. */
+export function latestRhythm(session, shockAs = null) {
+  const rhythms = byTime(activeEvents(session).filter((event) => RHYTHM_CHECK_EVENTS.includes(event.type)))
+    .map((event) => (isRecordedRhythm(event.rhythm) ? event.rhythm : event.type === 'shock' ? shockAs : null))
+    .filter(Boolean);
+  return rhythms.at(-1) ?? (savedCount(session.priorShocks) > 0 ? shockAs : null);
 }
 
 // True for a rhythm that was actually chosen (not empty and not "Unknown" / "Not recorded").
@@ -205,8 +209,8 @@ function conditionMet(condition, card, session, request, anyPhase) {
   if (condition === 'on_request') return request.includes(card.id);
   const [[name, value]] = Object.entries(condition);
   switch (name) {
-    case 'latest_rhythm': return value.includes(latestRhythm(session));
-    case 'latest_rhythm_not': return !value.includes(latestRhythm(session)); // also true before any rhythm is recorded
+    case 'latest_rhythm': return value.includes(latestRhythm(session, card.shock_without_rhythm));
+    case 'latest_rhythm_not': return !value.includes(latestRhythm(session, card.shock_without_rhythm)); // also true before any rhythm is recorded
     case 'shocks_at_least': return shockCount(session) >= value;
     case 'ever_recorded': return everRecorded(session, value);
     case 'never_recorded': return !everRecorded(session, value);

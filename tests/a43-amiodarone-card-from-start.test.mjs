@@ -121,7 +121,7 @@ test('A43 engine: recordState says "waiting" after rosc, ended, manual and compl
   assert.equal(state(arrest({ start: false })), 'waiting');
   assert.equal(state(arrest().shock().shock()), 'waiting');
   assert.equal(state(arrest().shock().shock().shock()), 'ready');
-  assert.equal(state(arrest().earlier({ shocks: 3 })), 'waiting', 'three shocks but no rhythm recorded');
+  assert.equal(state(arrest().noShock('PEA').shock().shock()), 'waiting', 'two shocks in VF after PEA');
   assert.equal(state(arrest({ weight: 'abc' })), 'waiting');
   assert.equal(state(arrest({ weight: 'abc' }).shock().shock().shock()), 'needs_weight');
   assert.equal(state(arrest().dose('amiodarone', 300).advance(MIN)), 'complete');

@@ -1,4 +1,4 @@
-about: "CARD RULE FILE: NZ EAS clinical practice guidelines (packaged exports 24 September 2026), written as cards (CARDS-DESIGN.md, owner decisions 5, 17 and 20). One card is one guideline instruction the app acts on. Every guideline sentence is copied word for word from the cited page, and the card checker (src/cards/check.js) compares it with the packaged PDF text. App text (the app's own words) is marked app_text. The EAS 7.2 and EAS 9.3 tables are copied unchanged and checked value by value by tests/cards-rule-file.test.mjs. Approved rows A20 to A37 and A43 are written in (DECISIONS.md section 7; A33 withdrawn, decision 23c). A guideline sentence marked trace_only is kept here for audit and is never drawn on screen (owner decision 22, every one listed in A37); the checker still compares it with the PDF. The card engine (src/cards/engine.js) reads this file for every screen. Do not change a value without the owner's approval as an A-row."
+about: "CARD RULE FILE: NZ EAS clinical practice guidelines (packaged exports 24 September 2026), written as cards (CARDS-DESIGN.md, owner decisions 5, 17 and 20). One card is one guideline instruction the app acts on. Every guideline sentence is copied word for word from the cited page, and the card checker (src/cards/check.js) compares it with the packaged PDF text. App text (the app's own words) is marked app_text. The EAS 7.2 and EAS 9.3 tables are copied unchanged and checked value by value by tests/cards-rule-file.test.mjs. Approved rows A20 to A37, A43 and A44 are written in (DECISIONS.md section 7; A33 withdrawn, decision 23c). A guideline sentence marked trace_only is kept here for audit and is never drawn on screen (owner decision 22, every one listed in A37); the checker still compares it with the PDF. The card engine (src/cards/engine.js) reads this file for every screen. Do not change a value without the owner's approval as an A-row."
 guidelines:
   "3.14":
     title: Cardiac Arrest
@@ -110,6 +110,7 @@ cards:
     group: amiodarone
     place: lower
     show_when: [arrest_running, {latest_rhythm: [VF, VT]}, {never_recorded: Torsades}, {shocks_at_least: 6}, {doses_at_least: 1}]
+    shock_without_rhythm: VF
     lines:
       - {text: "If in VF or VT after six shocks, including shocks delivered prior to ambulance arrival, administer a second dose of amiodarone:", source: EAS 3.14 p1, trace_only: true}
     dose:
@@ -125,12 +126,13 @@ cards:
       - {text: "Known severe allergy to iodine.", source: EAS 14.4 p1}
       - {text: "VT secondary to cyclic antidepressant poisoning. In this setting amiodarone administration can be associated with severe worsening of shock, without resolution of the rhythm.", source: EAS 14.4 p1}
       - {text: "If torsades de pointes is present or has occurred.", source: EAS 14.4 p1}
-    note: "A23 and A28. D9 ruled B (decision 18): the child second dose stays 'Seek clinical advice' (A10), with no other line (decision 23c: the A33 lines are dropped). A37 item 1: the card draws the dose line and the dose count only; the six-shock sentence is trace_only. A37 item 6: the pop-up draws the dose lines, then the details. This card is listed before amiodarone-1 so the group picks it first once its conditions are met. A40 (decision 31): double-tap lock of 5 seconds, app mechanic."
+    note: "A23 and A28. D9 ruled B (decision 18): the child second dose stays 'Seek clinical advice' (A10), with no other line (decision 23c: the A33 lines are dropped). A37 item 1: the card draws the dose line and the dose count only; the six-shock sentence is trace_only. A37 item 6: the pop-up draws the dose lines, then the details. This card is listed before amiodarone-1 so the group picks it first once its conditions are met. A44: on this card a shock with no recorded rhythm counts as VF, and so does an earlier shock count (at the very start); a later recorded rhythm wins. EAS 3.14 p1 counts shocks delivered prior to ambulance arrival; assuming their rhythm is an owner ruling. A40 (decision 31): double-tap lock of 5 seconds, app mechanic."
   - id: amiodarone-1
     title: Amiodarone
     group: amiodarone
     place: lower
     show_when: [arrest_running, {latest_rhythm_not: [PEA, Asystole]}, {never_recorded: Torsades}]
+    shock_without_rhythm: VF
     wait: {until: [{latest_rhythm: [VF, VT]}, {shocks_at_least: 3}], app_text: "In VF or VT after 3 shocks", source: EAS 3.14 p1}
     lines:
       - {text: "If in VF or VT after three shocks, including shocks delivered prior to ambulance arrival:", source: EAS 3.14 p1, trace_only: true}
@@ -148,7 +150,7 @@ cards:
       - {text: "Known severe allergy to iodine.", source: EAS 14.4 p1}
       - {text: "VT secondary to cyclic antidepressant poisoning. In this setting amiodarone administration can be associated with severe worsening of shock, without resolution of the rhythm.", source: EAS 14.4 p1}
       - {text: "If torsades de pointes is present or has occurred.", source: EAS 14.4 p1}
-    note: "A37 item 1: the card draws the dose line and the dose count only; the three-shock sentence and 'Administer amiodarone:' are trace_only. A43: on screen from the start, hidden while the latest rhythm is PEA or asystole and for good once torsades is recorded; the record button waits (grey, with the words under wait) until the latest rhythm is VF or VT and the shock count (with earlier shocks) has reached 3. Showing the dose early is an owner addition. A40 (decision 31): double-tap lock of 5 seconds, app mechanic."
+    note: "A37 item 1: the card draws the dose line and the dose count only; the three-shock sentence and 'Administer amiodarone:' are trace_only. A43: on screen from the start, hidden while the latest rhythm is PEA or asystole and for good once torsades is recorded; the record button waits (grey, with the words under wait) until the latest rhythm is VF or VT and the shock count (with earlier shocks) has reached 3. Showing the dose early is an owner addition. A44: on this card a shock with no recorded rhythm counts as VF, and so does an earlier shock count (at the very start); a later recorded rhythm wins. EAS 3.14 p1 counts shocks delivered prior to ambulance arrival; assuming their rhythm is an owner ruling. A40 (decision 31): double-tap lock of 5 seconds, app mechanic."
   - id: magnesium
     title: Magnesium
     place: lower
