@@ -64,7 +64,7 @@ export function approvedCards(s, now) {
     const doses = s.priorAmio + given('amiodarone').length, second = doses >= 1, complete = doses >= 2; // A46: the next dose at once
     const mg = p.adult ? (second ? 150 : 300) : second ? null : p.amiodarone; // A10: a child's second dose has no number
     const needed = second ? 6 : 3; // A43, A46: grey until then
-    const waiting = vf && shocks >= needed ? null : `In VF or VT after ${needed} shocks`;
+    const waiting = vf && shocks >= needed ? null : `If in VF or VT after ${needed === 3 ? 'three' : 'six'} shocks`;
     cards.push(['Amiodarone', p.invalid ? 'Enter weight' : p.adult ? mg + ' mg IV for an adult.' : mg === null ? SEEK : mg + ' mg IV', since('amiodarone'), status(doses ? recorded(doses) : ''),
       over ?? (complete ? recorded(doses) : waiting ?? (p.invalid ? 'Weight needed' : mg === null ? SEEK : `Record ${mg} mg IV`)), !!(over || complete || waiting || p.invalid || mg === null)]);
   }

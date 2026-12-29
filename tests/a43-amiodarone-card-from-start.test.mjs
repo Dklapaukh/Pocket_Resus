@@ -1,5 +1,5 @@
 // A43 (approved 29 Dec 2026; changes A23): the amiodarone card is on the Live screen from the start, before and after
-// Start CPR, with the weight's dose. The record button is grey and says "In VF or VT after 3 shocks" until there are 3
+// Start CPR, with the weight's dose. The record button is grey and says "If in VF or VT after three shocks" until there are 3
 // shocks and the last recorded rhythm is VF or VT. "Administration" and "Other…" always work. Hidden while the last
 // recorded rhythm is PEA or asystole, and for the rest of the case once torsades is recorded. EAS 3.14 p1, p2, EAS 7.2.
 import test from 'node:test';
@@ -8,7 +8,7 @@ import { amiodaroneApp, SEC, MIN } from './helpers/amiodarone-app.mjs';
 import { arrest, CARDS } from './helpers/card-sessions.mjs';
 import { recordState } from '../src/cards/engine.js';
 
-const WAIT = 'In VF or VT after 3 shocks';
+const WAIT = 'If in VF or VT after three shocks';
 const PATIENTS = [ // weight, dose line, the button once it works, the amount recorded
   ['', '300 mg IV for an adult.', 'Record 300 mg IV', 300],
   ['70', '300 mg IV for an adult.', 'Record 300 mg IV', 300],
@@ -76,7 +76,7 @@ test('A43: "Administration" and "Other…" work while the button is grey', () =>
   p.close().give('50');
   assert.deepEqual(p.doses(), [50]);
   assert.equal(p.status(), '1 dose recorded');
-  assert.equal(p.words(), 'In VF or VT after 6 shocks', 'the next dose shows at once (A46)');
+  assert.equal(p.words(), 'If in VF or VT after six shocks', 'the next dose shows at once (A46)');
 });
 
 test('A43: after ROSC and the end the card stays, greyed out; with the special situation on it says "Manual review"', () => {

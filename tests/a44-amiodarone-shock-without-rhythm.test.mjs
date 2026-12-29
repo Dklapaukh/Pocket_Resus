@@ -45,11 +45,11 @@ for (const [name, shockThrice] of WAYS) {
 
 test('A44: two shocks with no rhythm are not enough; voiding one of three greys the button again', () => {
   const p = amiodaroneApp().previousShock(2);
-  assert.deepEqual(state(p), ['In VF or VT after 3 shocks', true]);
+  assert.deepEqual(state(p), ['If in VF or VT after three shocks', true]);
   p.previousShock();
   assert.deepEqual(state(p), WORKS);
   p.voidLast('shock');
-  assert.deepEqual(state(p), ['In VF or VT after 3 shocks', true]);
+  assert.deepEqual(state(p), ['If in VF or VT after three shocks', true]);
 });
 
 test('A44: "+ Previous shock" works before Start CPR too', () => {

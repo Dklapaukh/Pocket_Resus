@@ -1,5 +1,5 @@
 // A46 (approved 29 Dec 2026): after the first amiodarone dose the card shows the next one at once: adult
-// "150 mg IV for an adult.", child "Seek clinical advice". The grey button says "In VF or VT after 6 shocks" until 6
+// "150 mg IV for an adult.", child "Seek clinical advice". The grey button says "If in VF or VT after six shocks" until 6
 // shocks in VF or VT; "1 dose recorded" and the time since the dose stay. From 6 shocks as before. EAS 3.14 p1;
 // child: ruling A10.
 import test from 'node:test';
@@ -8,7 +8,7 @@ import { amiodaroneApp, SEC, MIN } from './helpers/amiodarone-app.mjs';
 import { arrest, CARDS, fileLines } from './helpers/card-sessions.mjs';
 import { recordState } from '../src/cards/engine.js';
 
-const WAIT = 'In VF or VT after 6 shocks';
+const WAIT = 'If in VF or VT after six shocks';
 const PATIENTS = [ // weight, first dose, the second dose line, the button from 6 shocks, greyed out then
   ['', 300, '150 mg IV for an adult.', 'Record 150 mg IV', false],
   ['70', 300, '150 mg IV for an adult.', 'Record 150 mg IV', false],

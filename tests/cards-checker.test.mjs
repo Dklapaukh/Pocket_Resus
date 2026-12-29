@@ -131,7 +131,7 @@ const BAD = [
 const waits = (file, change) => {
   const amiodarone = card(file, 'amiodarone-1');
   amiodarone.show_when = ['arrest_running', { latest_rhythm_not: ['PEA', 'Asystole'] }, { never_recorded: 'Torsades' }];
-  amiodarone.wait = { until: [{ latest_rhythm: ['VF', 'VT'] }, { shocks_at_least: 3 }], app_text: 'In VF or VT after 3 shocks', source: 'EAS 3.14 p1' };
+  amiodarone.wait = { until: [{ latest_rhythm: ['VF', 'VT'] }, { shocks_at_least: 3 }], app_text: 'If in VF or VT after three shocks', source: 'EAS 3.14 p1' };
   change(amiodarone);
 };
 BAD.push(...[
