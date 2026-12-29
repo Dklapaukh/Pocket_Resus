@@ -162,6 +162,8 @@ is a clinician, not a developer, and is the clinical reviewer.
    - Owner request, needs an A-row (changes A23): "+ Previous shock" entries count as VF or VT.
    - Owner request, needs an A-row (changes A22 and decision 26): shock energy box starts at 200 J, as their machine does.
      Ask first about children, where the printed energy is lower.
+   - Owner question: no sound at 30 or 15 seconds. The app has no sound, but the governance paper says "spoken and visual
+     warnings". Correct the paper or add sound (owner to choose).
    - Owner request: "Other…" (custom dose) is not an obvious name or place; make it clearer (show pictures first).
    - Owner request: "Administration time: see EAS 7.2, dilution 13" should be a link or a picture of that part of the guideline.
    - Owner remark: the adult magnesium text is easiest because everything is there except the volume (a volume needs an A-row).
