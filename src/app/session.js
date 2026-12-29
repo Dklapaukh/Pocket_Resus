@@ -167,6 +167,7 @@ export function selectRhythm(rhythm) {
         at: Date.now(),
         session: st.s.id,
         eventId: ctx.eventId,
+        back: ctx.back, // A48: "‹ Back" stays after "Back to rhythms"
       },
     );
     return;

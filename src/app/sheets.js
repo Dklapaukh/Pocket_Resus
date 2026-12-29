@@ -20,6 +20,7 @@ const SETTINGS = R.RULES.settings;
 export function sheet(title, html, ctx = {}) {
   if (typeof stopExplainMe === 'function') stopExplainMe();
   $('sheet').className = '';
+  $('sheet').style.minHeight = ''; // set only by the no-shock rhythm pop-up (A48)
   st.sheetContext = ctx;
   $('sheet').innerHTML =
     `<div class="sheet-heading"><h2 id="sheetTitle">${title}</h2><button data-close aria-label="${T('popups.closeAria')}">×</button></div>` +
@@ -37,6 +38,7 @@ export function closeSheet() {
   if (typeof stopExplainMe === 'function') stopExplainMe();
   $('sheet').close();
   $('sheet').className = '';
+  $('sheet').style.minHeight = '';
   st.sheetContext = null;
 }
 
@@ -63,20 +65,34 @@ function startingShockEnergy() {
 }
 
 /* Pop-up to record a shock, no-shock cycle or ROSC: choose the rhythm (and energy for a shock). The energy is only
-   saved when a rhythm is tapped; closing the pop-up records nothing. */
-export function openRhythm(outcome) {
+   saved when a rhythm is tapped; closing the pop-up records nothing.
+   back (A48) is given only straight after "Shock" or "No shock": { after: the case as saved just after that tap }.
+   The pop-up then has "‹ Back" at the top. The no-shock pop-up is made as tall as the shock one, with PEA and Asystole
+   staying at the bottom, so a fast second tap on "No shock" lands on empty space. */
+export function openRhythm(outcome, back = null) {
   const isShock = outcome === 'shock';
+  let shockHeight = 0;
+  if (back && !isShock) {
+    openRhythm('shock', back); // drawn and measured, then replaced below before the screen is painted
+    shockHeight = $('sheet').getBoundingClientRect().height;
+  }
   const energy = isShock
     ? '<label>' + T('rhythmSheet.energyLabel') + '<input id="shockEnergy" type="number" inputmode="numeric" min="1" max="' + SETTINGS.maxRecordableJ + '" value="' + startingShockEnergy() + '" placeholder="' + T('rhythmSheet.energyPlaceholder') + '"></label>'
     : '';
   const names = R.RULES.wording[isShock ? 'shockRhythmButtons' : 'otherRhythmButtons'];
   const buttons = R.RULES.cards.settings.rhythms[outcome]
     .map((rhythm) => `<button data-record-rhythm="${rhythm}">${names[rhythm] ?? rhythm}</button>`).join('');
-  sheet(T('rhythmSheet.titles.' + outcome), `${energy}<div class="${isShock ? 'rhythm-image-choices' : 'choice-grid'}">${buttons}</div>`, {
+  const backButton = back ? '<div class="rhythm-back"><button data-back-outcome>' + T('rhythmSheet.backButton') + '</button></div>' : '';
+  sheet(T('rhythmSheet.titles.' + outcome), `${backButton}${energy}<div class="${isShock ? 'rhythm-image-choices' : 'choice-grid'}">${buttons}</div>`, {
     kind: 'rhythm',
     outcome,
     eventId: st.s.pendingRhythm?.outcome === outcome ? st.s.pendingRhythm.id : null,
+    back,
   });
+  if (shockHeight) {
+    $('sheet').classList.add('tall-noshock');
+    $('sheet').style.minHeight = shockHeight + 'px';
+  }
 }
 
 /* Pop-up to enter or change patient weight, all on one screen (A42): type it in whole kg (A25), or tap the age to fill
@@ -396,14 +412,14 @@ export function editEvent(id) {
   const event = st.s.events.find((entry) => entry.id === id);
   if (!event) return;
 
-  // A correction can change only the rhythms appropriate to that event type. A rhythm saved by an older version that is
-  // no longer offered ("Other" at a no-shock check, A20) stays in the list, so correcting a time never changes it.
-  const offered = SETTINGS.correctionRhythms[event.type] ?? [];
-  const rhythms = offered.length && event.rhythm && !offered.includes(event.rhythm) ? [...offered, event.rhythm] : offered;
-  const rhythmOptions = rhythms.map((rhythm) =>
-    '<option ' + (event.rhythm === rhythm ? 'selected' : '') + '>' + esc(rhythm) + '</option>',
-  ).join('');
-  const rhythmFields = rhythms.length
+  // A correction offers only the rhythms that fit the event type. A shock or no-shock entry also has "Outcome" (A48).
+  const rhythmOptions = correctionRhythmOptions(event, event.type, event.rhythm);
+  const outcomeField = ['shock', 'noshock'].includes(event.type)
+    ? '<label>' + T('correctionSheet.outcomeLabel') + '<select name="outcome">' + ['shock', 'noshock']
+      .map((type) => '<option value="' + type + '" ' + (event.type === type ? 'selected' : '') + '>' + T('rhythmCheckTitles.' + type) + '</option>')
+      .join('') + '</select></label>'
+    : '';
+  const rhythmFields = rhythmOptions
     ? '<label>' + T('correctionSheet.rhythmLabel') + '<select name="rhythm">' + rhythmOptions + '</select></label>'
     : '';
   const medicineFields = ['adrenaline', 'amiodarone', 'magnesium', 'fluids', 'medicine'].includes(event.type)
@@ -411,9 +427,7 @@ export function editEvent(id) {
       '<label>' + T('forms.unitLabel') + '<input name="unit" value="' + esc(event.unit || 'mg') + '" required></label></div>' +
       '<label>' + T('forms.routeLabel') + '<input name="route" value="' + esc(event.route || 'IV') + '" required></label>'
     : '';
-  const energyField = event.type === 'shock'
-    ? '<label>' + T('correctionSheet.energyLabel') + '<input name="energy" type="number" min="1" max="' + SETTINGS.maxRecordableJ + '" inputmode="numeric" value="' + esc(event.energy || '') + '"></label>'
-    : '';
+  const energyField = event.type === 'shock' ? correctionEnergyField(event.energy) : '';
   // Versions up to 28 October 2026 had a Pause button: a case saved then can still hold pause and resume events.
   const stateChange = ['start', 'pause', 'resume', 'rearrest', 'end', 'rosc'].includes(event.type);
   const voidControl = stateChange
@@ -425,11 +439,42 @@ export function editEvent(id) {
     '<form id="editForm"><p><b>' + esc(event.title) + '</b></p>' +
       '<label>' + T('forms.eventTimeLabel') + '<input name="at" type="time" step="60" required value="' + eventTime + '"></label>' +
       '<label>' + T('correctionSheet.detailsLabel') + '<textarea rows="1" name="details">' + esc(event.details) + '</textarea></label>' +
-      rhythmFields + medicineFields + energyField +
+      outcomeField + rhythmFields + medicineFields + energyField +
       '<button class="primary" type="submit">' + T('correctionSheet.saveButton') + '</button></form>' +
       '<p class="caption">' + T('correctionSheet.note') + '</p>' + voidControl,
     { kind: 'edit', id },
   );
+}
+
+/* "Outcome" changed in the Log's correction form (A48): show the rhythm list for that outcome, and the energy box for
+   a shock only. A changed outcome starts with rhythm "Unknown" (unless the rhythm fits both) and an empty energy box;
+   going back to the saved outcome shows what was saved. */
+export function changeCorrectionOutcome(outcome) {
+  const form = $('editForm');
+  const event = st.s.events.find((entry) => entry.id === st.sheetContext?.id);
+  if (!form || !event) return;
+  const select = form.querySelector('[name="rhythm"]');
+  const inBoth = ['shock', 'noshock'].every((type) => SETTINGS.correctionRhythms[type].includes(select.value));
+  const rhythm = outcome === event.type ? event.rhythm : inBoth ? select.value : 'Unknown';
+  select.innerHTML = correctionRhythmOptions(event, outcome, rhythm);
+  form.querySelector('[name="energy"]')?.closest('label').remove();
+  if (outcome === 'shock')
+    select.closest('label').insertAdjacentHTML('afterend', correctionEnergyField(event.type === 'shock' ? event.energy : ''));
+}
+
+/* The rhythm choices of the correction form for one kind of event. A rhythm saved by an older version that is no
+   longer offered ("Other" at a no-shock check, A20) stays in the list, so correcting a time never changes it. */
+function correctionRhythmOptions(event, type, selected) {
+  const offered = SETTINGS.correctionRhythms[type] ?? [];
+  const keep = type === event.type && offered.length && event.rhythm && !offered.includes(event.rhythm);
+  return (keep ? [...offered, event.rhythm] : offered)
+    .map((rhythm) => '<option ' + (selected === rhythm ? 'selected' : '') + '>' + esc(rhythm) + '</option>')
+    .join('');
+}
+
+/* The energy box of the correction form, holding the given energy. */
+function correctionEnergyField(energy) {
+  return '<label>' + T('correctionSheet.energyLabel') + '<input name="energy" type="number" min="1" max="' + SETTINGS.maxRecordableJ + '" inputmode="numeric" value="' + esc(energy || '') + '"></label>';
 }
 
 /* Log entries for the chosen scope and checklist display; voided ones optional. Used by the Log tab and the export. */

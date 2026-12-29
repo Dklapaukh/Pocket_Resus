@@ -24,6 +24,14 @@ export function startOutcome(session, outcome, now = Date.now()) {
   return event.id;
 }
 
+/* "‹ Back" straight after step 1 (A48): the session exactly as it was before that tap (the undo copy step 1 made, so no
+   undo step is left over). after is the session as text just after step 1. Returns null, changing nothing, if that
+   entry is no longer the pending one or anything has changed since. */
+export function takeBackOutcome(session, id, after) {
+  if (!id || session.pendingRhythm?.id !== id || JSON.stringify(session) !== after) return null;
+  return R.undo(session);
+}
+
 /* Step 2: add the rhythm (and energy) to the event from step 1. Returns false if refused:
    not the pending event, a rhythm not allowed for its outcome, or an invalid energy. */
 export function completeOutcome(session, id, rhythm, energy = '') {

@@ -26,6 +26,7 @@ import {
   sheet,
   toggleField,
   weightChanged,
+  changeCorrectionOutcome,
 } from './sheets.js';
 import {
   canRecord,
@@ -284,8 +285,23 @@ function recordOutcome(b) {
   else if (R.startOutcome(st.s, outcome)) {
     save();
     render();
-    openRhythm(outcome);
+    openRhythm(outcome, { after: JSON.stringify(st.s) });
   }
+}
+
+/* "‹ Back" on the rhythm pop-up (A48): take the shock or no-shock entry back, with the clock and cycle number as they
+   were, and show the three choices again. Refused if the case has changed since that tap; the pop-up then loses Back. */
+function backToOutcomes() {
+  const ctx = st.sheetContext;
+  if (ctx?.kind !== 'rhythm' || !ctx.back) return;
+  const before = R.takeBackOutcome(st.s, ctx.eventId, ctx.back.after);
+  if (before) {
+    st.s = before;
+    save();
+    render();
+    openRhythmCheck();
+  } else if (st.s.pendingRhythm) openRhythm(st.s.pendingRhythm.outcome);
+  else closeSheet();
 }
 
 /* Retain the event before a correction or void. Exclude its existing audit
@@ -351,9 +367,13 @@ document.addEventListener('click', async (e) => {
       saveRhythm(ctx.outcome, 'Torsades', ctx.energy, ctx.at, ctx.eventId);
     return;
   }
+  if (b.hasAttribute('data-back-outcome')) {
+    backToOutcomes();
+    return;
+  }
   if (b.hasAttribute('data-back-rhythms')) {
-    const energy = st.sheetContext?.energy;
-    openRhythm('shock');
+    const { energy, back } = st.sheetContext || {};
+    openRhythm('shock', back);
     if ($('shockEnergy')) $('shockEnergy').value = energy || '';
     return;
   }
@@ -427,6 +447,10 @@ document.addEventListener('input', (e) => {
 
 /* Log filters, checklist display choice and similar changes. */
 document.addEventListener('change', (e) => {
+  if (e.target.name === 'outcome' && e.target.closest('#editForm')) {
+    changeCorrectionOutcome(e.target.value);
+    return;
+  }
   if (e.target.id === 'logScope') {
     st.logScope = e.target.value;
     render();
@@ -559,6 +583,7 @@ function submitCorrection(form, at) {
   const dose = form.has('dose') ? +form.get('dose') : null;
   if (form.has('dose') && (!Number.isFinite(dose) || dose <= 0))
     return error(T('errors.doseNotPositive'));
+  if (form.has('energy') && R.invalidEnergy(form.get('energy'))) return error(T('errors.energy'));
   commit(() => {
     auditBeforeChange(event);
     event.at = at;
@@ -568,6 +593,13 @@ function submitCorrection(form, at) {
     if (event.preApp) {
       event.needsReview = false;
       delete event.timeUnknown;
+    }
+    // A48: a shock turned into a no-shock cycle or back. The time, the CPR clock and the cycle number stay.
+    if (form.has('outcome') && form.get('outcome') !== event.type) {
+      event.type = form.get('outcome');
+      event.title = T('rhythmCheckTitles.' + event.type);
+      event.energy = '';
+      if (st.s.pendingRhythm?.id === event.id) st.s.pendingRhythm.outcome = event.type;
     }
     if (form.has('rhythm')) event.rhythm = form.get('rhythm');
     if (form.has('dose')) {

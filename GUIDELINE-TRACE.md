@@ -93,7 +93,7 @@ D1 to D8 are resolved: the app follows the guideline as rows A20 to A31 say. Wha
 Timer messages ("30 seconds remaining", "Prepare for rhythm check", overdue time); the arrest checklist reminder (cycle
 running, at least 1 min 30 s left, adrenaline given); double-tap locks (adrenaline 3 min 30 s, amiodarone (A40), magnesium and fluids 5 s;
 A5); the special-situation switch; "+ Previous shock"; the "A new version is ready." bar with "Update now", only with no case in progress (A52); "Other…" manual entry (records what was given, suggests nothing; a
-child's second amiodarone dose can only be entered this way); corrections, voids, undo (10 steps, A39); the log and its
+child's second amiodarone dose can only be entered this way); "‹ Back" on the rhythm pop-up straight after "Shock" or "No shock", and "Outcome" in the Log's "Correct event" (A48; the shock count follows, EAS 3.14 p1); corrections, voids, undo (10 steps, A39); the log and its
 exports; saving and recovery (README "Session storage and recovery"). The caption "Packaged NZCPG exports: 24 September
 2026. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use." is shown
 in the "Guidance & sources" pop-up, opened by the Settings button "Clinical guidance & sources" (A38). Equipment lists,
