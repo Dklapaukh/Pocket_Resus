@@ -1,7 +1,7 @@
 # Pocket Resus: rules for Claude
 
-**Start:** `node tools/session-start.mjs`, unless "Session start:" lines are already in this chat. BUSY: stop and tell the
-owner. Work only on `rules-editor`; push tested work there without asking. When you start changing files run
+**Start:** `node tools/session-start.mjs`, unless "Session start:" lines are already in this chat. If it says BUSY, CANNOT
+TELL or UNFINISHED WORK, stop and tell the owner (the `build-step` skill picks unfinished work up). Work only on `rules-editor`; push tested work there without asking. When you start changing files run
 `sh tools/build-progress.sh save "<what>"`; after your last push, `save "IDLE: <what is next>"`.
 
 **Protected principles**
@@ -15,7 +15,7 @@ owner. Work only on `rules-editor`; push tested work there without asking. When 
 
 **Which route**
 - **Full** (`build-step` skill): anything touching doses, clinical wording, timing, triggers, recording, saved cases, the
-  engine or the card file. If unsure, it is full.
+  engine, the card file, or how the app loads or works offline (`sw.js`, `src/rules/`). If unsure, it is full.
 - **Middle:** a bigger non-clinical change (a new screen, tutorial, tools). Build it without a worker agent, then one
   independent review by a fresh agent before pushing.
 - **Quick:** a small non-clinical edit (colour, spacing, a label). No worker or reviewer agents. Several go in one push.

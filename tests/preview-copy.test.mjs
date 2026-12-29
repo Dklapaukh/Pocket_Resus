@@ -26,9 +26,18 @@ test('no other shipped file names the storage, so nothing is missed by the renam
     assert.ok(!readFileSync(join(ROOT, path), 'utf8').includes('resus-pocket-'), path);
 });
 
+test('the app saves on the phone only under those three names, so the preview never shares one with the live app', () => {
+  const uses = listedFiles(read('sw.js')).filter((p) => /\.(js|mjs|html)$/.test(p) && !p.includes('vendor/'))
+    .flatMap((path) => [...readFileSync(join(ROOT, path), 'utf8').matchAll(/(sessionStorage|indexedDB|localStorage(?:\.\w+\(([^,)]*))?)/g)]);
+  assert.ok(uses.length >= 4);
+  for (const use of uses) assert.ok(['KEY', 'BACKUP_KEY', 'REPAIRED_BACKUP_KEY'].includes(use[2]), use[0]);
+});
+
 test('the preview says it is a preview, on screen and on the home screen', () => {
   assert.match(read('index.html'), /<body><p id="previewStrip"[^>]*>PREVIEW: not for patient care<\/p>/);
-  assert.equal(JSON.parse(read('manifest.webmanifest')).short_name, 'Resus PREVIEW');
+  assert.doesNotMatch(read('index.html').match(/<p id="previewStrip"[^>]*>/)[0], /hidden|display:|opacity|height:0/);
+  const manifest = JSON.parse(read('manifest.webmanifest'));
+  assert.deepEqual([manifest.name, manifest.short_name], ['PREVIEW Resus Pocket', 'Resus PREVIEW']);
 });
 
 test('its offline store name matches its files, so the phone accepts the download', () => {

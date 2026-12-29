@@ -7,7 +7,8 @@ test('a clean checkout of main or rules-editor is brought up to date', () => {
   for (const branch of ['main', 'rules-editor', 'HEAD']) assert.equal(planBranch({ branch, clean: true }).update, true);
 });
 test('uncommitted changes, or another branch, are left alone and reported', () => {
-  for (const state of [{ branch: 'rules-editor', clean: false }, { branch: 'something-else', clean: true }]) {
+  for (const state of [{ branch: 'rules-editor', clean: false }, { branch: 'something-else', clean: true },
+    { branch: 'HEAD', clean: true, stranded: true }]) {
     const plan = planBranch(state);
     assert.equal(plan.update, false);
     assert.ok(plan.note);

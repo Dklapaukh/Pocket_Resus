@@ -18,8 +18,9 @@ const LIVE_BRANCH = 'main';
 const INSTALLED_MARK = 'node_modules/.installed-lock-hash';
 
 /* Decides what to do with the branch. Pure, so it is tested. */
-export function planBranch({ branch, clean }) {
+export function planBranch({ branch, clean, stranded = false }) {
   if (!clean) return { update: false, note: `Uncommitted changes on ${branch}: left as they are, nothing updated.` };
+  if (stranded) return { update: false, note: 'There are commits here that are on no branch: left as they are. Put them on a branch first.' };
   if (![WORK_BRANCH, LIVE_BRANCH, 'HEAD'].includes(branch))
     return { update: false, note: `On branch ${branch}: left as it is. Work belongs on ${WORK_BRANCH}.` };
   return { update: true, note: '' };
@@ -46,7 +47,8 @@ function updateBranch(branch) {
   } catch {
     return [`${WORK_BRANCH} here and on GitHub have both moved on: merge origin/${WORK_BRANCH} by hand.`];
   }
-  const lines = [`On ${WORK_BRANCH}, up to date.`];
+  const unpushed = Number(git('rev-list', '--count', `origin/${WORK_BRANCH}..HEAD`));
+  const lines = [`On ${WORK_BRANCH}, up to date${unpushed ? `, with ${unpushed} commit(s) not yet pushed` : ''}.`];
   const missing = Number(git('rev-list', '--count', `HEAD..origin/${LIVE_BRANCH}`));
   if (missing) lines.push(`${LIVE_BRANCH} has ${missing} commit(s) this branch lacks: merge them before building (build-step skill).`);
   return lines;
@@ -75,8 +77,9 @@ function main() {
   const lines = [
     ...attempt('Updating the branch', () => {
       const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
-      const plan = planBranch({ branch, clean: git('status', '--porcelain') === '' });
       fetchBranches();
+      const stranded = branch === 'HEAD' && git('for-each-ref', '--count=1', '--contains', 'HEAD') === '';
+      const plan = planBranch({ branch, clean: git('status', '--porcelain') === '', stranded });
       return plan.update ? updateBranch(branch) : plan.note;
     }),
     ...attempt('Installing packages', installPackages),
