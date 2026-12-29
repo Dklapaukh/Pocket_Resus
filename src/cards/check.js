@@ -158,7 +158,7 @@ export const readCardFile = (text) => readFilePart('cards', text);
 
 /* Checks a whole card file (as returned by readCardFile). guidelineText is src/cards/guideline-text.json:
    { "<pdf file>": ["page 1 text", ...] }. Returns the list of problems (empty when the file passes). */
-export function checkCardFile(file, guidelineText) {
+export function checkCardFile(file, guidelineText, { maxRecordableJ = 1000 } = {}) {
   const problems = [];
   const problem = (where, message) => problems.push(where + ': ' + message);
   if (!isMap(file)) return ['the file: is not a map of parts'];
@@ -167,7 +167,7 @@ export function checkCardFile(file, guidelineText) {
 
   if (!isText(file.about)) problem('about', 'needs a short plain-English description of the file');
   const guidelines = checkGuidelines(file.guidelines, guidelineText, problem);
-  const rhythms = checkSettings(file.settings, problem);
+  const rhythms = checkSettings(file.settings, maxRecordableJ, problem);
   const tables = checkTables(file.tables, guidelines, guidelineText, problem);
   const shockList = file.settings?.rhythms?.shock;
   const context = { guidelines, guidelineText, tables, rhythms, shockRhythms: new Set(Array.isArray(shockList) ? shockList : []), problem };
@@ -199,12 +199,23 @@ function checkGuidelines(guidelines, guidelineText, problem) {
   return known;
 }
 
-/* settings: { rhythms: { shock: [...], noshock: [...], rosc: [...] } }. Returns the rhythm names a rhythm check
+/* The energy the shock record box starts at for an adult (A47): a whole number of joules that the app can record
+   (maxRecordableJ is the same limit as settings.maxRecordableJ in src/text/app-text.yaml), with a source. */
+function checkShockEnergyStart(start, maxRecordableJ, problem) {
+  const where = 'settings.shock_energy_start';
+  if (!isMap(start)) { problem(where, 'needs joules and source'); return; }
+  for (const key of Object.keys(start)) if (!['joules', 'source'].includes(key)) problem(where + '.' + key, 'is not a known setting');
+  if (!Number.isInteger(start.joules) || start.joules < 1 || start.joules > maxRecordableJ) problem(where + '.joules', 'must be a whole number from 1 to ' + maxRecordableJ + ' (found ' + show(start.joules) + ')');
+  if (!isText(start.source)) problem(where + '.source', 'needs a source (who decided this number)');
+}
+
+/* settings: { rhythms: { shock: [...], noshock: [...], rosc: [...] }, shock_energy_start: {...} }. Returns the rhythm names a rhythm check
    can record (shock and no-shock lists; ROSC rhythms never count for a card, A8). */
-function checkSettings(settings, problem) {
+function checkSettings(settings, maxRecordableJ, problem) {
   const rhythms = new Set();
   if (!isMap(settings)) { problem('settings', 'must be a map'); return rhythms; }
-  for (const key of Object.keys(settings)) if (key !== 'rhythms') problem('settings.' + key, 'is not a known setting');
+  for (const key of Object.keys(settings)) if (!['rhythms', 'shock_energy_start'].includes(key)) problem('settings.' + key, 'is not a known setting');
+  checkShockEnergyStart(settings.shock_energy_start, maxRecordableJ, problem);
   const lists = settings.rhythms;
   if (!isMap(lists)) { problem('settings.rhythms', 'needs the lists shock, noshock and rosc'); return rhythms; }
   for (const key of Object.keys(lists)) if (!['shock', 'noshock', 'rosc'].includes(key)) problem('settings.rhythms.' + key, 'is not a rhythm list (shock, noshock, rosc)');

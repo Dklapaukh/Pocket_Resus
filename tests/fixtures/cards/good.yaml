@@ -21,6 +21,7 @@ settings:
     shock: [VF, VT, Torsades]
     noshock: [PEA, Asystole]
     rosc: [Sinus rhythm, Organised rhythm, AF, Other, Unknown]
+  shock_energy_start: {joules: 200, source: "Owner addition (A47): the machine's starting setting for an adult; EAS 3.14 p1 prints no number"}
 tables:
   eas72:
     source: "EAS 7.2 p5-15"

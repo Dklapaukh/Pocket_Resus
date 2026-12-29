@@ -78,7 +78,7 @@ test('A20: an older case with "Other" at a no-shock check: not PEA, and correcti
   assert.equal(p.saved().events.at(-1).rhythm, 'Other');
 });
 
-test('A21, A22: no pads prompt; energy as printed; the energy box is empty and only a typed energy is saved', () => {
+test('A21, A22: no pads prompt; energy as printed; a child\'s energy box is empty and only a typed energy is saved', () => {
   for (const [kg, energy] of [['3', '20-25 J'], ['10', '40-50 J'], ['15', '80-100 J'], ['25', '120-150 J'], ['40', '160-200 J'], ['41', 'Maximum joule setting for an adult.'], ['500', 'Maximum joule setting for an adult.']]) {
     const p = person({ weight: kg });
     assert.equal(p.text('.header-energy'), energy, kg);

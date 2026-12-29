@@ -55,12 +55,19 @@ export function toggleField(name, label, values, value = '') {
   return `<fieldset class="toggles"><legend>${label}</legend>${options}</fieldset>`;
 }
 
-/* Pop-up to record a shock, no-shock cycle or ROSC: choose the rhythm (and energy for a shock). The energy box is
-   never pre-filled: the clinician types what was delivered (A22). */
+/* The energy the shock record box starts with (A47, an owner addition): the number in the card file's settings when
+   no weight is entered or the weight is an adult one; empty for a child or a saved weight that cannot be used (A22). */
+function startingShockEnergy() {
+  const adultOrNoWeight = R.doseBasis(st.s) !== null && !R.isPaediatric(st.s);
+  return adultOrNoWeight ? R.RULES.cards.settings.shock_energy_start.joules : '';
+}
+
+/* Pop-up to record a shock, no-shock cycle or ROSC: choose the rhythm (and energy for a shock). The energy is only
+   saved when a rhythm is tapped; closing the pop-up records nothing. */
 export function openRhythm(outcome) {
   const isShock = outcome === 'shock';
   const energy = isShock
-    ? '<label>' + T('rhythmSheet.energyLabel') + '<input id="shockEnergy" type="number" inputmode="numeric" min="1" max="' + SETTINGS.maxRecordableJ + '" value="" placeholder="' + T('rhythmSheet.energyPlaceholder') + '"></label>'
+    ? '<label>' + T('rhythmSheet.energyLabel') + '<input id="shockEnergy" type="number" inputmode="numeric" min="1" max="' + SETTINGS.maxRecordableJ + '" value="' + startingShockEnergy() + '" placeholder="' + T('rhythmSheet.energyPlaceholder') + '"></label>'
     : '';
   const names = R.RULES.wording[isShock ? 'shockRhythmButtons' : 'otherRhythmButtons'];
   const buttons = R.RULES.cards.settings.rhythms[outcome]

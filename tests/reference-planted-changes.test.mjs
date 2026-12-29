@@ -64,7 +64,7 @@ const PLANTED = [
   { kind: 'manual-entry name matching', change: 'typed medicine names matched only with exact capitals', file: EVENTS, find: '  switch (name.toLowerCase()) {', replace: '  switch (name) {', hint: 6 },
   { kind: 'weight band edge', change: 'a weight exactly on a band edge (5, 10, 20 … kg) goes to the next band', file: ENGINE, find: 'bands.rows.find((row) => kg <= row[bands.key])', replace: 'bands.rows.find((row) => kg < row[bands.key])', hint: 1 },
   { kind: 'fluid total', change: 'fluid total adds doses in any unit, not only mL', file: CARE, find: "event.unit === 'mL' && Number.isFinite(+event.dose)", replace: 'Number.isFinite(+event.dose)', hint: 82 },
-  { kind: 'form default', change: 'the shock energy box is pre-filled again', file: SHEETS, find: `'" value="" placeholder="'`, replace: `'" value="200" placeholder="'`, hint: 1 },
+  { kind: 'form default', change: 'the shock energy box is pre-filled again', file: SHEETS, find: `'" value="' + startingShockEnergy() + '" placeholder="'`, replace: `'" value="200" placeholder="'`, hint: 1 },
   { kind: 'undo depth', change: 'undo keeps 9 steps instead of 10', file: TEXT, find: 'undoSteps: 10\n', replace: 'undoSteps: 9\n', hint: 0 },
   { kind: 'choice list', change: '"When did resus start?" 20 min choice becomes 30 min', file: TEXT, find: 'resusStartChoicesMin:\n    - 5\n    - 10\n    - 15\n    - 20\n', replace: 'resusStartChoicesMin:\n    - 5\n    - 10\n    - 15\n    - 30\n', hint: 6 },
   { kind: 'correction form', change: 'shock correction form loses the "Unknown" rhythm', file: TEXT, find: 'correctionRhythms:\n    shock:\n      - Unknown\n      - VF\n', replace: 'correctionRhythms:\n    shock:\n      - VF\n', hint: 13 },
