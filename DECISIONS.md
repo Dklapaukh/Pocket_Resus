@@ -156,7 +156,13 @@ is a clinician, not a developer, and is the clinical reviewer.
    - Easier to read: weight from age on one screen, tube sizes, RSI doses, and the "Administration" pop-ups with
      contraindications laid out as in the guideline. A clearer name or place for "Other…". Smoother CPR timer line.
    *Sound:* the governance paper has gone out saying "spoken and visual warnings", so the owner chose (29 Dec 2026) to add spoken
-   warnings at 30 and 15 seconds in v25. Its full row (A50) was shown to the owner; not yet approved.
+   warnings at 30 and 15 seconds in v25. Proposed row A50, **not yet approved**: at 30 s the phone says "30 seconds remaining",
+   at 15 s "Prepare for rhythm check" (the words on screen); on by default. Recordings stored in the app; unlocked by the Start CPR
+   tap; both queued at the start of each cycle; cancelled by ROSC, Undo or the end; skipped if over 2 s late. Speaker symbol on the
+   Live screen; Settings has "Spoken warnings" on/off and "Test sound". Visual warnings unchanged. Source: EAS 3.14 p1 for the
+   two-minute cycle; the warnings are an app feature. Test: each phrase once per cycle at the right time, none after ROSC, Undo, the
+   end or when off; works offline. Owner to choose: option 1 (recommended) a short tone, then the words, plus a vibration (not on
+   iPhones); option 2 the words only. Also ask: Android, iPhone or both. The work phones are almost never on silent.
    *Special situations:* **agreed 29 Dec 2026:** after v25, make the nine headings open their guideline page (offline too);
    in-app cards later, one situation at a time, each its own A-row.
 6. **Paediatric pads prompt:** may return as an owner addition once the corpuls criterion (weight, age or energy) is supplied.
