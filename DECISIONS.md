@@ -66,7 +66,7 @@ Numbers 2, 7 and 8 are quoted in code and tests: never renumber them. Missing nu
 | 4 | Portrait only. |
 | 5 | Clinical changes are approved one at a time, each a row in the A-table (section 7) with its own named test and phone check. |
 | 7 | **Dose rules.** (1) The band weight (decision 2) is used for every dose. (2) A calculation is allowed only where the guideline gives a formula and prints no value, and its trace is in GUIDELINE-TRACE.md (principle 2 and 4). (3) A dose that is missing or unclear in the guideline shows "Seek clinical advice" and no number. (4) The screen shows the outcome; the working is in GUIDELINE-TRACE.md for reviewers. |
-| 8 | **Band tables are the authority.** The EAS 7.2 band tables (`cpg-paediatric-equipment.pdf` pages 5 to 15) are the source for child drug doses, tube size and length, shock energy and airway device (LMA). Weight from age uses the table headings; age is entered in whole years only, plus "under 1 year" (ruling D7); age 14 is adult. RSI doses use EAS 9.3. |
+| 8 | **Band tables are the authority.** The EAS 7.2 band tables (`cpg-paediatric-equipment.pdf` pages 5 to 15) are the source for child drug doses, tube size and length, shock energy and airway device (LMA). Weight from age uses the table headings; age is entered in whole years only, plus "under 1 year" (ruling D7); age 14 fills 50 kg, so adult (A41). RSI doses use EAS 9.3. |
 | 9 | **Test-case limits (testing only, not app rules):** new generated or recorded test cases run at most 90 minutes of case time and at most 10 adrenaline doses. Existing recordings are not edited or skipped. |
 | 10 | **`main` is the live app.** Nothing goes live until the owner says "release" (29 Dec 2026; `build-step` skill, `release.md`). Work goes to `rules-editor` and its preview without asking. Git history is the rollback. |
 | 11 | **Store apps:** developer accounts go under the owner's personal name (see section 6, item 2, for what that costs). |
@@ -99,7 +99,7 @@ is a clinician, not a developer, and is the clinical reviewer.
 
 - **Live (`main`): v24,** published 15 Nov 2026. It still runs the old rule file.
 - **Branch `rules-editor`: the card version.** Every dose, sentence and rule comes from `src/cards/nz-eas-cards.yaml`
-  through one engine; the old rule file, engine and checker are gone. It holds A20 to A40 (phone check done on Android 29 Dec 2026, section 6 item 1), then A43, A44, A46 and A51 (phone check passed 30 Dec 2026) and A52 (phone check due).
+  through one engine; the old rule file, engine and checker are gone. It holds A20 to A40 (phone check done on Android 29 Dec 2026, section 6 item 1), then A43, A44, A46 and A51 (phone check passed 30 Dec 2026), then A41, A42, A52 and A54 (phone check due).
   Preview: https://dklapaukh.github.io/Pocket_Resus/preview/
 - **The scheduled build is paused** (the owner starts each chat). Store publication is on hold (decision 24).
 
@@ -146,14 +146,13 @@ is a clinician, not a developer, and is the clinical reviewer.
    a case crossing midnight); closing the rhythm pop-up with × leaves "Rhythm not recorded".
 5. **From the C6 phone check (29 Dec 2026).**
    *Clinical items a to i:* all approved 29 Dec 2026 as rows A41 to A49 (section 7). Built: A43, A44 and A46
-   (amiodarone card). Build order for the rest: A41 and A42 (age and weight), A47 and A48 (shock record and Log), A49 (magnesium), A45 (Settings).
+   (amiodarone card), A41 and A42 (age and weight). Build order for the rest: A47 and A48 (shock record and Log), A49 (magnesium), A45 (Settings).
+   **Question for the owner before A53:** the grey button's wording for the second dose, now "In VF or VT after 6 shocks".
    *Layout and faults (no wording change; show pictures first for a new look):*
    - Built 29 Dec 2026, **phone check passed** the same day: Guidance scrolls to Thrombosis (A24); with three cards the clock is clear of "Rhythm check";
      messages sit over the tabs, not the medicine buttons; more space above the tabs (`layout-c6-faults` test).
-   - Fault: an age message stays on screen after a later age is accepted: goes with the age box (A42); check that the weight
-     message is in sight.
    - "New patient / clear session" at the top of Settings; hide "Add to home screen" once installed.
-   - Easier to read: weight from age on one screen, tube sizes, RSI doses, and the "Administration" pop-ups with
+   - Easier to read: tube sizes, RSI doses, and the "Administration" pop-ups with
      contraindications laid out as in the guideline. A clearer name or place for "Other…". Smoother CPR timer line.
    *Sound:* the governance paper has gone out saying "spoken and visual warnings", so the owner chose (29 Dec 2026) to add spoken
    warnings at 30 and 15 seconds in v25: row A50, approved 29 Dec 2026, not built (section 7). The work phones are both Android and
@@ -178,7 +177,7 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 | A10 | Child second amiodarone dose: no number. Until 6 shocks the card says "1 dose recorded"; at 6 "Seek clinical advice". The "Select dose" button is gone; the dose given is entered by "Other…" | Android, 29 Dec 2026: 15 kg, 6 shocks: "Seek clinical advice" and button greyed out **passed**. Query for the owner: after dose 1 (4 shocks) the card still showed "100 mg IV" above "1 dose recorded": changed by A46. "Other…" records the dose given **passed** |
 | A12, A26 | RSI doses from the EAS 9.3 tables; "weight rounded up to the next column" for an adult | **Passed** (Android, 29 Dec 2026): 45 kg: fentanyl 100 mcg, blocker 100 mg and the line; 3 kg: "Seek clinical advice" four times |
 | A15, A18 | Tube size, length and LMA from the EAS 7.2 band table | **Passed** (Android, 29 Dec 2026): 15 kg: "4 or 5 mm", "15 cm", "LMA size 2 · cuff 10 mL"; 60 kg: adult line |
-| A16, A25 | Weight from the age headings; whole years (0 = under 1 year) and whole kg only | **Passed** (Android, 29 Dec 2026): weight keypad has no decimal point; age 5.5 not accepted; age 6: 30 kg; age 14: "Age 14: adult. Enter the weight." |
+| A16, A25 | Weight from the age headings; whole years (0 = under 1 year) and whole kg only | **Passed** (Android, 29 Dec 2026): weight keypad has no decimal point; age 5.5 not accepted; age 6: 30 kg. The age box is replaced by A42 |
 | A17 | Tube sizes "Use age" with an empty box saves nothing | **Passed** (Android, 29 Dec 2026): Empty box: nothing saved, "Enter weight or age…" |
 | A19, A20, A36 | Fluids after PEA only: table volume for a child, "1-2 litres IV for an adult." otherwise (also with no weight). No-shock choices PEA and Asystole. Torsades then PEA: magnesium and fluids together | **Passed** (Android, 29 Dec 2026): 20 kg: PEA: "400 mL IV" and the pop-up; Asystole: no lower card; torsades then PEA: three cards, all readable |
 | A21 | Pads prompt removed | **Passed** (Android, 29 Dec 2026): 10 kg: no "Use paediatric pads" |
@@ -194,8 +193,8 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 | A38 | Settings "Clinical guidance & sources" opens "Guidance & sources": opening text, nine guideline links, and the caption "Packaged NZCPG exports: 24 September 2026. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use." (decision 27) | **Passed** (Android, 29 Dec 2026): the pop-up opens; links open the website, and the PDFs in airplane mode. Installing to the home screen and opening offline also passed |
 | A39 | Undo keeps 10 steps (decision 28) | **Passed** (Android, 29 Dec 2026): undo several actions in a row |
 | A40 | Amiodarone button: a tap within 5 seconds of a dose does nothing; not greyed out (decision 31, app mechanic) | **Passed** (Android, 29 Dec 2026): one 300 mg dose from a double tap, then 150 mg. Check: adult, 6 × "+ Previous shock", then a shock in VF: tap amiodarone twice quickly: the Log shows one 300 mg dose; wait 5 seconds, tap again: 150 mg is recorded |
-| A41 | **Approved 29 Dec 2026, not built.** Age 14 fills in 50 kg (EAS 7.2 p1: 14 x 3 = 42, rounded up to 50, owner ruling; replaces the age 14 part of decision 8). Age list ends "14 years: 50 kg."; source line "Estimated from age 14 years · CPG 7.2"; "Age 14: adult. Enter the weight." removed. Test: 14 gives 50 kg, adult doses and the 50 kg RSI column; 0 to 13 unchanged; 15 refused | Age 14: 50 kg |
-| A42 | **Approved 29 Dec 2026, not built** (section 6 items a, b, g). "Patient weight" on one screen: weight box beside "Use weight", keypad, then "Weight not known? Tap the age" and six buttons: "Under 1 year 5 kg", "1 year 10 kg", "2–5 years 20 kg", "6–10 years 30 kg", "11–13 years 40 kg", "14 years 50 kg". One tap saves the weight, closes the pop-up and logs "Estimated from age 6–10 years · CPG 7.2". The age box and "Use age estimate" go; the EAS 7.2 p1 "guide only" sentence stays. Saving a typed weight clears the age. Source EAS 7.2 p1, p5, p8, p10, p12, p14. Test: each button saves its weight in one tap and closes; a typed weight replaces it and clears the age | Tap 6–10 years: 30 kg, main screen |
+| A41 | Age 14 fills in 50 kg, so adult doses (EAS 7.2 p1: 14 x 3 = 42, rounded up to 50, owner ruling); 0 to 13 unchanged; the message "Age 14: adult. Enter the weight." is gone | **Due.** Weight, tap "14 years 50 kg": 50 kg and adult doses |
+| A42 | "Patient weight" on one screen: weight box beside "Use weight", keypad, six age buttons ("Under 1 year 5 kg" to "14 years 50 kg"). One tap on an age saves its weight, closes the pop-up and logs "Estimated from age 6–10 years · CPG 7.2" (shown on screen as "EAS guideline 7.2"). The age box is gone. A typed weight replaces it and clears the age; a weight error shows under the box | **Due.** Tap 6–10 years: 30 kg, main screen |
 | A43 | Amiodarone card on the Live screen from the start; grey button "In VF or VT after 3 shocks" until then. "Administration" and "Other…" always work. Hidden while the last rhythm is PEA or asystole; hidden for good after torsades (changes A23) | **Passed** (owner, 30 Dec 2026): card grey from the start; works after the third shock in VF |
 | A44 | For the amiodarone card only, a shock with no recorded rhythm counts as VF or VT; a later recorded rhythm wins (changes A23) | **Passed** (owner, 30 Dec 2026): 3 × "+ Previous shock": amiodarone button works |
 | A45 | **Approved 29 Dec 2026, not built** (app control). Settings button "Earlier shocks / doses / cycles" and its pop-up "Events before this app" removed. Old cases with those counts still open and still count. Earlier shocks: "+ Previous shock"; earlier medicines: "Other…" or "+ Event". Test: button gone; an old case with 3 prior shocks and 1 prior amiodarone dose counts correctly; earlier amiodarone and adrenaline recorded by the other routes count as doses | Settings: button gone |
@@ -231,6 +230,13 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
   them as faint as they are, but change the words (row A53).
 - The update bar goes at the first recording and the screen moves up about 56 px: a fast second tap can miss.
 - No quick test covers two rhythm checks corrected to the same minute (the later-recorded one must win).
+
+**From the review of A41, A42 and A54 (30 Dec 2026)**
+- With the weight error showing, the weight pop-up scrolls by 18 to 45 px on small phones; the box, error, keypad and age buttons stay in view.
+- "Use weight" has no pause after it (A54 is for the age buttons only): on some short phones a fast second tap can open the rhythm
+  check pop-up; it records nothing.
+- No test covers a second tap on a link during the A54 pause.
+- A damaged card file without the age 14 weight stops the weight pop-up opening (part of the E3 question below).
 
 **Before the editor is used (E2)**
 - Card checker: a page listed twice in a source ("p1, p1") is accepted; a table cell's cited pages are not checked against
