@@ -156,10 +156,15 @@ is a clinician, not a developer, and is the clinical reviewer.
      "Tube sizes & age: 6 years", though the adult line inside is right). Needs an A-row.
    - Owner request: "Tube sizes & age" and "RSI doses" pop-ups easier to read (layout only; show pictures first).
    - Fault (A24): the eighth reversible cause (Thrombosis) is off the bottom of a phone screen and cannot be scrolled to.
-   - Owner request, needs an A-row (changes A23): amiodarone card visible from the start, so it can be got ready early.
+   - Owner agreed in principle, 29 Dec 2026 (changes A23; full row still to be written and approved): amiodarone card visible
+     from the start with the weight's dose, button greyed out until 3 shocks, "Other…" still works, hidden after PEA,
+     asystole or torsades.
    - Owner request, needs an A-row (changes A23): "+ Previous shock" entries count as VF or VT.
    - Owner request, needs an A-row (changes A22 and decision 26): shock energy box starts at 200 J, as their machine does.
      Ask first about children, where the printed energy is lower.
+   - Owner request: "Other…" (custom dose) is not an obvious name or place; make it clearer (show pictures first).
+   - Owner request: "Administration time: see EAS 7.2, dilution 13" should be a link or a picture of that part of the guideline.
+   - Owner remark: the adult magnesium text is easiest because everything is there except the volume (a volume needs an A-row).
    - Owner request: adrenaline and amiodarone "Administration" pop-ups easier to read, contraindications laid out as in the
      guideline (layout only, same words; show pictures first).
 6. **Paediatric pads prompt:** may return as an owner addition once the corpuls criterion (weight, age or energy) is supplied.
@@ -172,8 +177,8 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 
 | ID | Change | Phone check |
 |---|---|---|
-| A9 | Child magnesium, 5 and 10 kg bands: "Seek clinical advice" | 7 kg, torsades shock: card and pop-up say "Seek clinical advice" |
-| A10 | Child second amiodarone dose: no number. Until 6 shocks the card says "1 dose recorded"; at 6 "Seek clinical advice". The "Select dose" button is gone; the dose given is entered by "Other…" | 15 kg, 3 shocks, dose 1, 3 more shocks: "Seek clinical advice"; "Other…" records the dose given |
+| A9 | Child magnesium, 5 and 10 kg bands: "Seek clinical advice" | **Passed** (Android, 29 Dec 2026): 7 kg, torsades shock: card and pop-up say "Seek clinical advice" |
+| A10 | Child second amiodarone dose: no number. Until 6 shocks the card says "1 dose recorded"; at 6 "Seek clinical advice". The "Select dose" button is gone; the dose given is entered by "Other…" | Android, 29 Dec 2026: 15 kg, 6 shocks: "Seek clinical advice" and button greyed out **passed**. Query for the owner: after dose 1 (4 shocks) the card still shows "100 mg IV" above "1 dose recorded". To confirm: "Other…" records the dose given |
 | A12, A26 | RSI doses from the EAS 9.3 tables; "weight rounded up to the next column" for an adult | **Passed** (Android, 29 Dec 2026): 45 kg: fentanyl 100 mcg, blocker 100 mg and the line; 3 kg: "Seek clinical advice" four times |
 | A15, A18 | Tube size, length and LMA from the EAS 7.2 band table | **Passed** (Android, 29 Dec 2026): 15 kg: "4 or 5 mm", "15 cm", "LMA size 2 · cuff 10 mL"; 60 kg: adult line |
 | A16, A25 | Weight from the age headings; whole years (0 = under 1 year) and whole kg only | **Passed** (Android, 29 Dec 2026): weight keypad has no decimal point; age 5.5 not accepted; age 6: 30 kg; age 14: "Age 14: adult. Enter the weight." |
@@ -181,9 +186,9 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 | A19, A20, A36 | Fluids after PEA only: table volume for a child, "1-2 litres IV for an adult." otherwise (also with no weight). No-shock choices PEA and Asystole. Torsades then PEA: magnesium and fluids together | 20 kg: PEA: "400 mL IV" and the pop-up; Asystole: no lower card; torsades then PEA: three cards, all readable |
 | A21 | Pads prompt removed | **Passed** (Android, 29 Dec 2026): 10 kg: no "Use paediatric pads" |
 | A22 | Shock energy as printed; nothing pre-filled; no energy until a weight is entered (decision 26) | 15 kg: "80-100 J"; 60 kg: "Maximum joule setting for an adult."; no weight: nothing (all **passed**, Android, 29 Dec 2026); the energy box on the shock form is empty (**passed**; owner now asks for 200, section 6) |
-| A23 | Amiodarone card only in VF or VT from 3 shocks, second dose at 6 | 3 × "+ Previous shock", no rhythm: no card; shock in VF: "300 mg IV for an adult." (both **passed**, Android, 29 Dec 2026; owner now asks for the card from the start, section 6). To confirm: Asystole: card gone |
+| A23 | Amiodarone card only in VF or VT from 3 shocks, second dose at 6 | 3 × "+ Previous shock", no rhythm: no card; shock in VF: "300 mg IV for an adult." (both **passed**, Android, 29 Dec 2026; owner now asks for the card from the start, section 6). Asystole: card gone (**passed**) |
 | A24 | EAS 3.14 reversible causes as text; the ANZCOR prompts are gone | Guidance: "Reversible causes" and the eight causes **Failed** (Android, 29 Dec 2026): Thrombosis is off the bottom of the screen and the list does not scroll |
-| A27, A34, A35 | Magnesium card and pop-up word for word; child time pointer; unsourced sentences gone | Torsades, adult: "Withhold amiodarone." and "10 mmol (2.5 g) over 1-2 minutes for an adult."; 20 kg pop-up: "Administration time: see EAS 7.2, dilution 13" |
+| A27, A34, A35 | Magnesium card and pop-up word for word; child time pointer; unsourced sentences gone | **Passed** (Android, 29 Dec 2026): torsades, adult: "Withhold amiodarone." and "10 mmol (2.5 g) over 1-2 minutes for an adult."; 20 kg pop-up: "Administration time: see EAS 7.2, dilution 13" |
 | A28 | Adrenaline and amiodarone pop-ups word for word | **Passed** (Android, 29 Dec 2026): amiodarone pop-up lists the four contraindications |
 | A29 | Settings note: trauma sentence and nine special-situation headings | **Passed** (Android, 29 Dec 2026): Settings: the list under "Special situation" |
 | A30 | RSI text word for word | **Passed** (Android, 29 Dec 2026): RSI text shows "Hypertension (SBP > 150 mmHg in an adult)." |
