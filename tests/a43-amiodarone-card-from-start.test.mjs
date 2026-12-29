@@ -76,7 +76,7 @@ test('A43: "Administration" and "Other…" work while the button is grey', () =>
   p.close().give('50');
   assert.deepEqual(p.doses(), [50]);
   assert.equal(p.status(), '1 dose recorded');
-  assert.equal(p.words(), '1 dose recorded');
+  assert.equal(p.words(), 'In VF or VT after 6 shocks', 'the next dose shows at once (A46)');
 });
 
 test('A43: after ROSC and the end the card stays, greyed out; with the special situation on it says "Manual review"', () => {
@@ -117,14 +117,15 @@ test('A43: the 5-second lock still applies to the working button', () => {
 });
 
 test('A43 engine: recordState says "waiting" after rosc, ended, manual and complete, before weight and "Seek clinical advice"', () => {
-  const state = (c) => recordState(c.card('amiodarone-1', { anyPhase: true }), c.s);
+  // The amiodarone card on screen: amiodarone-1 before the first dose, amiodarone-2 after it (A46).
+  const state = (c) => recordState(c.card('amiodarone-1', { anyPhase: true }) ?? c.card('amiodarone-2', { anyPhase: true }), c.s);
   assert.equal(state(arrest({ start: false })), 'waiting');
   assert.equal(state(arrest().shock().shock()), 'waiting');
   assert.equal(state(arrest().shock().shock().shock()), 'ready');
   assert.equal(state(arrest().noShock('PEA').shock().shock()), 'waiting', 'two shocks in VF after PEA');
   assert.equal(state(arrest({ weight: 'abc' })), 'waiting');
   assert.equal(state(arrest({ weight: 'abc' }).shock().shock().shock()), 'needs_weight');
-  assert.equal(state(arrest().dose('amiodarone', 300).advance(MIN)), 'complete');
+  assert.equal(state(arrest().dose('amiodarone', 300).dose('amiodarone', 150).advance(MIN)), 'complete');
   assert.equal(state(arrest().special()), 'manual');
   assert.equal(state(arrest().rosc()), 'rosc');
   assert.equal(state(arrest().end()), 'ended');

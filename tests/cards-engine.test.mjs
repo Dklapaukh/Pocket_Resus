@@ -336,7 +336,8 @@ test('card fields: dose count, limit and repeat confirm lines (magnesium: confir
   assert.deepEqual(arrest().card('adrenaline').doses, { count: 0, max: null, complete: false, confirm: [] }, 'no limit');
   assert.equal(arrest().card('cpr-clock').doses, null, 'records nothing');
   const a = arrest().earlier({ amiodarone: 1 }).shock().shock().shock();
-  assert.deepEqual(a.card('amiodarone-1').doses, { count: 1, max: 1, complete: true, confirm: [] }, 'earlier doses count');
+  assert.equal(a.card('amiodarone-1'), undefined, 'one earlier dose brings the second-dose card (A46)');
+  assert.deepEqual(a.card('amiodarone-2').doses, { count: 1, max: 2, complete: false, confirm: [] }, 'earlier doses count');
 });
 
 test('card fields: double-tap lock (A5) runs from the latest dose; a voided dose frees it', () => {
@@ -438,7 +439,8 @@ test('recordState: the first reason that applies, for every state; anyPhase keep
   assert.equal(state(arrest({ weight: 'abc' }), 'adrenaline'), 'needs_weight');
   assert.equal(state(arrest({ weight: '7' }).shock('Torsades'), 'magnesium'), 'seek_advice');
   assert.equal(state(arrest().shock('Torsades').dose('magnesium', 10, 'mmol').dose('magnesium', 10, 'mmol'), 'magnesium'), 'complete');
-  assert.equal(state(arrest().shock().shock().shock().dose('amiodarone', 300), 'amiodarone-1'), 'complete');
+  assert.equal(state(arrest().shock().shock().shock().dose('amiodarone', 300), 'amiodarone-2'), 'waiting', 'A46: the next dose, not yet due');
+  assert.equal(state(arrest().dose('amiodarone', 300).dose('amiodarone', 150), 'amiodarone-2'), 'complete');
   assert.equal(state(arrest({ weight: '15' }).shock().shock().shock().dose('amiodarone', 100).shock().shock().shock(), 'amiodarone-2'), 'seek_advice');
   assert.equal(state(arrest({ weight: 'abc' }).noShock('PEA'), 'fluids'), 'ready', 'a typed amount needs no weight');
   assert.equal(state(arrest().special().dose('adrenaline'), 'adrenaline'), 'manual');

@@ -46,7 +46,7 @@ test('A23: Asystole hides it; VF again brings it back', () => {
 
 test('A23: at 6 shocks after one dose, 150 mg (the six-shock sentence in the file only, A37); a child sees "Seek clinical advice"', () => {
   const c = arrest({ weight: '70' }).shock().shock().shock().dose('amiodarone', 300).shock().shock();
-  assert.deepEqual(lower(c), ['amiodarone-1'], '5 shocks: the second dose is not shown yet');
+  assert.deepEqual(lower(c), ['amiodarone-2 (grey)'], '5 shocks: the second dose shows but cannot be recorded yet (A46)');
   c.shock();
   assert.deepEqual(lower(c), ['amiodarone-2']);
   assert.deepEqual(texts(c.card('amiodarone-2').lines), []);

@@ -106,7 +106,8 @@ test('A23, A10: amiodarone only in VF or VT from 3 shocks; second dose at 6; a c
   assert.equal(adult.card('Amiodarone')[1], '300 mg IV for an adult.');
   adult.tap('[data-drug=amiodarone]').tap('[data-drug=amiodarone]');
   assert.equal(adult.saved().events.filter((e) => e.type === 'amiodarone').length, 1, 'a second tap records nothing');
-  assert.equal(adult.card('Amiodarone')[4], '1 dose recorded');
+  // A46: the next dose shows at once, grey until 6 shocks.
+  assert.deepEqual(adult.card('Amiodarone').slice(1, 2).concat(adult.card('Amiodarone').slice(3)), ['150 mg IV for an adult.', '1 dose recorded', 'In VF or VT after 6 shocks', true]);
   adult.noShock('Asystole');
   assert.deepEqual(adult.titles(), ['Adrenaline']);
   adult.shock().shock();
