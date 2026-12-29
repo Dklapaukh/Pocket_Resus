@@ -60,7 +60,7 @@ document.addEventListener('click', (e) => {
 
 /* Listeners are registered here, in original order. */
 /* Weight, start time and earlier-count forms validate before committing. */
-/* Saves a weight with where it came from and its age ('' for none), logs it, says so and closes the pop-up. */
+/* Saves a weight with where it came from and its age ('' for none), logs it and closes the pop-up. */
 function commitWeight(weight, source, age) {
   commit(() => {
     Object.assign(st.s, {
@@ -71,7 +71,7 @@ function commitWeight(weight, source, age) {
     });
     delete st.s.adultConfirmed;
     R.add(st.s, 'weight', T('eventTitles.weightUpdated'), T('eventDetails.weightUpdated', { weight, source }));
-  }, T('toasts.weightUpdated'));
+  }); // A55: no message (it covered the tabs); the weight at the top and the Log show it
   closeSheet();
 }
 

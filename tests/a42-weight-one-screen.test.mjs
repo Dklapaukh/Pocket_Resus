@@ -60,15 +60,15 @@ test('A42: one screen, in order, with the six age buttons and the guide-only sen
 });
 
 BANDS.forEach(([words, kg, group, ages]) => {
-  test(`A42: one tap on "${words}" saves it, says so, closes and logs once; undo takes it back`, () => {
+  test(`A42: one tap on "${words}" saves it, closes and logs once; undo takes it back`, () => {
     const source = `Estimated from age ${ages} · CPG 7.2`;
     const p = newApp().weight().age(words);
     const s = p.saved();
     assert.deepEqual([s.weight, s.group, s.weightSource, s.age], [kg, group, source, '']);
     assert.deepEqual(s.events.map((e) => [e.type, e.title, e.details]), [['weight', 'Patient weight updated', `${kg} kg · ${source}`]]);
     assert.equal(p.open(), false);
-    assert.equal(p.text('#toast'), 'Weight reference updated');
-    assert.ok(p.doc.querySelector('#toast').classList.contains('show'));
+    assert.equal(p.doc.querySelector('#toast').classList.contains('show'), false, 'no message (A55)');
+    assert.equal(p.text('#toast'), '');
     // The screen writes "CPG 7.2" out as "EAS guideline 7.2"; the saved case keeps "CPG 7.2".
     assert.equal(p.weight().text('#weightBasis'), `Estimated from age ${ages} · EAS guideline 7.2`);
     assert.equal(p.doc.querySelector('#weightInput').value, kg);

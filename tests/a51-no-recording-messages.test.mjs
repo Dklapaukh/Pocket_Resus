@@ -62,7 +62,7 @@ test('A51: each recording makes its Log entry and shows no message', () => {
 test('A51: the kept messages still show', async () => {
   const p = open(), { app, doc } = p, W = R.RULES.wording.toasts, w = app.window;
   const later = () => new Promise((resolve) => setImmediate(resolve));
-  p.says(W.weightUpdated, () => p.tap('[data-action=weight]', '[data-key="7"]', '[data-action=save-weight]'));
+  p.records('weight', () => p.tap('[data-action=weight]', '[data-key="7"]', '[data-action=save-weight]')); // A55
   p.says(W.resusDurationUpdated, () => p.tap('[data-action=resus-time]', '[data-action=save-resus-time]'));
   p.says(W.earlierCountsSaved, () => p.tap('[data-action=settings]', '[data-action=history]', '[data-action=save-history]'));
   p.tap('#startCycle');
@@ -96,7 +96,7 @@ test('A51: the kept messages still show', async () => {
 test('A51: exactly the confirmation wording is gone from the app text', () => {
   assert.deepEqual(Object.keys(R.RULES.wording.toasts).sort(), ['couldNotCopy', 'earlierCountsSaved', 'eventCorrected', 'eventUpdated', 'keepAwakeFailed',
     'newPatient', 'otherTab', 'recordCopied', 'recoveryBackedUp', 'recoveryNotBackedUp', 'resusDurationUpdated', 'sessionEnded', 'sessionEndedUndo',
-    'undone', 'wakeLockUnavailable', 'weightUpdated']);
+    'undone', 'wakeLockUnavailable']);
 });
 
 test('A51: an earlier message is cleared as soon as something is recorded after it', () => {
@@ -106,4 +106,9 @@ test('A51: an earlier message is cleared as soon as something is recorded after 
   p.tap('[data-drug=adrenaline]');
   assert.equal(p.shown(), '', '"Last action undone" does not stay up over a new dose');
   assert.equal(p.saved().events.at(-1).type, 'adrenaline');
+  // A55: saving a weight has no message of its own, and clears an earlier one in the same way.
+  p.tap('[data-action=settings]', '#undo');
+  assert.equal(p.shown(), W.undone);
+  p.tap('[data-action=weight]', '[data-key="7"]', '[data-action=save-weight]');
+  assert.equal(p.shown(), '');
 });

@@ -434,7 +434,6 @@ wording:
     ready: A new version is ready.
     button: Update now
   toasts:
-    weightUpdated: Weight reference updated
     resusDurationUpdated: Resus duration updated
     earlierCountsSaved: Earlier counts saved
     sessionEnded: Session ended · log kept
