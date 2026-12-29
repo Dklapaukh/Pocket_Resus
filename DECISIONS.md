@@ -155,7 +155,13 @@ is a clinician, not a developer, and is the clinical reviewer.
    - Fault: an age estimate stays after a different weight is typed (seen: age 6, then 60 kg typed; Guidance still says
      "Tube sizes & age: 6 years", though the adult line inside is right). Needs an A-row.
    - Owner request: "Tube sizes & age" and "RSI doses" pop-ups easier to read (layout only; show pictures first).
-   - Owner finding: the eighth reversible cause (Thrombosis) is off the bottom of a phone screen; fit all eight.
+   - Fault (A24): the eighth reversible cause (Thrombosis) is off the bottom of a phone screen and cannot be scrolled to.
+   - Owner request, needs an A-row (changes A23): amiodarone card visible from the start, so it can be got ready early.
+   - Owner request, needs an A-row (changes A23): "+ Previous shock" entries count as VF or VT.
+   - Owner request, needs an A-row (changes A22 and decision 26): shock energy box starts at 200 J, as their machine does.
+     Ask first about children, where the printed energy is lower.
+   - Owner request: adrenaline and amiodarone "Administration" pop-ups easier to read, contraindications laid out as in the
+     guideline (layout only, same words; show pictures first).
 6. **Paediatric pads prompt:** may return as an owner addition once the corpuls criterion (weight, age or energy) is supplied.
 
 ## 7. A-table: changes built on `rules-editor`, not yet live
@@ -174,18 +180,18 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 | A17 | Tube sizes "Use age" with an empty box saves nothing | **Passed** (Android, 29 Dec 2026): Empty box: nothing saved, "Enter weight or age…" |
 | A19, A20, A36 | Fluids after PEA only: table volume for a child, "1-2 litres IV for an adult." otherwise (also with no weight). No-shock choices PEA and Asystole. Torsades then PEA: magnesium and fluids together | 20 kg: PEA: "400 mL IV" and the pop-up; Asystole: no lower card; torsades then PEA: three cards, all readable |
 | A21 | Pads prompt removed | **Passed** (Android, 29 Dec 2026): 10 kg: no "Use paediatric pads" |
-| A22 | Shock energy as printed; nothing pre-filled; no energy until a weight is entered (decision 26) | 15 kg: "80-100 J"; 60 kg: "Maximum joule setting for an adult."; no weight: nothing (these **passed**, Android, 29 Dec 2026). Still to check: the energy box on the shock form is empty |
-| A23 | Amiodarone card only in VF or VT from 3 shocks, second dose at 6 | 3 × "+ Previous shock", no rhythm: no card; shock in VF: "300 mg IV for an adult."; Asystole: card gone |
-| A24 | EAS 3.14 reversible causes as text; the ANZCOR prompts are gone | Guidance: "Reversible causes" and the eight causes (Android, 29 Dec 2026: seven seen, Thrombosis was below the bottom of the screen; confirm it scrolls into view) |
+| A22 | Shock energy as printed; nothing pre-filled; no energy until a weight is entered (decision 26) | 15 kg: "80-100 J"; 60 kg: "Maximum joule setting for an adult."; no weight: nothing (all **passed**, Android, 29 Dec 2026); the energy box on the shock form is empty (**passed**; owner now asks for 200, section 6) |
+| A23 | Amiodarone card only in VF or VT from 3 shocks, second dose at 6 | 3 × "+ Previous shock", no rhythm: no card; shock in VF: "300 mg IV for an adult." (both **passed**, Android, 29 Dec 2026; owner now asks for the card from the start, section 6). To confirm: Asystole: card gone |
+| A24 | EAS 3.14 reversible causes as text; the ANZCOR prompts are gone | Guidance: "Reversible causes" and the eight causes **Failed** (Android, 29 Dec 2026): Thrombosis is off the bottom of the screen and the list does not scroll |
 | A27, A34, A35 | Magnesium card and pop-up word for word; child time pointer; unsourced sentences gone | Torsades, adult: "Withhold amiodarone." and "10 mmol (2.5 g) over 1-2 minutes for an adult."; 20 kg pop-up: "Administration time: see EAS 7.2, dilution 13" |
-| A28 | Adrenaline and amiodarone pop-ups word for word | Amiodarone pop-up lists the four contraindications |
+| A28 | Adrenaline and amiodarone pop-ups word for word | **Passed** (Android, 29 Dec 2026): amiodarone pop-up lists the four contraindications |
 | A29 | Settings note: trauma sentence and nine special-situation headings | **Passed** (Android, 29 Dec 2026): Settings: the list under "Special situation" |
 | A30 | RSI text word for word | **Passed** (Android, 29 Dec 2026): RSI text shows "Hypertension (SBP > 150 mmHg in an adult)." |
 | A31 | Checklists word for word, titles as the PDFs, RSI headings once each; tube and age captions | **Passed** (Android, 29 Dec 2026): RSI checklist shows its section headings; a tick is kept after closing the app. Only checkable at the v25 release (the preview has no old cases): a tick made in an old v24 case is still on the same item |
 | A32, A37 | No source lines on screen; guideline sentences trimmed by decision 22, all kept in the card file as `trace_only` (`a37` test lists them). The fourteen EAS 3.14 p1 sentences of the opening text are not drawn | Nothing needed during a case has been lost |
 | A38 | Settings "Clinical guidance & sources" opens "Guidance & sources": opening text, nine guideline links, and the caption "Packaged NZCPG exports: 24 September 2026. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use." (decision 27) | **Passed** (Android, 29 Dec 2026): the pop-up opens; links open the website, and the PDFs in airplane mode. Installing to the home screen and opening offline also passed |
-| A39 | Undo keeps 10 steps (decision 28) | Undo several actions in a row |
-| A40 | Amiodarone button: a tap within 5 seconds of a dose does nothing; not greyed out (decision 31, app mechanic) | Adult, 6 × "+ Previous shock", then a shock in VF: tap amiodarone twice quickly: the Log shows one 300 mg dose; wait 5 seconds, tap again: 150 mg is recorded |
+| A39 | Undo keeps 10 steps (decision 28) | **Passed** (Android, 29 Dec 2026): undo several actions in a row |
+| A40 | Amiodarone button: a tap within 5 seconds of a dose does nothing; not greyed out (decision 31, app mechanic) | **Passed** (Android, 29 Dec 2026): one 300 mg dose from a double tap, then 150 mg. Check: adult, 6 × "+ Previous shock", then a shock in VF: tap amiodarone twice quickly: the Log shows one 300 mg dose; wait 5 seconds, tap again: 150 mg is recorded |
 | Decision 29 | Medicine cards before Start CPR, after ROSC and after the end | Before Start: adrenaline can be recorded; after ROSC: cards greyed out, "ROSC recorded" |
 
 ## 8. Carried forward (not blocking; each has a "do before")
