@@ -52,7 +52,7 @@ with sync_playwright() as p:
         pg.clock.run_for(60000); snap('adrenaline-time')
         pg.clock.run_for(70000); snap('rhythm-due')
         click(pg,'[data-action=rhythm-check]'); snap('rhythm-sheet'); esc(pg)
-        for a in ('airway','access','note','estimate','explain-me','history','cycle-log'):
+        for a in ('airway','access','note','explain-me','history','cycle-log'):
             if click(pg,f'[data-action={a}]'): snap('sheet-'+a); esc(pg)
         for t in ('guidance','log','checks','live'):
             click(pg,f'[data-tab={t}]'); snap('tab-'+t)

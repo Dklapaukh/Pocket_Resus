@@ -47,31 +47,33 @@ import { st } from './state.js';
 
 /* Listeners are registered here, in original order. */
 /* Weight, start time and earlier-count forms validate before committing. */
-function estimateWeight() {
-  const typed = $('ageInput').value, w = R.estimate(typed);
-  if (w === null) return error(T('errors.ageEstimate', { maxAge: R.RULES.settings.adultAgeYears }));
-  $('weightInput').value = w;
-  st.sheetContext.source = T('weightSources.estimated', { age: R.ageInWords(R.wholeAge(typed)) });
-  $('weightBasis').textContent = st.sheetContext.source;
-  normalizeGuidelineReferences($('weightBasis'));
-}
-
-function saveWeight() {
-  const w = $('weightInput').value;
-  if (!R.validWeightEntry(w)) return error(T('errors.weight', { maxKg: R.RULES.settings.maxWeightKg }));
-  const source = st.sheetContext.source,
-    age = $('ageInput').value;
+/* Saves a weight with where it came from and its age ('' for none), logs it, says so and closes the pop-up. */
+function commitWeight(weight, source, age) {
   commit(() => {
     Object.assign(st.s, {
-      weight: String(+w),
-      group: +w <= R.ADULT_ABOVE_KG ? 'Child' : 'Adult',
+      weight: String(weight),
+      group: weight <= R.ADULT_ABOVE_KG ? 'Child' : 'Adult',
       weightSource: source,
       age,
     });
     delete st.s.adultConfirmed;
-    R.add(st.s, 'weight', T('eventTitles.weightUpdated'), T('eventDetails.weightUpdated', { weight: +w, source }));
+    R.add(st.s, 'weight', T('eventTitles.weightUpdated'), T('eventDetails.weightUpdated', { weight, source }));
   }, T('toasts.weightUpdated'));
   closeSheet();
+}
+
+/* "Use weight". A typed weight clears the age (A42); an untouched age estimate keeps its source and age. */
+function saveWeight() {
+  const w = $('weightInput').value;
+  if (!R.validWeightEntry(w)) return error(T('errors.weight', { maxKg: R.RULES.settings.maxWeightKg }));
+  const source = st.sheetContext.source;
+  commitWeight(+w, source, source === T('weightSources.entered') ? '' : st.s.age);
+}
+
+/* One tap on an age button saves that age's weight (A42). The source line names the age, so no age is kept. */
+function saveAgeBand(from) {
+  const band = R.ageBands().find((row) => row.from === from);
+  commitWeight(band.kg, T('weightSources.estimated', { age: band.words }), '');
 }
 
 function saveResusTime() {
@@ -218,7 +220,6 @@ async function handleAction(action) {
   if (action === 'note') {
     if (canRecord()) openNote();
   }
-  if (action === 'estimate') return estimateWeight();
   if (action === 'save-weight') return saveWeight();
   if (action === 'save-resus-time') return saveResusTime();
   if (action === 'save-history') return saveHistory();
@@ -661,6 +662,7 @@ document.addEventListener('click', (e) => {
     window.scrollTo(0, 0);
   }
   if (b.dataset.reference) referenceSheet(b.dataset.reference);
+  if (b.hasAttribute('data-age-band')) return saveAgeBand(Number(b.dataset.ageBand));
   if (b.hasAttribute('data-save-age')) {
     const typed = $('referenceAge').value.trim();
     // A17: an empty box, a non-number or a negative age saves nothing; the pop-up shows what applies without it

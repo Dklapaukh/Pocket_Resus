@@ -72,21 +72,26 @@ export function openRhythm(outcome) {
   });
 }
 
-/* Pop-up to enter or change patient weight, in whole kg (A25), or to estimate it from the age. */
+/* Pop-up to enter or change patient weight, all on one screen (A42): type it in whole kg (A25), or tap the age to fill
+   and save that age's weight. A weight error shows directly under the box. */
 export function openWeight() {
   const numberKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']
     .map((key) => (key === '' ? '<span aria-hidden="true"></span>' : `<button data-key="${key}" aria-label="${key === '⌫' ? T('weightSheet.deleteDigitAria') : key}">${key}</button>`))
     .join('');
+  const ageButtons = R.ageBands()
+    .map((band) => `<button data-age-band="${band.from}"><span>${band.label}</span> <strong>${T('weightHeader.weightKg', { weight: band.kg })}</strong></button>`)
+    .join('');
   sheet(
     T('weightSheet.title'),
-    `<label>${T('weightSheet.weightLabel')}<input id="weightInput" type="text" inputmode="numeric" value="${esc(st.s.weight)}" autocomplete="off"></label>` +
-      `<div class="number-pad">${numberKeys}</div>` +
-      `<details><summary>${T('weightSheet.estimateSummary')}</summary><label>${T('weightSheet.ageLabel')}<input id="ageInput" type="number" inputmode="numeric" min="0" max="${SETTINGS.adultAgeYears}" step="1" value="${esc(st.s.age)}"></label>` +
-      `<button data-action="estimate">${T('weightSheet.useAgeEstimateButton')}</button><p class="caption">${R.ageBandList()}</p>${linesMarkup(namedCard('weight-from-age').lines)}</details>` +
+    `<div class="weight-entry"><label>${T('weightSheet.weightLabel')}<input id="weightInput" type="text" inputmode="numeric" value="${esc(st.s.weight)}" autocomplete="off"></label>` +
+      `<button class="primary" data-action="save-weight">${T('weightSheet.useWeightButton')}</button></div>` +
       `<p id="weightBasis" class="caption">${esc(st.s.weightSource)}</p>` +
-      `<button class="primary" data-action="save-weight">${T('weightSheet.useWeightButton')}</button>`,
+      `<div class="number-pad">${numberKeys}</div>` +
+      `<h3>${T('weightSheet.ageHeading')}</h3><div class="age-bands">${ageButtons}</div>` +
+      linesMarkup(namedCard('weight-from-age').lines),
     { kind: 'weight', source: st.s.weightSource, replaceWeight: !!st.s.weight },
   );
+  document.querySelector('#sheet .weight-entry').after($('sheetError'));
 }
 
 /* "Rhythm check" pop-up: choose the observed outcome (only when a rhythm check is allowed). */

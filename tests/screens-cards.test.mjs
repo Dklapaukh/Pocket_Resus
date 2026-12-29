@@ -8,6 +8,7 @@ import { openApp } from './helpers/dom-app.mjs';
 import { LISTS, ROOT } from './helpers/engines.mjs';
 import { CARDS } from './helpers/card-sessions.mjs';
 import { approvedCards, approvedEnergy, drawnCards } from './helpers/approved-model.mjs';
+import { estimate } from '../src/engine/core.js';
 
 const SEC = 1000, MIN = 60000;
 
@@ -149,21 +150,15 @@ test('A25: a weight saved with a decimal by an older version is kept and still f
   assert.equal(person({ savedState: JSON.stringify(old), start: false }).card('Adrenaline')[1], '0.2 mg IV');
 });
 
-test('A16, A25, A41: weight from age by whole year, 0 for under 1 year; 14 is 50 kg; part years are refused', () => {
+test('A16, A25, A41, A42: weight from age by whole year, 0 for under 1 year; 14 is 50 kg; part years give none', () => {
   const expected = { 0: 5, 1: 10, 2: 20, 5: 20, 6: 30, 10: 30, 11: 40, 13: 40, 14: 50 };
-  for (const [age, kg] of Object.entries(expected)) {
-    const p = person({ start: false }).tap('[data-action=weight]');
-    p.app.type('#ageInput', age);
-    p.tap('[data-action=estimate]').tap('[data-action=save-weight]');
-    assert.equal(p.saved().weight, String(kg), 'age ' + age);
-    assert.match(p.saved().weightSource, age === '0' ? /^Estimated from age under 1 year · / : /^Estimated from age \d+ years? · /);
-  }
-  const p = person({ start: false }).tap('[data-action=weight]');
-  for (const [age, says] of [['5.5', 'Enter a whole number of years, from 0 (under 1 year) to 14.'], ['15', 'Enter a whole number of years, from 0 (under 1 year) to 14.'], ['', 'Enter a whole number of years, from 0 (under 1 year) to 14.']]) {
-    p.app.type('#ageInput', age);
-    p.tap('[data-action=estimate]');
-    assert.equal(p.text('#sheetError'), says, age);
-    assert.equal(p.doc.querySelector('#weightInput').value, '');
+  for (const [age, kg] of Object.entries(expected)) assert.equal(estimate(age), kg, 'age ' + age);
+  for (const age of ['5.5', '15', '']) assert.equal(estimate(age), null, 'age "' + age + '"');
+  // Each age button saves its band's weight in one tap.
+  for (const [from, kg] of [[0, 5], [1, 10], [2, 20], [6, 30], [11, 40], [14, 50]]) {
+    const p = person({ start: false }).tap('[data-action=weight]').tap(`[data-age-band="${from}"]`);
+    assert.equal(p.saved().weight, String(kg), 'age ' + from);
+    assert.match(p.saved().weightSource, from === 0 ? /^Estimated from age under 1 year · / : /^Estimated from age [\d–]+ years? · /);
   }
 });
 

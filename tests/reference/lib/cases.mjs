@@ -15,7 +15,7 @@
 //
 // IMPORTANT: changing anything in this file changes the cases. Then GENERATOR_VERSION must go up
 // and the recordings must be made again FROM THE REFERENCE COMMIT (see tests/reference/README.md).
-export const GENERATOR_VERSION = 5; // 5: amiodarone double taps in the timers sweep (A40)
+export const GENERATOR_VERSION = 6; // 6: weight from age by the age buttons (A42); amiodarone double taps in the timers sweep (A40)
 export const SEED_BASE = 20261112;
 
 export const THEMES = [
@@ -54,6 +54,12 @@ export const WEIGHTS = ['', '1', '3', '5', '6', '8', '10', '11', '12', '15', '20
   '35', '40', '41', '42', '50', '80', '120', '500'];
 export const BAD_WEIGHTS = ['0', '501', '600', '7.5', '15,5', 'abc', ' 12', '.'];
 export const AGES = ['0', '1', '2', '3', '7', '10', '11', '14', '15', '0.5', '2.5', '-1', 'abc', ''];
+/* The age buttons on the weight pop-up (A42): each takes the whole ages from its first to its last. */
+const AGE_BUTTONS = [[0, 0], [1, 1], [2, 5], [6, 10], [11, 13], [14, 14]];
+/* The first age of the button for a typed age; undefined when no button takes it (15 and over, part years, not a number). */
+export const ageBandFrom = (age) => (/^\d+$/.test(age) ? AGE_BUTTONS.find(([from, to]) => +age >= from && +age <= to)?.[0] : undefined);
+const hasAgeButton = (age) => ageBandFrom(age) !== undefined;
+const ageButton = (age) => `[data-age-band="${ageBandFrom(age)}"]`;
 const ENERGIES = ['', '200', '150', '120', '80', '20', '1000', '0', '1001', '-3', 'abc', '4.5'];
 const ROSC_RHYTHMS = ['Sinus rhythm', 'Organised rhythm', 'AF', 'Other', 'Unknown'];
 const NOSHOCK_RHYTHMS = ['PEA', 'Asystole'];
@@ -152,15 +158,21 @@ class Story {
     await this.D.tap('[data-action=save-weight]');
     if (this.D.sheetOpen()) await this.closeSheet(); // refused entry: error shown, then closed
   }
-  async ageEstimate(age, save = true) {
+  /* Weight from age (A42): one tap on the age's button saves it. edit: then reopen, press one key and use that. */
+  async ageEstimate(age, tap = true) {
     await this.closeSheet();
     await this.D.tap('[data-action=weight]');
-    await this.D.tap('#sheet details summary');
-    await this.D.fill('#ageInput', age);
-    await this.D.tap('[data-action=estimate]');
-    if (this.p(0.2)) { await this.D.tap(`[data-key="${this.pick(['1', '2', '⌫'])}"]`); }
-    if (save) await this.D.tap('[data-action=save-weight]');
-    await this.closeSheet();
+    const edit = this.p(0.2); // drawn on every call, so later choices do not move
+    const key = edit ? this.pick(['1', '2', '⌫']) : null;
+    if (tap && hasAgeButton(age)) {
+      await this.D.tap(ageButton(age));
+      if (edit) {
+        await this.D.tap('[data-action=weight]');
+        await this.D.tap(`[data-key="${key}"]`);
+        await this.D.tap('[data-action=save-weight]');
+      }
+    }
+    await this.closeSheet(); // changed their mind, or no button takes this age
   }
   async randomWeight(changeOnly = false) {
     const roll = this.r();
@@ -719,15 +731,11 @@ export const SWEEP_WEIGHTS = ['1', '3', '4', '5', '6', '9', '10', '11', '15', '1
   '35', '39', '40', '41', '42', '50', '51', '60', '61', '70', '71', '80', '81', '90', '91', '99', '100', '101', '120', '499', '500', '501', '600', '0'];
 
 const SWEEP_STORIES = {
-  /* Weight from age (weight pop-up) and tube sizes (Guidance) for every age in SWEEP_AGES. */
+  /* Weight from age (every age with a button, weight pop-up) and tube sizes (Guidance) for every age in SWEEP_AGES. */
   async ages(S) {
-    for (const age of SWEEP_AGES) {
+    for (const age of SWEEP_AGES.filter(hasAgeButton)) { // the other ages have no button on the weight pop-up
       await S.D.tap('[data-action=weight]');
-      await S.D.tap('#sheet details summary');
-      await S.D.fill('#ageInput', age);
-      await S.D.tap('[data-action=estimate]');
-      await S.D.tap('[data-action=save-weight]'); // a refused age leaves the pop-up open with the error
-      await S.closeSheet();
+      await S.D.tap(ageButton(age));
     }
     await S.toTab('guidance');
     await S.D.tap('[data-reference=tubes]');

@@ -2,7 +2,7 @@
 // Used by tests/reference/coverage.mjs --census to report, for each behaviour on the stage 0 list,
 // in how many generated cases it appears (an honest count, not a guess from the story code).
 import { RULES as CLINICAL } from '../../../src/rules/load.js';
-import { SWEEP_AGES, SWEEP_WEIGHTS, WEIGHTS } from './cases.mjs';
+import { ageBandFrom, SWEEP_AGES, SWEEP_WEIGHTS, WEIGHTS } from './cases.mjs';
 
 const parsed = new WeakMap();
 const sess = (step) => {
@@ -21,8 +21,7 @@ const RULES = {
     .map((w) => [`weight ${w} kg saved`, (s) => s.screens.header.includes(`<strong>${w} kg</strong>`)])),
   'no weight all case': () => false, // filled in at the end
   'invalid weight refused': (s) => s.screens.sheet.includes('Enter a whole number of kg above zero'),
-  'age estimate shown in weight box': (s) => s.label.includes('data-action=estimate') && /weightInput=\d/.test(s.screens.sheet),
-  'age estimate refused': (s) => s.screens.sheet.includes('Enter a whole number of years, from 0'),
+  'weight saved by an age button': (s) => s.label.includes('data-age-band') && /^Estimated/.test(sess(s).weightSource),
   'estimated weight saved': (s) => /^Estimated/.test(sess(s).weightSource),
   'shock energy: child range': (s) => /header-energy[^>]*>\d+-\d+ J</.test(s.screens.header),
   'shock energy: adult sentence': (s) => s.screens.header.includes('Maximum joule setting for an adult.'),
@@ -142,7 +141,7 @@ const typed = (step, field, value) => !!step && step.label.includes(`id=${field}
 const devices = CLINICAL.equipment.devices;
 const equipment = (s, name, part) => ev(s).some((e) => e.type === 'equipment' && e.title === name && e.details.split(' · ').includes(part));
 Object.assign(RULES, {
-  ...Object.fromEntries(SWEEP_AGES.map((a) => [`weight from age "${a}"`, (s, p) => s.label.includes('data-action=estimate') && typed(p, 'ageInput', a)])),
+  ...Object.fromEntries(SWEEP_AGES.filter((a) => ageBandFrom(a) !== undefined).map((a) => [`weight from age "${a}"`, (s) => s.label.includes(`data-age-band=${ageBandFrom(a)}]`)])),
   ...Object.fromEntries(SWEEP_AGES.map((a) => [`tube sizes for age "${a}"`, (s, p) => s.label.includes('data-save-age') && typed(p, 'referenceAge', a)])),
   ...Object.fromEntries(SWEEP_WEIGHTS.filter((w) => +w > 0 && +w <= 500).flatMap((w) => ['Adrenaline · reference', 'Amiodarone · reference', 'Magnesium', 'Fluids · NaCl 0.9%', 'RSI dose references']
     .map((t) => [`${t} at ${w} kg`, (s) => title(s) === t && s.screens.header.includes(`<strong>${String(+w)} kg</strong>`)]))),

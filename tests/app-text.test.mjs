@@ -45,8 +45,8 @@ test('no sentence of the card file is typed into the code or into the app text',
 
 test('the app text holds no dose: the only numbers in it are names, versions of a guideline and input limits', () => {
   const withNumbers = WORDING.filter(([, text]) => /\d/.test(text)).map(([path]) => path).sort();
-  assert.deepEqual(withNumbers, ['ages.one', 'ages.underOne', 'ages.underOneStart', 'errors.age', 'errors.ageEstimate', 'errors.earlierCounts', 'medicines.oneDoseRecorded',
-    'referenceSheets.ageLabel', 'weightSheet.ageLabel', 'weightSources.estimated'].sort());
+  assert.deepEqual(withNumbers, ['ages.one', 'ages.underOne', 'ages.underOneStart', 'errors.age', 'errors.earlierCounts', 'medicines.oneDoseRecorded',
+    'referenceSheets.ageLabel', 'weightSources.estimated'].sort());
 });
 
 test('no word of the app text is also typed into the code', () => {

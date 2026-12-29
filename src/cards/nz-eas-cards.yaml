@@ -264,7 +264,7 @@ cards:
     lines:
       - {text: "If the weight is not known, it can be estimated from the child’s age using formulae, noting that the formulae are a guide only and tend to underestimate true weight.", source: EAS 7.2 p1}
     older_ages: {ageYears: [14, 14], kg: 50, source: "Owner ruling A41 · EAS 7.2 p1"}
-    note: "A31 caption sentence. Weight from age uses the eas72 table headings (decision 8, A16): the 'heading' column as printed and 'ageYears' (first and last whole year; 0 means under 1 year). Age is whole years only (A25, D7). 'older_ages' (A41): the age after the table's last heading, and its set weight: 14 years fills 50 kg, so adult (14 x 3 = 42, rounded up to 50, owner ruling). The look-up is code. Opened from the weight sheet (owner decision 23e) and the Tube sizes age box. A37 item 14: the caption is unchanged."
+    note: "A31 caption sentence. Weight from age uses the eas72 table headings (decision 8, A16): the 'heading' column as printed and 'ageYears' (first and last whole year; 0 means under 1 year). Age is whole years only (A25, D7). 'older_ages' (A41): the age after the table's last heading, and its set weight: 14 years fills 50 kg, so adult (14 x 3 = 42, rounded up to 50, owner ruling). The look-up is code. Drawn under the age buttons on the weight pop-up (owner decision 23e, A42) and under the list on the Tube sizes pop-up. A37 item 14: the caption is unchanged."
   - id: tubes-lma
     title: "Tube sizes & age criteria"
     place: guidance
