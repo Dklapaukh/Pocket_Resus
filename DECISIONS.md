@@ -100,7 +100,7 @@ is a clinician, not a developer, and is the clinical reviewer.
 - **Live (`main`): v24,** published 15 Nov 2026. It still runs the old rule file.
 - **Branch `rules-editor`: the card version.** Every dose, sentence and rule comes from `src/cards/nz-eas-cards.yaml`
   through one engine; the old rule file, engine and checker are gone. It holds A20 to A40 and has not been on a phone yet.
-  Preview (once section 6 item 0 is done): https://dklapaukh.github.io/Pocket_Resus/preview/
+  Preview: https://dklapaukh.github.io/Pocket_Resus/preview/
 - **The scheduled build is paused** (the owner starts each chat). Store publication is on hold (decision 24).
 
 ## 5. Build queue (the `build-step` skill has the method; commit messages hold each step's proof)
@@ -129,8 +129,6 @@ is a clinician, not a developer, and is the clinical reviewer.
 | 10 | Guideline candidates G1, G2, G3, G10, G11 through the editor, one at a time, each an approved A-row | Each appears in the what-changed report and nowhere else | Sonnet · medium; clinical cross-check Opus · high |
 
 ## 6. Waiting for the owner (in this order; clinical decisions one at a time)
-0. **Turn the preview on:** the owner sets GitHub Settings > Pages > Source to "GitHub Actions" and says yes to putting
-   `.github/workflows/checks.yml` on `main`. Then remove this item.
 1. **C6 phone check:** the "Phone check" column in section 7, on the branch version. Test copy for the phone (private page,
    marked "not for patient care"): https://claude.ai/artifact/Tno8onSKGTU6rhjFxCFmxx. It cannot show offline use, installing,
    the packaged PDFs, file downloads or keeping the screen awake: check those on the installed app at the v25 release.

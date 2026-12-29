@@ -51,8 +51,8 @@ is not a substitute for testing an installed app on a phone.
 
 `.github/workflows/checks.yml` runs `npm test` on every push of code (pushes of only `.md` files are skipped). When the
 tests pass it publishes the website: `main` as the live app, `rules-editor` as the preview at
-https://dklapaukh.github.io/Pocket_Resus/preview/. It needs Settings > Pages > Source set to "GitHub Actions", and the same
-file on `main`, because GitHub publishes only from there.
+https://dklapaukh.github.io/Pocket_Resus/preview/. It relies on Settings > Pages > Source being "GitHub Actions", and on
+the same file being on `main`, because GitHub publishes only from there.
 
 `tools/build-preview.mjs` makes the preview copy. It has its own saved cases and offline files, and a red strip,
 "PREVIEW: not for patient care"; the app's own files are not changed. `tests/preview-copy.test.mjs` guards this.
