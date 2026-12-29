@@ -39,7 +39,9 @@ independent statement in `tests/helpers/approved-model.mjs`; the tests named are
 | What the app does | How | Guideline | Notes |
 |---|---|---|---|
 | 2-minute CPR cycle; adrenaline every 4 minutes | Clock from recorded times | EAS 3.14 p1 | Nothing is recorded because time passed |
-| Amiodarone card at 3 shocks, second dose at 6 | Only while the latest recorded rhythm is VF or VT; shocks before arrival count; hidden once torsades is recorded | EAS 3.14 p1 "If in VF or VT after three shocks, including shocks delivered prior to ambulance arrival:" and the six-shock sentence | A23 (D4). `a23` |
+| Amiodarone can be recorded from 3 shocks, the second dose from 6 | Only while the latest rhythm is VF or VT; shocks before arrival count | EAS 3.14 p1 "If in VF or VT after three shocks, including shocks delivered prior to ambulance arrival:" and the six-shock sentence | A23 (D4). `a23` |
+| Amiodarone card on screen from the start; the button is grey and says "In VF or VT after 3 shocks" (after one dose: "6 shocks", with the next dose shown) | Hidden while the latest rhythm is PEA or asystole, and for the rest of the case once torsades is recorded | EAS 3.14 p1, as above; EAS 14.4 p1 (torsades) | Showing the dose early is an owner addition (D13). A43, A46. `a43`, `a46` |
+| A shock with no recorded rhythm counts as VF or VT, for the amiodarone card only | "+ Previous shock", earlier shock counts and in-app shocks; a later recorded rhythm wins | EAS 3.14 p1 "including shocks delivered prior to ambulance arrival" | Assuming the rhythm is an owner ruling (D14). A44. `a44` |
 | Magnesium card, "Withhold amiodarone.", one repeat | From the first recorded torsades to the end of the case | EAS 3.14 p2; EAS 14.4 p1 (contraindication) | The clinician records torsades; the app does not diagnose it. A27. `a27` |
 | Fluids card and pop-up | Only while the latest recorded rhythm is PEA; with magnesium if torsades was recorded | EAS 3.14 p2 "If the patient is in PEA" | A20 (D1). `a20` |
 | Cards before Start CPR, after ROSC and after the end | Stay on screen; recording allowed before the start, greyed out after ROSC or the end | App mechanic | Decision 29 |
@@ -82,11 +84,13 @@ D1 to D8 are resolved: the app follows the guideline as rows A20 to A31 say. Wha
 | D10 | Child magnesium: no administration time, a pointer to EAS 7.2 dilution 13 | EAS 7.2 p4-5: "…administer the volume from the tables IV over approximately 15 minutes, preferably into a running line." |
 | D11 | Adult doses above 40 kg and with no weight, labelled "CPG weight band above 40 kg"; the caution is not shown | EAS 7.2 p1-2: "…clinical judgement must be used if the dose may be potentially harmful… If there is any doubt, a paediatric dose should be administered." |
 | D12 | The adult magnesium dilution and the adrenaline-line warning are left out | They are credited to EAS 14.27, which is not packaged |
+| D13 | The amiodarone dose is shown before it is due, with the button grey and the condition on it (A43, A46) | EAS 3.14 p1 gives the dose after three, then six, shocks in VF or VT |
+| D14 | A shock with no recorded rhythm is taken as VF or VT for amiodarone (A44) | EAS 3.14 p1 counts shocks before arrival; it does not say what to assume when the rhythm is unknown |
 
 ## 6. App mechanics (not guidance; must never read like a guideline instruction)
 Timer messages ("30 seconds remaining", "Prepare for rhythm check", overdue time); the arrest checklist reminder (cycle
 running, at least 1 min 30 s left, adrenaline given); double-tap locks (adrenaline 3 min 30 s, amiodarone (A40), magnesium and fluids 5 s;
-A5); the special-situation switch; "+ Previous shock"; "Other…" manual entry (records what was given, suggests nothing; a
+A5); the special-situation switch; "+ Previous shock"; the "A new version is ready." bar with "Update now", only with no case in progress (A52); "Other…" manual entry (records what was given, suggests nothing; a
 child's second amiodarone dose can only be entered this way); corrections, voids, undo (10 steps, A39); the log and its
 exports; saving and recovery (README "Session storage and recovery"). The caption "Packaged NZCPG exports: 24 September
 2026. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use." is shown
