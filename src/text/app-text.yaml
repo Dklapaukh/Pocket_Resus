@@ -428,6 +428,9 @@ wording:
     back: "← Back"
     next: Next ↓
     done: Done
+  updateBanner:
+    ready: A new version is ready.
+    button: Update now
   toasts:
     weightUpdated: Weight reference updated
     resusDurationUpdated: Resus duration updated

@@ -7,15 +7,16 @@
       file during a deploy, the check fails, the install fails the same way, and it is retried on a later visit.
    2. FETCH: every request is answered from this version's own store first, so the app is always one matching
       set of files. Only a file that is not in the store goes to the network, and nothing is ever saved at run time.
-   3. ACTIVATE: old resus-pocket- stores are deleted. There is deliberately NO skipWaiting, so a new version only
-      takes over when the app is next opened fresh, never while a case is running.
+   3. ACTIVATE: old resus-pocket- stores are deleted. A new version takes over only when the app is next opened
+      fresh, or when the person taps "Update now", which the app offers only with no case in progress (skipWaiting
+      runs for that one message and nothing else).
    The name carries a fingerprint of all the files, so a store with this name can only be a leftover of an interrupted
    install of this same version, which is why deleting it at the start of install is safe. After changing any shipped
    file run: node tools/set-cache-name.mjs
    Limit that cannot be fixed from here: the v22 worker already on phones still saves files the old way during
    the one v22 to v23 update visit. The protection applies from v23 onwards. */
-const CACHE='resus-pocket-v24-f0484888e9';
-const FILES=['src/app/base.js','src/app/cards.js','src/app/data.js','src/app/events.js','src/app/format.js','src/app/main.js','src/app/session.js','src/app/sheets.js','src/app/state.js','src/app/views.js','src/cards/engine.js','src/cards/nz-eas-cards.yaml','src/engine/core.js','src/engine/index.js','src/engine/log-view.js','src/engine/rhythm-care.js','src/rules/load.js','src/rules/parse.js','src/text/app-text.yaml','src/text/equipment.yaml','src/vendor/js-yaml.mjs','rhythm-care.css','cards.css','explain-me.css','tutorial/step-01.png','tutorial/step-02.png','tutorial/step-03.png','tutorial/step-04.png','tutorial/step-05.png','tutorial/step-06.png','tutorial/step-07.png','tutorial/step-09.png','tutorial/step-10.png','./','index.html','style.css','phone.css','precision.css','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','cpg-cardiac-arrest.pdf','cpg-post-rosc.pdf','cpg-paediatric-equipment.pdf','cpg-preparation-rsi.pdf','cpg-rsi-checklist.pdf','cpg-rsi.pdf','cpg-drugs/eas-14-3.pdf','cpg-drugs/eas-14-4.pdf'];
+const CACHE='resus-pocket-v24-6b324804d0';
+const FILES=['src/app/base.js','src/app/cards.js','src/app/data.js','src/app/events.js','src/app/format.js','src/app/main.js','src/app/session.js','src/app/sheets.js','src/app/state.js','src/app/update.js','src/app/views.js','src/cards/engine.js','src/cards/nz-eas-cards.yaml','src/engine/core.js','src/engine/index.js','src/engine/log-view.js','src/engine/rhythm-care.js','src/rules/load.js','src/rules/parse.js','src/text/app-text.yaml','src/text/equipment.yaml','src/vendor/js-yaml.mjs','rhythm-care.css','cards.css','explain-me.css','tutorial/step-01.png','tutorial/step-02.png','tutorial/step-03.png','tutorial/step-04.png','tutorial/step-05.png','tutorial/step-06.png','tutorial/step-07.png','tutorial/step-09.png','tutorial/step-10.png','./','index.html','style.css','phone.css','precision.css','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','cpg-cardiac-arrest.pdf','cpg-post-rosc.pdf','cpg-paediatric-equipment.pdf','cpg-preparation-rsi.pdf','cpg-rsi-checklist.pdf','cpg-rsi.pdf','cpg-drugs/eas-14-3.pdf','cpg-drugs/eas-14-4.pdf'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   await caches.delete(CACHE);const cache=await caches.open(CACHE);
   try{
@@ -28,5 +29,6 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     if(!CACHE.endsWith('-'+hex))throw new Error('Downloaded files do not match this version');
   }catch(err){await caches.delete(CACHE);throw err;}
 })()));
+self.addEventListener('message',e=>{if(e.data==='update-now')self.skipWaiting();});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('resus-pocket-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith(caches.open(CACHE).then(c=>c.match(e.request,e.request.mode==='navigate'?{ignoreSearch:true}:undefined).then(hit=>hit||fetch(e.request).catch(()=>e.request.mode==='navigate'?c.match('./'):Response.error()))));});

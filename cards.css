@@ -50,3 +50,10 @@
 .live-mode #main{padding-bottom:16px}
 /* Short messages sit over the tabs, not over the medicine buttons. Taps still go through to the tabs. */
 .live-mode #toast{bottom:calc(12px + env(safe-area-inset-bottom))}
+
+/* A52: the "Update now" bar, in the style of the notice bar. The checklist screen has no header, so no bar there. */
+#updateBanner{display:flex;flex-shrink:0;align-items:center;justify-content:space-between;gap:12px;padding-block:6px}
+#updateBanner button{flex-shrink:0;min-height:44px}
+.checklist-mode #updateBanner{display:none}
+/* With the bar up, the Live screen scrolls rather than squeezing the timer box (its button would cover the clock). */
+.live-mode #updateBanner:not([hidden]) ~ #main .live-dashboard{grid-template-rows:minmax(185px,1fr) 36px auto auto}

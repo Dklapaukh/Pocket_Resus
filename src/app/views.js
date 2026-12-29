@@ -11,6 +11,7 @@ import {
 import { CHECKLISTS, doseTexts, dosesRecorded, linesMarkup, liveCards, namedCard, recordButton } from './cards.js';
 import { logRows, sheet } from './sheets.js';
 import { finished, st } from './state.js';
+import { showUpdate } from './update.js';
 
 /* One medicine card on the Live screen, whatever the drug: dose, its guideline lines, clock, record button and links. */
 function medicineCard(card) {
@@ -255,6 +256,7 @@ export function render() {
   if ($('undo')) $('undo').disabled = !st.s.undo.length;
   normalizeGuidelineReferences($('main'));
   normalizeGuidelineReferences($('headerWeight'));
+  showUpdate();
   tick();
 }
 

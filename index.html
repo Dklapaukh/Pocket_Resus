@@ -3,6 +3,7 @@
 <body>
 <header aria-label="Session clocks"><div id="headerWeight"></div><div class="elapsed-row"><div><span>App session</span><strong id="appClock">00:00</strong></div><button data-action="resus-time" aria-label="Edit resuscitation start time"><span>Resus duration ✎</span><strong id="resusClock">00:00</strong></button></div><div class="top-actions"><button data-action="settings" class="icon-button" aria-label="Session settings">•••</button></div></header>
 <p id="storageError" class="notice" role="alert" hidden>Saving unavailable. Keep this page open and export the log.</p>
+<div id="updateBanner" class="notice" role="status" hidden><span id="updateText"></span><button id="updateButton" data-action="update-app"></button></div>
 <main id="main"></main>
 <nav class="bottom-nav" aria-label="App views"><button data-tab="live"><span aria-hidden="true">◉</span>Live</button><button data-tab="guidance"><span aria-hidden="true">▦</span>Guidance</button><button data-tab="log"><span aria-hidden="true">≡</span>Log</button><button data-tab="checks" data-checklist="arrest"><span aria-hidden="true">☑</span>Arrest checklist</button></nav>
 <dialog id="sheet" aria-labelledby="sheetTitle"></dialog><div id="toast" role="status" aria-live="polite"></div>

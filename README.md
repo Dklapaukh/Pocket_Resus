@@ -64,7 +64,7 @@ before changing any clinical rule.
 
 ### Follow a user action
 1. `index.html` loads `src/app/main.js`. The main module imports `events.js`,
-   draws the screen, starts the display tick and registers the service worker.
+   draws the screen, starts the display tick and starts `update.js` (registers the service worker, "Update now" bar).
 2. `src/app/events.js` receives taps and form submissions. `sheets.js` builds
    and manages dialogs. `session.js` coordinates many actions and saves.
 3. `state.js` holds `st.s`, the saved patient session, separate in-memory

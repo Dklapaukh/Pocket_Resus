@@ -243,8 +243,11 @@ test('listed files are answered from the store without touching the network', as
   assert.equal(sw.phone.fetches.length, count);
 });
 
-test('the worker does not take over a running app (no skipWaiting)', () => {
-  assert.doesNotMatch(readFileSync(ROOT + '/sw.js', 'utf8').replace(/\/\*.*?\*\//s, ''), /skipWaiting/);
+// A52: the only way a new version takes over a running app is the person's "Update now" tap.
+test('the worker takes over a running app only when asked: one skipWaiting, behind the exact message', () => {
+  const code = readFileSync(ROOT + '/sw.js', 'utf8').replace(/\/\*.*?\*\//s, '');
+  assert.deepEqual(code.split('\n').filter((line) => /skipWaiting/.test(line)),
+    ["self.addEventListener('message',e=>{if(e.data==='update-now')self.skipWaiting();});"]);
 });
 
 // Integrity check: the worker works out the file fingerprint itself and must get the name written in sw.js.

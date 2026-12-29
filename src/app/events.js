@@ -42,6 +42,7 @@ import { openCycleLog, referenceSheet, render, tick } from './views.js';
 import { $, KEY, R, T } from './base.js';
 import { fitNote, fitNotes, local, normalizeGuidelineReferences, toast } from './format.js';
 import { CHECKLISTS } from './cards.js';
+import { applyUpdate } from './update.js';
 import { st } from './state.js';
 
 /* Listeners are registered here, in original order. */
@@ -243,6 +244,7 @@ async function handleAction(action) {
     );
   if (action === 'confirm-new') return startNewPatient();
   if (action === 'install') await offerInstallation();
+  if (action === 'update-app') applyUpdate(save);
 }
 
 /* Selected tap paths keep validation and recording together. */
