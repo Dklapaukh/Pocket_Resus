@@ -5,7 +5,8 @@ git keeps the history. Read sections 4 to 7 first in any new chat.
 
 "Decision N" in code means an owner decision (section 3) unless it says editor decision (section 9). Both lists are
 numbered separately: never renumber either. Old references in code and commit messages: "doc 06", "doc 07" and "doc 18" =
-this file; "doc 11" = `GUIDELINE-TRACE.md`; "doc 10", "doc 17" and "doc 19" = `README.md`.
+this file; "doc 11" = `GUIDELINE-TRACE.md`; "doc 10", "doc 17" and "doc 19" = `README.md`
+(its build method is now the `build-step` skill, `.claude/skills/build-step/`).
 
 ## 1. Guiding principle (owner, 15 Nov 2026)
 1. **The app shows what the NZ EAS CPGs say, as the guideline says it, at the moment it applies.**
@@ -67,18 +68,18 @@ Numbers 2, 7 and 8 are quoted in code and tests: never renumber them. Missing nu
 | 7 | **Dose rules.** (1) The band weight (decision 2) is used for every dose. (2) A calculation is allowed only where the guideline gives a formula and prints no value, and its trace is in GUIDELINE-TRACE.md (principle 2 and 4). (3) A dose that is missing or unclear in the guideline shows "Seek clinical advice" and no number. (4) The screen shows the outcome; the working is in GUIDELINE-TRACE.md for reviewers. |
 | 8 | **Band tables are the authority.** The EAS 7.2 band tables (`cpg-paediatric-equipment.pdf` pages 5 to 15) are the source for child drug doses, tube size and length, shock energy and airway device (LMA). Weight from age uses the table headings; age is entered in whole years only, plus "under 1 year" (ruling D7); age 14 is adult. RSI doses use EAS 9.3. |
 | 9 | **Test-case limits (testing only, not app rules):** new generated or recorded test cases run at most 90 minutes of case time and at most 10 adrenaline doses. Existing recordings are not edited or skipped. |
-| 10 | **`main` is the live app.** Standing permission to publish without asking each time, for complete releases only (README "Release"). Git history is the rollback. |
+| 10 | **`main` is the live app.** Nothing goes live until the owner says "release" (29 Dec 2026; `build-step` skill, `release.md`). Work goes to `rules-editor` and its preview without asking. Git history is the rollback. |
 | 11 | **Store apps:** developer accounts go under the owner's personal name (see section 6, item 2, for what that costs). |
 | 12 | **Timeline:** store publication by the end of December 2026 was a goal, not a deadline; it is on hold (decision 24). Nothing is rushed or skipped. |
-| 13 | **Models:** the orchestrator, hard build steps and every review use Opus; routine build steps use Sonnet (README "How the build is run"). |
+| 13 | **Models:** the orchestrator, hard build steps and every review use Opus; routine build steps use Sonnet (`build-step` skill). |
 | 14 | **Deviation rulings, 15 Nov 2026 (D1 to D8), all built.** D1 fluids after PEA only, no-shock choices PEA and Asystole; D2 no pads prompt; D3 shock energy as printed, nothing pre-filled; D4 amiodarone only in VF or VT once the shock count is met, magnesium once torsades is recorded; D5 EAS 3.14 p13 reversible causes; D6 guideline sentences as written, never paraphrased (which ones are drawn: decision 22); D7 whole years and whole kg; D8 adult RSI rounding kept and stated. |
 | 15 | **Citations (Q9).** Every clinical value and sentence in the card file carries its guideline number and page; the checker refuses one without and compares each sentence with the packaged PDF text. No source lines on screen (decision 22). The nine guidelines are linked by number and title in "Guidance & sources" (website online, packaged PDF offline). |
 | 16 | **Checker relationship rules (Q10).** The card checker holds the ones that still apply; "no child band energy is above the highest energy that can be recorded" is a test (`cards-rule-file`). |
 | 17 | **Order of work (Q11).** Cards (done), owner phone check (C6), first editor (E2, E3), release v25, then store apps; the deeper editor stages after store publication. |
 | 18 | **Deviation rulings, 16 Nov 2026 (D9 to D12), all option B.** D9 child second amiodarone keeps "Seek clinical advice"; D10 child magnesium time stays out, with a pointer line; D11 today's adult-dose label kept; D12 the two unsourced magnesium sentences stay out until EAS 14.27 is packaged. These are gaps in the guidelines themselves, to be raised with the guideline owner (the owner's employer). |
-| 19 | **Unattended runs may re-record (16 Nov 2026).** An unattended run may commit and re-record the reference recordings for an approved A-row or cards step when the what-changed report shows that every difference is approved and the reviewer has no blocking findings (README "Running unattended"). |
+| 19 | **Unattended runs may re-record (16 Nov 2026).** An unattended run may commit and re-record the reference recordings for an approved A-row or cards step when the what-changed report shows that every difference is approved and the reviewer has no blocking findings (`build-step` skill, `unattended.md`). |
 | 20 | **Cards approved (16 Nov 2026).** The owner has read and approved the cards in `CARDS-DESIGN.md`. |
-| 21 | **Plan simplified (16 Nov 2026).** The editor is two steps, E2 (open, edit, what-changed) and E3 (approve, publish, rollback), each starting with a design note. A run skips the "before" tests when the last commit message records both test runs passing on that same commit. |
+| 21 | **Plan simplified (16 Nov 2026).** The editor is two steps, E2 (open, edit, what-changed) and E3 (approve, publish, rollback), each starting with a design note. A run skips the "before" tests when the last commit message records both test runs passing on that same commit; GitHub's passing check counts as the `npm test` run. |
 | 22 | **Streamlined screens (16 Nov 2026).** Guideline text appears in the app only when it adds real understanding. The trace (guideline number, page and exact sentence) lives in the card file and GUIDELINE-TRACE.md, not on screen. **Trim rule:** leave out sentences that restate what the app already does (when a card appears, timing, rhythm conditions), headings, lead-ins and source lines; keep, word for word, doses, how to give a drug, contraindications, and conditions that change the clinician's choice. |
 | 23 | **Card questions (16 Nov 2026).** a: the header shows the shock energy only, at all times. b: the CPR clock sentence is not drawn. c: a child's second amiodarone dose shows "Seek clinical advice" only. d: the first Guidance paragraph is plain text. e: special situations stay in the Settings note; the causes title is "Reversible causes"; weight from age opens from the weight sheet. f: with no weight the fluids card shows the adult line. |
 | 24 | **Store publication on hold (owner, 16 Nov 2026)** until the owner reaches an agreement with the employer (section 6 item 2). The D9 to D12 guideline gaps (decision 18) go on the owner's list of guideline updates to raise with the employer. |
@@ -88,6 +89,8 @@ Numbers 2, 7 and 8 are quoted in code and tests: never renumber them. Missing nu
 | 29 | **Medicine cards outside a running arrest (29 Dec 2026): as in v24.** Before Start CPR the adrenaline card shows and can be recorded; after ROSC or the end the cards stay, greyed out ("ROSC recorded", "Session ended"). Which lower card shows still follows A20 and A23. |
 | 30 | **Version 16 phone photos** (`docs/baseline/screenshots`) deleted (29 Dec 2026); they are in the git history. |
 | 31 | **Amiodarone double tap (29 Dec 2026): option A (row A40).** The amiodarone button is locked for 5 seconds after a dose, as magnesium and fluids are, and is not greyed out. |
+| 32 | **Three routes (29 Dec 2026):** quick, middle and full, by how clinical and how big the change is (CLAUDE.md "Which route"). A non-clinical change the owner asked for may re-record the test screens when a before-and-after report shows only that change (`tests/reference/README.md` "The rule"). |
+| 33 | **Preview (29 Dec 2026):** `rules-editor` is published beside the live app at /Pocket_Resus/preview/ once its tests pass, labelled, with its own saved data. Sharing the live app's web address is accepted because the live app is not in use; look at this again before the app is used on patients. |
 
 ## 4. Project and current state
 Pocket Resus (github.com/Dklapaukh/Pocket_Resus; live at dklapaukh.github.io/Pocket_Resus): an offline phone app that runs
@@ -97,9 +100,10 @@ is a clinician, not a developer, and is the clinical reviewer.
 - **Live (`main`): v24,** published 15 Nov 2026. It still runs the old rule file.
 - **Branch `rules-editor`: the card version.** Every dose, sentence and rule comes from `src/cards/nz-eas-cards.yaml`
   through one engine; the old rule file, engine and checker are gone. It holds A20 to A40 and has not been on a phone yet.
+  Preview (once section 6 item 0 is done): https://dklapaukh.github.io/Pocket_Resus/preview/
 - **The scheduled build is paused** (the owner starts each chat). Store publication is on hold (decision 24).
 
-## 5. Build queue (README "How the build is run" has the method; commit messages hold each step's proof)
+## 5. Build queue (the `build-step` skill has the method; commit messages hold each step's proof)
 | Step | State |
 |---|---|
 | C1 to C5 Card file, checker, engine, screens; compared with v24; old files deleted | Done |
@@ -115,7 +119,7 @@ is a clinician, not a developer, and is the clinical reviewer.
 | A-row | Build one approved row from section 7 exactly as written, in the card file where it can be; its test; the statement in `tests/helpers/approved-model.mjs` if a medicine card changes; GUIDELINE-TRACE.md. The reference is re-recorded only after every difference is shown to be the approved change | No other screen differs | Sonnet · high |
 | E2 | **Editor: open, edit, what-changed.** A separate offline page of the same site. One-page design note first (reviewer checks it before code): tap a card, change a field, the card checker runs as you type and blocks saving an invalid file, see what changed (the old what-changed tool was deleted with the old rule file; replay the cases on two card files with `tests/reference/lib`). Do the "Before the editor" items in section 8 first. **Owner tries the editor after this step** | Every card field reachable; open and save with no edits gives an identical file; invalid edits cannot be saved; planted edits appear in the what-changed view | Opus · high |
 | E3 | **Approve, publish, rollback** (editor decisions 18, 20, 21, 26). Design note first (how a confirmed file goes live; whether the phone runs the checker or checks a fingerprint): the owner approves the note before any code | Rollback restores the previous file exactly; the what-changed report is part of the approval record | Opus · high |
-| v25 | **Release** (attended chat only): README "Release" | Owner phone checks | Orchestrator |
+| v25 | **Release** (when the owner says "release"): `build-step` skill, `release.md` | Owner phone checks | Orchestrator |
 | S1 | **Store apps, design note:** the same files wrapped for Android and iPhone, built by GitHub Actions, the card file still updatable; privacy policy and listing text; what each store asks about medical content (section 2). Owner approves the note | Note only | Opus · high |
 | S2 | Build the wrappers and the GitHub Actions build; test builds the owner can install | Wrapped app behaves as the web app offline; update path proved | Sonnet · high |
 | S3 | Closed test, store submissions (owner's accounts and actions) | Store acceptance | Owner, with Sonnet · medium |
@@ -124,7 +128,9 @@ is a clinician, not a developer, and is the clinical reviewer.
 | 9 | Trial with a second, deliberately different card file | Second file runs with no code change | Opus · high |
 | 10 | Guideline candidates G1, G2, G3, G10, G11 through the editor, one at a time, each an approved A-row | Each appears in the what-changed report and nowhere else | Sonnet · medium; clinical cross-check Opus · high |
 
-## 6. Waiting for the owner (ask in this order, one at a time)
+## 6. Waiting for the owner (in this order; clinical decisions one at a time)
+0. **Turn the preview on:** the owner sets GitHub Settings > Pages > Source to "GitHub Actions" and says yes to putting
+   `.github/workflows/checks.yml` on `main`. Then remove this item.
 1. **C6 phone check:** the "Phone check" column in section 7, on the branch version. Test copy for the phone (private page,
    marked "not for patient care"): https://claude.ai/artifact/Tno8onSKGTU6rhjFxCFmxx. It cannot show offline use, installing,
    the packaged PDFs, file downloads or keeping the screen awake: check those on the installed app at the v25 release.
@@ -177,7 +183,6 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 - The start page entry `./` is not part of the install check: require its download to equal `index.html`.
 - `tools/check-offline-browser.cjs` sometimes fails at "old store changed" (the test browser still checks for updates while
   "offline"): wait for that install to end.
-- Nothing runs the tests on GitHub before a release (a GitHub Actions check would).
 - Not checked anywhere: real phones beyond the owner's, iPhone Safari, the bytes GitHub Pages serves.
 
 **From the C5 review**

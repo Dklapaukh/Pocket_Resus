@@ -53,8 +53,14 @@ Then `node tests/reference/show.mjs <case> --step <n>` (add `--part saved` for t
 the readable before/after.
 
 **The rule.** These recordings are never edited, and never re-recorded to make
-a test pass. They are re-recorded only for an owner-approved A-table change (doc 07), from the commit
-that contains that change, and the commit message says so. If the case generator itself must change,
+a test pass. They are re-recorded only from the commit that contains the change, only for one of
+these, and the commit message says which:
+- an owner-approved A-table change (DECISIONS.md section 7);
+- a non-clinical change the owner asked for (owner decision 32), when a before-and-after report shows that every
+  difference is that change and nothing else. Any other difference: stop. Then run `npm test` and the deep run once, and
+  tell the owner. Never for anything clinical.
+
+If the case generator itself must change,
 raise `GENERATOR_VERSION` in `lib/cases.mjs` and re-record from the SAME reference commit as before
 (the header says which), so the recording still describes the reference. If only the saved session
 changes on purpose, re-record and check that `screens.json` is byte-for-byte unchanged.

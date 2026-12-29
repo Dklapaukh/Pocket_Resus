@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build helper for unattended work (doc 19, "Running unattended").
+# Build helper for unattended work (.claude/skills/build-step/).
 #
 # Keeps unfinished stage work safe on GitHub and stops two chats working at once.
 # It uses one scratch branch, `rules-editor-wip`. Nothing here touches `rules-editor`,
@@ -18,7 +18,8 @@ cd "$(git rev-parse --show-toplevel)"
 WIP=rules-editor-wip
 BUSY_SECONDS=6000
 
-fetch_wip() { git fetch -q --depth=5 origin "$WIP" 2>/dev/null && git rev-parse FETCH_HEAD; }
+# No --depth here: it would cut the project history short in this copy, and later merges would fail.
+fetch_wip() { git fetch -q origin "$WIP" 2>/dev/null && git rev-parse FETCH_HEAD; }
 
 case "${1:-}" in
 check)

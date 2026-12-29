@@ -1,0 +1,103 @@
+# Runs `npm test` on every push of code. When the tests pass it publishes the website:
+# `main` (the live app) at dklapaukh.github.io/Pocket_Resus/ and `rules-editor` (the owner's preview)
+# at dklapaukh.github.io/Pocket_Resus/preview/.
+# Needs Settings > Pages > Source: "GitHub Actions". GitHub only takes publishes from `main`, so a passing push
+# to `rules-editor` starts this workflow on `main`, which publishes the live app unchanged with the new preview.
+# Skipped: pushes of nothing but notes (.md files), and the scratch branch.
+name: checks
+on:
+  push:
+    branches-ignore: [rules-editor-wip]
+    paths-ignore: ['**.md']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      preview_sha:
+        description: The rules-editor commit to publish as the preview (blank = the last one that passed)
+        required: false
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
+  start-preview:
+    needs: check
+    if: github.ref == 'refs/heads/rules-editor' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          if gh api "repos/$REPO/contents/.github/workflows/checks.yml?ref=main" --silent; then
+            gh workflow run checks.yml --ref main --repo "$REPO" -f preview_sha="$GITHUB_SHA"
+          else
+            echo "::notice::The preview is not set up yet: this workflow is not on main."
+          fi
+
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One publish at a time; a newer one waits rather than cancelling one under way.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: site
+      # The preview is always a commit whose tests passed.
+      - id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ASKED: ${{ inputs.preview_sha }}
+        run: |
+          sha="$ASKED"
+          if [ -z "$sha" ]; then
+            sha=$(gh run list --repo "$REPO" --workflow checks.yml --branch rules-editor --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - if: steps.preview.outputs.sha != ''
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.preview.outputs.sha }}
+          path: preview-source
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # A preview that cannot be built never holds up the live app.
+      - if: steps.preview.outputs.sha != ''
+        run: |
+          if node preview-source/tools/build-preview.mjs preview-built; then mv preview-built site/preview
+          else echo "::warning::The preview could not be built; only the live app was published."; fi
+      - run: rm -rf site/.git site/.github
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

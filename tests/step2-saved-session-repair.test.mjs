@@ -45,7 +45,7 @@ test('doc 17: a save missing parts keeps every recorded event exactly', () => {
   assert.ok(main(a).includes('id="fluidsCard"'));
 });
 
-test('doc 11: a saved comma weight shows real fluid volumes after reload (was NaN)', () => {
+test('GUIDELINE-TRACE.md: a saved comma weight shows real fluid volumes after reload (was NaN)', () => {
   const a = openApp({ appDir: ROOT, savedState: JSON.stringify(sessionWith({ weight: '15,5', group: 'Child', rhythm: 'PEA' }, [pea])) });
   assert.equal(stored(a).weight, '15.5');
   assert.doesNotMatch(main(a), /NaN/);
@@ -53,13 +53,13 @@ test('doc 11: a saved comma weight shows real fluid volumes after reload (was Na
   assert.ok(item(a, REPAIRED).includes('15,5'));
 });
 
-test('doc 11: a saved comma weight finds its magnesium band (20 kg band, 4 mmol)', () => {
+test('GUIDELINE-TRACE.md: a saved comma weight finds its magnesium band (20 kg band, 4 mmol)', () => {
   const a = openApp({ appDir: ROOT, savedState: JSON.stringify(sessionWith({ weight: '15,5', group: 'Child', rhythm: 'Torsades' }, [torsadesShock])) });
   assert.ok(main(a).includes('id="magnesiumCard"'));
   assert.ok(main(a).includes('>4 mmol IV<'));
 });
 
-test('doc 11: a comma weight inside an undo copy is converted too', () => {
+test('GUIDELINE-TRACE.md: a comma weight inside an undo copy is converted too', () => {
   const earlier = sessionWith({ weight: '15,5' }); delete earlier.undo;
   const now = sessionWith({ weight: '20', undo: [earlier] });
   const a = openApp({ appDir: ROOT, savedState: JSON.stringify(now) });
