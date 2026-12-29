@@ -35,3 +35,18 @@
 .causes-board .card-lines p{margin:0;padding:5px 0;font-size:15px;border-top:1px solid #e3ead9}
 .special-note p{margin-bottom:4px}
 .check-heading{margin:0;padding:12px 10px 6px;font-size:16px;background:#f3f6f4;border-bottom:1px solid #e0e8e2}
+
+/* Layout faults from the C6 phone check. */
+/* A24: the Guidance tab scrolls when the reversible causes do not all fit, and shorter phones use closer lines. */
+.guidance-mode #main{overflow-y:auto;overscroll-behavior:contain}
+@media(max-height:740px){
+ .causes-board .card-lines p{padding:3px 0;font-size:14px;line-height:1.3}
+ .guidance-mode .guidance-grid button{min-height:46px;padding:5px 10px}
+}
+/* Three medicine cards: the timer is short, so the clock sits between the shock count and ROSC, clear of "Rhythm check". */
+.live-dashboard:has(.drug:nth-child(3)) #timerPanel .dial-timing{position:absolute;top:10px;bottom:14px;left:118px;right:88px}
+.live-dashboard:has(.drug:nth-child(3)) #timerPanel:is(.ready,.due,.stopped) .dial-timing{bottom:56px}
+/* Space between the last button and the tabs. */
+.live-mode #main{padding-bottom:16px}
+/* Short messages sit over the tabs, not over the medicine buttons. Taps still go through to the tabs. */
+.live-mode #toast{bottom:calc(12px + env(safe-area-inset-bottom))}
