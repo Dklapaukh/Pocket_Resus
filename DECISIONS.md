@@ -152,6 +152,8 @@ is a clinician, not a developer, and is the clinical reviewer.
    - Fault: after a refused age (14, or 5.5) the earlier weight stays in the box and "Use weight" would still save it (seen:
      20 kg from age 5 left in place under "Age 14: adult. Enter the weight."). Needs an A-row.
    - Fault: that message stays on screen after a later age is accepted.
+   - Fault: an age estimate stays after a different weight is typed (seen: age 6, then 60 kg typed; Guidance still says
+     "Tube sizes & age: 6 years", though the adult line inside is right). Needs an A-row.
 6. **Paediatric pads prompt:** may return as an owner addition once the corpuls criterion (weight, age or energy) is supplied.
 
 ## 7. A-table: changes built on `rules-editor`, not yet live
