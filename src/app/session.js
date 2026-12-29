@@ -9,8 +9,10 @@ import { finished, st } from './state.js';
 import { toast } from './format.js';
 import { recordState } from '../cards/engine.js';
 
-/* Save the session to the phone. If storage is blocked or full, show the warning banner. */
+/* Save the session to the phone. If storage is blocked or full, show the warning banner. An earlier short message is
+   cleared (A51), so "Last action undone" never stays up over something recorded after it. */
 export function save() {
+  $('toast').classList.remove('show');
   try {
     localStorage.setItem(KEY, JSON.stringify(st.s));
     st.storageOK = true;

@@ -98,3 +98,12 @@ test('A51: exactly the confirmation wording is gone from the app text', () => {
     'newPatient', 'otherTab', 'recordCopied', 'recoveryBackedUp', 'recoveryNotBackedUp', 'resusDurationUpdated', 'sessionEnded', 'sessionEndedUndo',
     'undone', 'wakeLockUnavailable', 'weightUpdated']);
 });
+
+test('A51: an earlier message is cleared as soon as something is recorded after it', () => {
+  const p = open(), W = R.RULES.wording.toasts;
+  p.tap('#startCycle', '[data-drug=adrenaline]', '[data-action=settings]', '#undo');
+  assert.equal(p.shown(), W.undone);
+  p.tap('[data-drug=adrenaline]');
+  assert.equal(p.shown(), '', '"Last action undone" does not stay up over a new dose');
+  assert.equal(p.saved().events.at(-1).type, 'adrenaline');
+});
