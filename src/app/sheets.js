@@ -199,11 +199,25 @@ function detailsMarkup(card) {
 
 const doseMarkup = (card) => doseTexts(card).map((text) => `<p data-as-written><b>${esc(text)}</b></p>`).join('');
 
-/* The magnesium lines ("Withhold amiodarone.", the dose, the repeat): its own pop-up, and the torsades confirmation. */
-export function magnesiumExtract() {
+/* A49: one numbered preparation from a guideline, drawn like the guideline page: green band, heading, arrow bullets.
+   data-as-written keeps every word exactly as printed. */
+function guidelinePanel({ guideline, title, heading, steps }) {
+  return '<div class="guideline-panel" data-as-written>' +
+    `<div class="panel-band"><b>${esc(title)}</b><span>${T('references.cpgCode', { code: guideline })}</span></div>` +
+    `<h3>${esc(heading.text)}</h3><ul>${steps.map((step) => `<li>${esc(step.text)}</li>`).join('')}</ul></div>`;
+}
+
+/* The magnesium lines ("Withhold amiodarone.", the dose, the repeat): its own pop-up, and the torsades confirmation.
+   Only its own "Administration" pop-up (withPreparation) adds a child's volume and preparation panel (A49): in the
+   confirmation the dilution would be too easy to miss. */
+export function magnesiumExtract(withPreparation = false) {
   const card = namedCard('magnesium');
   const [first, ...rest] = card.details;
-  return `<div class="rhythm-snippet">${linesMarkup([first])}${doseMarkup(card)}${linesMarkup(rest)}</div>`;
+  const extra = withPreparation ? card.administration : null;
+  const dose = extra
+    ? `<p data-as-written><b>${esc(T('medicines.doseWithVolume', { dose: doseTexts(card)[0], volume: extra.volume.value }))}</b></p>`
+    : doseMarkup(card);
+  return `<div class="rhythm-snippet">${linesMarkup([first])}${dose}${linesMarkup(rest)}</div>${extra ? guidelinePanel(extra) : ''}`;
 }
 
 /* The fluids lines, reused by the pop-up shown when PEA is recorded. */
@@ -215,7 +229,7 @@ export function fluidsExtract() {
 export function administration(drug) {
   const card = liveMedicine(drug);
   if (!card) return;
-  if (drug === 'magnesium') return sheet(card.title, magnesiumExtract());
+  if (drug === 'magnesium') return sheet(card.title, magnesiumExtract(true));
   if (drug === 'fluids') return sheet(card.title, fluidsExtract());
   const basis = R.doseBasis(st.s);
   sheet(

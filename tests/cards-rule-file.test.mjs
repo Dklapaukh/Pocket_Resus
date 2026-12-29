@@ -140,9 +140,8 @@ test('decision 23c (A33 withdrawn): the child second amiodarone dose is "Seek cl
   assert.deepEqual(card('amiodarone-2').dose.child, { app_text: 'Seek clinical advice', source: 'Owner ruling A10 · EAS 3.14 p1' });
 });
 
-test('A34 and A35: the magnesium pointer line is for a child only; the two unsourced sentences are nowhere in the file', () => {
-  const pointer = card('magnesium').details.filter((line) => /Administration time/.test(line.app_text || ''));
-  assert.deepEqual(pointer, [{ app_text: 'Administration time: see EAS 7.2, dilution 13', source: 'Owner ruling A34 · EAS 7.2 p4-5', only: 'child' }]);
+test('A49 (reverses A34) and A35: no magnesium pointer line; the two unsourced sentences are nowhere in the file', () => {
+  assert.deepEqual(card('magnesium').details.filter((line) => /Administration time/.test(line.app_text || '')), []);
   assert.doesNotMatch(TEXT, /precipitation|concurrent adrenaline infusion/i);
   assert.doesNotMatch(TEXT, /dilute[^"]*10 mmol[^"]*10 m[lL]/i);
 });
@@ -211,7 +210,12 @@ const EXPECTED_CARDS = {
     record: { drug: 'magnesium', amount: 'dose', unit: 'mmol' },
     repeat: { max: 2, confirm: ['APP: One dose is already recorded.', 'Repeat once if torsades de pointes recurs or persists.'] }, lock_s: 5,
     details: ['If torsades de pointes is present or has occurred [trace]', 'Withhold amiodarone.', 'Administer magnesium IV: [trace]', '10 mmol (2.5 g) over 1-2 minutes for an adult. [trace]',
-      'See the paediatric drug dose tables for a child. [trace]', 'Repeat once if torsades de pointes recurs or persists.', 'APP: Administration time: see EAS 7.2, dilution 13 [child only]'] },
+      'See the paediatric drug dose tables for a child. [trace]', 'Repeat once if torsades de pointes recurs or persists.'],
+    administration: { volume: { table: 'eas72', column: 'magnesiumVolume', source: 'EAS 7.2 p11, p13, p15' }, panel: { guideline: '7.2', // A49
+      heading: { text: '13. Magnesium IV 1 mmol/ml', source: 'EAS 7.2 p4' },
+      steps: [{ text: 'Draw up 5 ml of magnesium from a 10 mmol/5 ml ampoule.', source: 'EAS 7.2 p4' },
+        { text: 'Dilute to a total volume of 10 ml using 0.9% sodium chloride.', source: 'EAS 7.2 p4' },
+        { text: 'Discard unrequired drug and administer the volume from the tables IV over approximately 15 minutes, preferably into a running line.', source: 'EAS 7.2 p5' }] } } },
   fluids: { place: 'lower', show_when: ['arrest_running', { latest_rhythm: ['PEA'] }], pop_up_on_show: true,
     lines: ['If the patient is in PEA [trace]', 'Correct immediately reversible causes.', 'Administer 0.9% sodium chloride IV: [trace]'],
     dose: { adult: { text: '1-2 litres IV for an adult.', source: 'EAS 3.14 p2' }, child: [
@@ -257,7 +261,7 @@ const EXPECTED_CARDS = {
 const asText = (line) => (line.text ?? 'APP: ' + line.app_text) + (line.only ? ' [' + line.only + ' only]' : '') + (line.trace_only ? ' [trace]' : '');
 function clinicalFields(c) {
   const out = {};
-  for (const field of ['group', 'place', 'show_when', 'shock_without_rhythm', 'wait', 'pop_up_on_show', 'lines', 'dose', 'record', 'timer', 'repeat', 'lock_s', 'details']) {
+  for (const field of ['group', 'place', 'show_when', 'shock_without_rhythm', 'wait', 'pop_up_on_show', 'lines', 'dose', 'record', 'timer', 'repeat', 'lock_s', 'details', 'administration']) {
     if (!(field in c)) continue;
     if (field === 'lines') out.lines = c.lines.map(asText);
     else if (field === 'details') { if (c.details.length) out.details = c.details.map(asText); }
@@ -272,7 +276,7 @@ test('every card equals its approved form: conditions, doses, recording, timer, 
   for (const c of FILE.cards) assert.deepEqual(clinicalFields(c), EXPECTED_CARDS[c.id], c.id);
 });
 
-test('the app text lines are exactly those the A-rows and the design approve (A26, A27, A29 item 1, A34, A43, A46, tubes adult line; A33 lines dropped, 23c)', () => {
+test('the app text lines are exactly those the A-rows and the design approve (A26, A27, A29 item 1, A43, A46, tubes adult line; A33 lines dropped, 23c)', () => {
   const found = [];
   (function walk(node) {
     if (Array.isArray(node)) node.forEach(walk);
@@ -280,7 +284,6 @@ test('the app text lines are exactly those the A-rows and the design approve (A2
   })(FILE);
   assert.deepEqual(found.sort(), [
     'A no-shock cycle is counted only when recorded.', // A29 (kept)
-    'Administration time: see EAS 7.2, dilution 13', // A34
     'If in VF or VT after three shocks', // A43: the waiting button
     'If in VF or VT after six shocks', // A46: the waiting button
     'Not shown for adults (over 40 kg or 14 years).', // tubes adult line (A18, today's wording)

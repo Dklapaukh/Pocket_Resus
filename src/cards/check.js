@@ -46,7 +46,7 @@ export const VALUE_CONDITIONS = ['latest_rhythm', 'latest_rhythm_not', 'shocks_a
 
 // Every field a card may have. The first five are required.
 const REQUIRED_FIELDS = ['id', 'title', 'place', 'show_when', 'lines'];
-const CARD_FIELDS = [...REQUIRED_FIELDS, 'group', 'shock_without_rhythm', 'wait', 'dose', 'record', 'timer', 'repeat', 'details', 'pop_up_on_show', 'lock_s', 'older_ages', 'note'];
+const CARD_FIELDS = [...REQUIRED_FIELDS, 'group', 'shock_without_rhythm', 'wait', 'dose', 'record', 'timer', 'repeat', 'details', 'administration', 'pop_up_on_show', 'lock_s', 'older_ages', 'note'];
 
 // Wide limits that block the impossible. They are not clinical opinions.
 const LIMITS = { shocks: [1, 100], doses: [1, 20], timerMin: [1, 60], lockS: [0, 600], repeatMax: [1, 20] };
@@ -170,7 +170,8 @@ export function checkCardFile(file, guidelineText, { maxRecordableJ = 1000 } = {
   const rhythms = checkSettings(file.settings, maxRecordableJ, problem);
   const tables = checkTables(file.tables, guidelines, guidelineText, problem);
   const shockList = file.settings?.rhythms?.shock;
-  const context = { guidelines, guidelineText, tables, rhythms, shockRhythms: new Set(Array.isArray(shockList) ? shockList : []), problem };
+  const rows = Object.fromEntries(Object.entries(file.tables ?? {}).map(([name, table]) => [name, table?.rows]));
+  const context = { guidelines, guidelineText, tables, rows, rhythms, shockRhythms: new Set(Array.isArray(shockList) ? shockList : []), problem };
   checkCards(file.cards, context);
   checkOlderAges(file, context);
   checkChecklists(file.checklists, context);
@@ -326,6 +327,7 @@ function checkCards(cards, context) {
       }
     }
     if ('details' in card) checkLines(card.details, where + '.details', context, { allowEmpty: true, allowOnly: true, allowTrace: true });
+    if ('administration' in card) checkAdministration(card, where + '.administration', context);
     if ('pop_up_on_show' in card) {
       if (typeof card.pop_up_on_show !== 'boolean') problem(where + '.pop_up_on_show', 'must be true or false');
       else if (card.pop_up_on_show && !(Array.isArray(card.details) && card.details.some(drawn))) problem(where + '.pop_up_on_show', 'opens the details pop-up, so the card needs at least one details line that is drawn (not trace_only)');
@@ -512,6 +514,31 @@ function checkWait(card, where, context, limits) {
   const until = checkConditions(wait.until, where + '.until', context, limits);
   for (const name of WORD_CONDITIONS) if (until.has(name)) problem(where + '.until', name + ' says when a card shows; until takes only conditions with a value (' + VALUE_CONDITIONS.join(', ') + ')');
   checkTogether([...(conditionMap(card) ? [conditionMap(card)] : []), until], where + '.until', problem, limits.assumed);
+}
+
+/* A49: a child's extra "Administration" content: the volume (a table cell, as printed) beside the dose, and a panel
+   with one numbered preparation from a guideline. A band has a volume exactly when it has a dose. */
+function checkAdministration(card, where, context) {
+  const part = card.administration;
+  if (!isMap(part)) { problem(context, where, 'must be a map with volume and panel'); return; }
+  for (const key of Object.keys(part)) if (!['volume', 'panel'].includes(key)) problem(context, where + '.' + key, 'is not a known part (volume, panel)');
+  const dose = card.dose?.child;
+  if (!isMap(dose) || !('table' in dose)) problem(context, where, 'needs a card whose child dose comes from a table');
+  if (!isMap(part.volume) || !('table' in part.volume)) problem(context, where + '.volume', 'must be a table cell {table, column, source}');
+  else {
+    checkCell(part.volume, where + '.volume', context);
+    const rows = context.rows?.[part.volume.table];
+    if (isMap(dose) && rows) {
+      if (dose.table !== part.volume.table) problem(context, where + '.volume.table', 'must be the same table as the child dose');
+      else if (rows.some((row) => (row[dose.column] === null) !== (row[part.volume.column] === null))) problem(context, where + '.volume', 'a band must have a volume exactly when it has a dose');
+    }
+  }
+  const panel = part.panel;
+  if (!isMap(panel)) { problem(context, where + '.panel', 'must be a map with guideline, heading and steps'); return; }
+  for (const key of Object.keys(panel)) if (!['guideline', 'heading', 'steps'].includes(key)) problem(context, where + '.panel.' + key, 'is not a known part (guideline, heading, steps)');
+  if (!context.guidelines.has(panel.guideline)) problem(context, where + '.panel.guideline', 'must be a guideline in the guidelines part (found ' + show(panel.guideline) + ')');
+  checkLine(panel.heading, where + '.panel.heading', context, {});
+  checkLines(panel.steps, where + '.panel.steps', context, { allowEmpty: false });
 }
 
 /* A list of lines. Each line is {text, source} (guideline words, compared with the PDF) or {app_text} with an

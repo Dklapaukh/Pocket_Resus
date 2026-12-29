@@ -60,7 +60,6 @@ const AMIODARONE_DETAILS = ['Cardiac arrest: administer IV undiluted as a bolus.
 const HOW_TO_GIVE = ['Adults and children whose weight has been rounded to 50 kg or more: administer undiluted as an IV bolus.',
   'Children whose weight has been rounded to 40 kg or less: dilute 1 mg of adrenaline to a total of 10 ml using 0.9% sodium chloride. This solution is 1:10,000 and contains 0.1 mg/ml. Draw up the dose from this solution and administer as an IV bolus.'];
 const REPEAT = 'Repeat once if torsades de pointes recurs or persists.';
-const POINTER = 'Administration time: see EAS 7.2, dilution 13';
 const EAS314_P1 = ['This guideline is for adults and children in non-traumatic cardiac arrest.', 'Perform two-minute cycles of high performance CPR between rhythm checks.',
   'Administer adrenaline IV every four minutes:', '1 mg IV for an adult.', 'See the paediatric drug dose tables for a child.',
   ...THREE, '300 mg IV for an adult.', SIX, '150 mg IV for an adult.', 'Maximum joule setting for an adult.', 'See the paediatric drug dose tables for joule settings for a child.'];
@@ -150,7 +149,7 @@ test('A37 item 6: amiodarone pop-up: "Cardiac arrest: administer IV undiluted as
   for (const id of ['amiodarone-1', 'amiodarone-2']) assert.ok(fileCard(id).details.every((line) => !line.trace_only), id + ': nothing trimmed from the pop-up');
 });
 
-test('A37 item 7: magnesium: card "Withhold amiodarone." and the dose; pop-up "Magnesium": "Withhold amiodarone.", the dose, the repeat sentence, the child pointer', () => {
+test('A37 item 7: magnesium: card "Withhold amiodarone." and the dose; pop-up "Magnesium": "Withhold amiodarone.", the dose, the repeat sentence (no child pointer since A49)', () => {
   const adult = arrest({ weight: '70' }).shock('Torsades');
   const card = adult.card('magnesium');
   assert.equal(card.title, 'Magnesium');
@@ -159,7 +158,7 @@ test('A37 item 7: magnesium: card "Withhold amiodarone." and the dose; pop-up "M
   assert.deepEqual(texts(card.details), ['Withhold amiodarone.', REPEAT]);
   const child = arrest({ weight: '20' }).shock('Torsades').card('magnesium');
   assert.deepEqual(texts(child.dose.lines), ['cell:magnesiumMmol=4']);
-  assert.deepEqual(texts(child.details), ['Withhold amiodarone.', REPEAT, POINTER]);
+  assert.deepEqual(texts(child.details), ['Withhold amiodarone.', REPEAT]);
   // The repeat sheet is unchanged (A27).
   adult.dose('magnesium', 10, 'mmol').advance(10000);
   assert.deepEqual(texts(adult.card('magnesium').doses.confirm), ['One dose is already recorded.', REPEAT]);

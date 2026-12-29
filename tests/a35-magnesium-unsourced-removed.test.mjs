@@ -12,7 +12,10 @@ const UNSOURCED = [/precipitation/i, /concurrent adrenaline infusion/i, /dilute[
 
 for (const weight of ['70', '20', '']) {
   test('A35: ' + (weight ? weight + ' kg' : 'no weight') + ', torsades, one dose: neither sentence anywhere on the magnesium card', () => {
-    const shown = JSON.stringify(arrest({ weight }).shock('Torsades').dose('magnesium', 10, 'mmol').card('magnesium'));
+    const { administration, ...card } = arrest({ weight }).shock('Torsades').dose('magnesium', 10, 'mmol').card('magnesium');
+    // A49: a child's "Administration" part quotes EAS 7.2 dilution 13 (a packaged page, to 10 ml). No adult has one.
+    assert.equal(administration !== undefined, weight === '20');
+    const shown = JSON.stringify(card);
     for (const pattern of UNSOURCED) assert.doesNotMatch(shown, pattern);
   });
 }

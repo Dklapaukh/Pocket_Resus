@@ -179,7 +179,7 @@ test('A12, A26, A30: RSI doses by column; "weight rounded up to the next column"
 test('A27, A34, A35, A9: magnesium card, pop-up, repeat and limit', () => {
   const p = person({ weight: '20' }).shock('Torsades').tap('[data-drug-info=magnesium]');
   assert.equal(p.text('#sheetTitle'), 'Magnesium');
-  assert.deepEqual(popUp(p), ['Withhold amiodarone.', '4 mmol IV', 'Repeat once if torsades de pointes recurs or persists.', 'Administration time: see EAS 7.2, dilution 13']);
+  assert.deepEqual(popUp(p), ['Withhold amiodarone.', '4 mmol IV · 4 ml (1 mmol/ml)', 'Repeat once if torsades de pointes recurs or persists.', '13. Magnesium IV 1 mmol/ml']); // A49
   p.close().tap('[data-support=magnesium]').wait(6 * SEC).tap('[data-support=magnesium]');
   assert.deepEqual(popUp(p), ['One dose is already recorded.', 'Repeat once if torsades de pointes recurs or persists.']);
   p.tap('[data-confirm-magnesium]').wait(6 * SEC);

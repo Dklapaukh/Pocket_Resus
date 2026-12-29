@@ -83,6 +83,7 @@ wording:
     noWeightDoseReference: Enter child weight for reference
     referenceOnly: Reference only
     childDose: "{dose} {unit} IV"
+    doseWithVolume: "{dose} · {volume}"
     recordDose: Record {dose} {unit} IV
     recordFluid: Record fluid…
     recordRepeat: Record repeat…
@@ -169,6 +170,7 @@ wording:
   references:
     guidelineName: EAS guideline {number}
     guidelineCode: EAS {code}
+    cpgCode: CPG EAS {code}
     guidelineTitle: EAS {code} {title} ↗
   weightHeader:
     buttonLabel: Pt weight (kg)

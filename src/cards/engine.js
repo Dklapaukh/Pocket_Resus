@@ -192,6 +192,16 @@ function detailsFor(details, patient) {
   return (details || []).filter(drawn).filter((line) => !('only' in line) || line.only === patient.who).map(showLine);
 }
 
+/* A49: the volume and preparation panel of a child's "Administration" pop-up, or null (adult, unusable weight, or a
+   band with no printed volume). */
+function administrationFor(part, cardFile, patient) {
+  if (!part || patient.who !== 'child') return null;
+  const volume = resolveCell(part.volume, cardFile, patient);
+  if (volume.kind !== 'cell') return null;
+  const { guideline, heading, steps } = part.panel;
+  return { volume, guideline, title: cardFile.guidelines[guideline].title, heading: showLine(heading), steps: steps.map(showLine) };
+}
+
 /* Every source the card shows (lines, dose lines, details), each once, in the order they appear. */
 function sourcesOf(parts) {
   const seen = [];
@@ -298,6 +308,8 @@ function drawCard(card, cardFile, session, nowMs, patient) {
   const lines = card.lines.filter(drawn).map(showLine);
   const dose = resolveDose(card.dose, cardFile, patient);
   const details = detailsFor(card.details, patient);
+  const administration = administrationFor(card.administration, cardFile, patient);
+  const administrationLines = administration ? [administration.volume, administration.heading, ...administration.steps] : [];
   const record = card.record ? { ...card.record, value: recordValue(card.record, dose) } : null;
   const count = card.record ? doseCount(session, card.record.drug) : 0;
   const last = card.record ? lastDose(session, card.record.drug) : undefined;
@@ -317,9 +329,10 @@ function drawCard(card, cardFile, session, nowMs, patient) {
     waiting: waitingFor(card, session),
     lock: 'lock_s' in card ? { seconds: card.lock_s, leftMs: lockLeft(card.lock_s, last, nowMs) } : null,
     details,
+    ...(administration ? { administration } : {}),
     pop_up_on_show: card.pop_up_on_show === true,
     manual_review: automatic && session.special === true,
-    sources: sourcesOf([...lines, ...(dose ? dose.lines : []), ...confirm, ...details]),
+    sources: sourcesOf([...lines, ...(dose ? dose.lines : []), ...confirm, ...details, ...administrationLines]),
   };
 }
 

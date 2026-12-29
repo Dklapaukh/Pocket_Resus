@@ -357,11 +357,15 @@ test('card fields: double-tap lock (A5) runs from the latest dose; a voided dose
 });
 
 test('card fields: details for this patient (only: child lines left out for an adult) and pop_up_on_show', () => {
-  const pointer = 'Administration time: see EAS 7.2, dilution 13';
-  assert.ok(texts(arrest({ weight: '20' }).shock('Torsades').card('magnesium').details).includes(pointer));
-  assert.ok(!texts(arrest({ weight: '70' }).shock('Torsades').card('magnesium').details).includes(pointer));
-  assert.ok(!texts(arrest().shock('Torsades').card('magnesium').details).includes(pointer), 'no weight: adult');
-  assert.ok(!texts(arrest({ weight: 'x' }).shock('Torsades').card('magnesium').details).includes(pointer), 'weight not valid');
+  // A49 removed the only child-only line from the real file, so one is added to a copy to keep "only: child" checked.
+  const pointer = 'A line for a child only';
+  const file = structuredClone(CARDS);
+  file.cards.find((card) => card.id === 'magnesium').details.push({ app_text: pointer, only: 'child' });
+  const magnesium = (weight) => texts(arrest({ weight, file }).shock('Torsades').card('magnesium').details);
+  assert.ok(magnesium('20').includes(pointer));
+  assert.ok(!magnesium('70').includes(pointer));
+  assert.ok(!magnesium('').includes(pointer), 'no weight: adult');
+  assert.ok(!magnesium('x').includes(pointer), 'weight not valid');
   assert.equal(arrest().noShock('PEA').card('fluids').pop_up_on_show, true);
   assert.equal(arrest().card('adrenaline').pop_up_on_show, false);
   assert.deepEqual(arrest().card('cpr-clock').details, []);
@@ -371,7 +375,7 @@ test('card fields: sources are every source the card shows, each once, in order'
   // A37: the adrenaline lead-ins are trace-only, so a child's card shows no EAS 3.14 line (the adult dose line is EAS 3.14 p1).
   assert.deepEqual(arrest().card('adrenaline').sources, ['EAS 3.14 p1', 'EAS 14.3 p2']);
   assert.deepEqual(arrest({ weight: '15' }).card('adrenaline').sources, ['EAS 7.2 p5, p8, p10, p12, p14', 'EAS 14.3 p2']);
-  assert.deepEqual(arrest({ weight: '20' }).shock('Torsades').card('magnesium').sources, ['EAS 3.14 p2', 'EAS 7.2 p7, p9, p11, p13, p15', 'Owner ruling A34 · EAS 7.2 p4-5']);
+  assert.deepEqual(arrest({ weight: '20' }).shock('Torsades').card('magnesium').sources, ['EAS 3.14 p2', 'EAS 7.2 p7, p9, p11, p13, p15', 'EAS 7.2 p11, p13, p15', 'EAS 7.2 p4', 'EAS 7.2 p5']);
 });
 
 /* ---------- Special-situation switch ---------- */

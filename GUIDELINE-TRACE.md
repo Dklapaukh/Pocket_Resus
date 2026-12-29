@@ -25,6 +25,7 @@ independent statement in `tests/helpers/approved-model.mjs`; the tests named are
 |---|---|---|---|
 | Child adrenaline, first amiodarone, magnesium | Looked up by band | EAS 7.2 p5, p8, p10, p12, p14; magnesium p7, p9, p11, p13, p15 | `cards-rule-file` |
 | Child magnesium, 5 and 10 kg bands | No number: "Seek clinical advice" | EAS 7.2 p7, p9 print "-" | A9 |
+| Child magnesium "Administration" pop-up, 20 to 40 kg bands | Volume beside the dose ("4 ml (1 mmol/ml)", 6, 8) and, below, a panel "Paediatric Equipment and Drug Doses", "CPG EAS 7.2" with "13. Magnesium IV 1 mmol/ml" and its three sentences, word for word. 5 and 10 kg: neither | EAS 7.2 p4, p5 (preparation), p11, p13, p15 (volumes) | A49. `a49`, `cards-rule-file` |
 | Child second amiodarone dose | No number: "Seek clinical advice" | EAS 3.14 p1: "See the paediatric drug dose tables for a child"; EAS 7.2 prints one amiodarone dose per band, not marked first or second | A10, D9. `a33` |
 | Adult adrenaline, amiodarone, magnesium, fluids | Guideline sentence as printed: "1 mg IV for an adult.", "300 mg IV for an adult.", "150 mg IV for an adult.", "10 mmol (2.5 g) over 1-2 minutes for an adult.", "1-2 litres IV for an adult." Also shown when no weight is entered (D11, A36). A tap records the number printed in the sentence | EAS 3.14 p1, p2 | `a23`, `a27`, `a36` |
 | Adult doses above 40 kg | Threshold | EAS 7.2 p1-2 "Children weighing greater than 40 kg can usually be administered adult doses, but clinical judgement must be used…"; EAS 14.3 p2 "rounded to 50 kg or more" | D11: the caution is not shown; the pop-up label is "Adult dose reference · CPG weight band above 40 kg" |
@@ -82,7 +83,7 @@ D1 to D8 are resolved: the app follows the guideline as rows A20 to A31 say. Wha
 | D7 | Age in whole years; weight in whole kg | The headings are whole years; nothing is said about part years |
 | D8 | An adult's weight is rounded up to the next RSI column, and the pop-up says so | EAS 9.3 p2 prints the columns; no rounding rule for adult weight |
 | D9 | A child's second amiodarone dose: "Seek clinical advice", no number | EAS 3.14 p1 sends the reader to the tables; EAS 7.2 prints one amiodarone dose per band, not marked first or second |
-| D10 | Child magnesium: no administration time, a pointer to EAS 7.2 dilution 13 | EAS 7.2 p4-5: "…administer the volume from the tables IV over approximately 15 minutes, preferably into a running line." |
+| D10 | Child magnesium: the volume and the dilution show only in the "Administration" pop-up, not on the main screen or the torsades confirmation (A49; reverses A34, whose pointer line is gone) | EAS 7.2 p4-5 and p11, p13, p15 print them |
 | D11 | Adult doses above 40 kg and with no weight, labelled "CPG weight band above 40 kg"; the caution is not shown | EAS 7.2 p1-2: "…clinical judgement must be used if the dose may be potentially harmful… If there is any doubt, a paediatric dose should be administered." |
 | D12 | The adult magnesium dilution and the adrenaline-line warning are left out | They are credited to EAS 14.27, which is not packaged |
 | D13 | The amiodarone dose is shown before it is due, with the button grey and the condition on it (A43, A46) | EAS 3.14 p1 gives the dose after three, then six, shocks in VF or VT |

@@ -31,8 +31,7 @@ test('A27: the torsades pop-up lines in the file; A37 draws "Withhold amiodarone
   assert.deepEqual(texts(mg.details), ['Withhold amiodarone.', REPEAT]);
   assert.equal(mg.title, 'Magnesium');
   assert.deepEqual(fileLines('magnesium', 'details'), [TORSADES[0] + ' [trace]', TORSADES[1], TORSADES[2] + ' [trace]',
-    '10 mmol (2.5 g) over 1-2 minutes for an adult. [trace]', 'See the paediatric drug dose tables for a child. [trace]', REPEAT,
-    'Administration time: see EAS 7.2, dilution 13 [app]']);
+    '10 mmol (2.5 g) over 1-2 minutes for an adult. [trace]', 'See the paediatric drug dose tables for a child. [trace]', REPEAT]);
 });
 
 test('A27: after one dose the repeat asks "One dose is already recorded." (app text) then the repeat sentence; two doses complete', () => {
