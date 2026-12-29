@@ -44,6 +44,13 @@ test('two approved changes on neighbouring lines are judged one by one', () => {
   assert.deepEqual([found.counts, found.unexplained], [{ X1: 1, X2: 1 }, []]);
 });
 
+test('a new line beside a changed line is split between the rules, and one bad line spoils the whole change', () => {
+  const extra = { row: 'X3', accepts: (h) => !h.removed.length && h.added.join() === '<p>back</p>' };
+  const run = (after) => compareSteps([step('<b>old</b>', {})], [step(after, {})], [swap, extra]);
+  assert.deepEqual(run('<p>back</p><b>new</b>').counts, { X3: 1, X1: 1 });
+  assert.equal(run('<p>back</p><b>wrong</b>').unexplained.length, 1);
+});
+
 test('a different saved value, tap, undo copy or number of steps is reported', () => {
   const report = (a, b) => compareSteps(a, b, []).unexplained.map((u) => u.surface);
   assert.deepEqual(report([step('', { dose: 1 })], [step('', { dose: 2 })]), ['stored']);

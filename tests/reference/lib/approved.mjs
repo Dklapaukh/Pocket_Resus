@@ -46,15 +46,29 @@ export function hunks(a, b) {
   return out;
 }
 
-/* Which rule accepts this change? Tried whole first; if the same number of lines went as came, also line by line
-   (two approved changes can touch neighbouring lines). Returns the rows that accept it, or null. */
+/* Which rules accept this change? Tried whole first. If no rule takes it whole, it is cut into consecutive pieces that
+   must each be accepted (two approved changes can touch neighbouring lines). Returns the rows used, or null. */
 function acceptedBy(hunk, rules, ctx) {
-  const one = (h) => rules.find((rule) => (!rule.surfaces || rule.surfaces.includes(ctx.surface)) && rule.accepts(h, ctx))?.row;
+  const { removed, added } = hunk;
+  const one = (piece) => rules.find((rule) => (!rule.surfaces || rule.surfaces.includes(ctx.surface)) && rule.accepts(piece, ctx))?.row;
   const whole = one(hunk);
   if (whole) return [whole];
-  if (hunk.removed.length !== hunk.added.length || hunk.removed.length < 2) return null;
-  const rows = hunk.removed.map((line, i) => (line === hunk.added[i] ? '' : one({ removed: [line], added: [hunk.added[i]] })));
-  return rows.every((row) => row !== undefined) ? rows.filter(Boolean) : null;
+  if (removed.length * added.length > 900 || removed.length + added.length > 60) return null;
+  const tried = new Map();
+  const from = (i, j) => {
+    if (i === removed.length && j === added.length) return [];
+    const key = i + ',' + j;
+    if (tried.has(key)) return tried.get(key);
+    tried.set(key, null);
+    for (let x = i; x <= removed.length; x++) for (let y = j; y <= added.length; y++) {
+      if (x === i && y === j) continue;
+      const row = one({ removed: removed.slice(i, x), added: added.slice(j, y) });
+      const rest = row && from(x, y);
+      if (rest) { tried.set(key, [row, ...rest]); return tried.get(key); }
+    }
+    return null;
+  };
+  return from(0, 0);
 }
 
 /* The saved session split up for comparing: the session itself, and each older copy kept for Undo. The copies repeat
@@ -67,17 +81,21 @@ function savedParts(text) {
 }
 
 /* Compare the steps of one case. rules: the approved differences, each { row, surfaces?, accepts(hunk, ctx) }.
-   ctx = { surface, label (the tap), session and oldSession (the saved session now), memory (an empty object per case) }.
+   ctx = { surface, before and after (its whole text), label (the tap), session and oldSession (the saved session now),
+   memory (an empty object per case) }.
+   eachStep(ctx), if given, runs first at every step, so rules can remember what was tapped before.
    Returns { counts: { row: times used }, unexplained: [{ step, label, surface, removed, added }] }. */
-export function compareSteps(oldSteps, newSteps, rules) {
+export function compareSteps(oldSteps, newSteps, rules, eachStep = () => {}) {
   const counts = {}, unexplained = [], memory = {}, known = new Set();
   const compare = (before, after, ctx, step) => {
     if (before === after) return;
-    const key = ctx.surface + '\u0000' + before + '\u0000' + after;
-    if (known.has(key)) return;
+    // A closed pop-up keeps its last content, unseen: once judged while open, it is not judged again when it closes.
+    const isOpen = (text) => /\|open=true/.test(text), plain = (text) => (ctx.surface === 'sheet' ? text.replace(/\|open=(true|false)/, '') : text);
+    const key = ctx.surface + '\u0000' + plain(before) + '\u0000' + plain(after);
+    if (known.has(key) && isOpen(before) === isOpen(after)) return;
     let clean = true;
     for (const hunk of hunks(lines(before), lines(after))) {
-      const rows = acceptedBy(hunk, rules, ctx);
+      const rows = acceptedBy(hunk, rules, { ...ctx, before, after });
       if (rows) for (const row of rows) counts[row] = (counts[row] || 0) + 1;
       else { clean = false; unexplained.push({ step, label: ctx.label, surface: ctx.surface, ...hunk }); }
     }
@@ -91,6 +109,7 @@ export function compareSteps(oldSteps, newSteps, rules) {
       saved = { old: savedParts(last[0]), now: savedParts(last[1]) };
     }
     const about = { label: now.label, session: saved.now.session, oldSession: saved.old.session, memory };
+    eachStep(about);
     if (last[0] !== last[1]) {
       const [a, b] = [saved.old.parts, saved.now.parts];
       if (a.length !== b.length) unexplained.push({ step: i + 1, label: now.label, surface: 'stored', removed: [`${a.length - 1} undo copies`], added: [`${b.length - 1} undo copies`] });
@@ -108,9 +127,9 @@ export function compareSteps(oldSteps, newSteps, rules) {
 
 /* Worker job: play one case on both versions, compare, and return the new version's case encoded for the recording. */
 export async function compareCase(newDir, { oldDir, approvedFile }, id) {
-  const { rules } = await import(pathToFileURL(approvedFile).href);
+  const { rules, eachStep } = await import(pathToFileURL(approvedFile).href);
   const was = await playFull(oldDir, id), now = await playFull(newDir, id);
   const encode = (played) => encodeCase(played.info, played.steps, SCREEN_SURFACES, SAVED_SURFACES);
-  const { counts, unexplained } = compareSteps(was.steps, now.steps, rules);
+  const { counts, unexplained } = compareSteps(was.steps, now.steps, rules, eachStep);
   return { ...encode(now), old: encode(was), counts, unexplainedCount: unexplained.length, unexplained: unexplained.slice(0, 20) };
 }
