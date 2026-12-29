@@ -16,6 +16,8 @@
        are ignored, nothing else;
      - app text ({app_text}) is never a dose unless an owner ruling is cited;
      - a dose taken from a table names a table and column that exist;
+     - the weight-from-age card's "older_ages" (A41: a set weight for the age after the weight table) starts at the
+       next age after the table's last, is a whole number of kg above the table's last weight, and has a source;
      - every card of a group can show: no earlier card of the group matches whenever it does (step C3);
      - a card that records "the dose shown" has an adult line that starts with the number and unit it records
        (DECISIONS.md section 8, before C4), so a reworded line cannot quietly record nothing;
@@ -26,6 +28,7 @@
    The phone never runs it; the tests do (and the rules editor will). */
 
 import { FILES, readFilePart } from '../rules/parse.js';
+import { BAND_TABLE } from './engine.js';
 
 // The names at the top of a card file, in this order (anything missing, extra or out of order is refused).
 export const FILE_NAMES = FILES.cards.parts;
@@ -43,7 +46,7 @@ export const VALUE_CONDITIONS = ['latest_rhythm', 'latest_rhythm_not', 'shocks_a
 
 // Every field a card may have. The first five are required.
 const REQUIRED_FIELDS = ['id', 'title', 'place', 'show_when', 'lines'];
-const CARD_FIELDS = [...REQUIRED_FIELDS, 'group', 'shock_without_rhythm', 'wait', 'dose', 'record', 'timer', 'repeat', 'details', 'pop_up_on_show', 'lock_s', 'note'];
+const CARD_FIELDS = [...REQUIRED_FIELDS, 'group', 'shock_without_rhythm', 'wait', 'dose', 'record', 'timer', 'repeat', 'details', 'pop_up_on_show', 'lock_s', 'older_ages', 'note'];
 
 // Wide limits that block the impossible. They are not clinical opinions.
 const LIMITS = { shocks: [1, 100], doses: [1, 20], timerMin: [1, 60], lockS: [0, 600], repeatMax: [1, 20] };
@@ -169,6 +172,7 @@ export function checkCardFile(file, guidelineText) {
   const shockList = file.settings?.rhythms?.shock;
   const context = { guidelines, guidelineText, tables, rhythms, shockRhythms: new Set(Array.isArray(shockList) ? shockList : []), problem };
   checkCards(file.cards, context);
+  checkOlderAges(file, context);
   checkChecklists(file.checklists, context);
   return problems;
 }
@@ -323,6 +327,34 @@ function checkCards(cards, context) {
     if (new Set(places).size > 1) problem('cards', 'the cards of group "' + group + '" must all have the same place');
   }
   checkGroupOrder(cards, problem);
+}
+
+/* older_ages (A41): { ageYears: [first, last], kg, source }, on the card weight-from-age only, and that card must have
+   it. It carries on from the weight table: the ages start one year after the table's last, and the weight is above
+   the table's last (the app treats anything above that as an adult weight). */
+function checkOlderAges({ cards, tables }, context) {
+  if (!Array.isArray(cards)) return;
+  const report = context.problem;
+  cards.forEach((card, i) => {
+    if (!isMap(card)) return;
+    const where = 'cards[' + i + ']' + (isText(card.id) ? ' (' + card.id + ')' : '') + '.older_ages';
+    if (card.id !== 'weight-from-age') {
+      if ('older_ages' in card) report(where, 'only the card weight-from-age may have this field');
+      return;
+    }
+    const older = card.older_ages;
+    if (!isMap(older) || Object.keys(older).sort().join() !== 'ageYears,kg,source') { report(where, 'must be { ageYears: [first, last], kg: <weight>, source: <ruling and page> }'); return; }
+    checkSourceOnly(older.source, where + '.source', context, {});
+    const band = tables?.[BAND_TABLE];
+    const lastRow = Array.isArray(band?.rows) ? band.rows.at(-1) : null;
+    const lastAge = lastRow?.ageYears?.[1];
+    const lastKg = lastRow?.[band?.key];
+    if (!Number.isInteger(lastAge) || !Number.isInteger(lastKg)) { report(where, 'needs the table "' + BAND_TABLE + '" with ages and weights to carry on from'); return; }
+    const ages = older.ageYears;
+    if (!(Array.isArray(ages) && ages.length === 2 && ages.every(Number.isInteger) && ages[0] <= ages[1])) report(where + '.ageYears', 'must be two whole ages, [first, last] (found ' + show(ages) + ')');
+    else if (ages[0] !== lastAge + 1) report(where + '.ageYears', 'must start at ' + (lastAge + 1) + ', the next age after the weight table (found ' + ages[0] + ')');
+    if (!(Number.isInteger(older.kg) && older.kg > lastKg)) report(where + '.kg', 'must be a whole number of kg above ' + lastKg + ', the last weight in the table (found ' + show(older.kg) + ')');
+  });
 }
 
 /* Group order (DECISIONS.md section 8, "before C3"). The engine shows only the FIRST matching card of a group, in file

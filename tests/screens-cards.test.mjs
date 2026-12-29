@@ -149,8 +149,8 @@ test('A25: a weight saved with a decimal by an older version is kept and still f
   assert.equal(person({ savedState: JSON.stringify(old), start: false }).card('Adrenaline')[1], '0.2 mg IV');
 });
 
-test('A16, A25: weight from age by whole year, 0 for under 1 year; 14 is adult; part years are refused', () => {
-  const expected = { 0: 5, 1: 10, 2: 20, 5: 20, 6: 30, 10: 30, 11: 40, 13: 40 };
+test('A16, A25, A41: weight from age by whole year, 0 for under 1 year; 14 is 50 kg; part years are refused', () => {
+  const expected = { 0: 5, 1: 10, 2: 20, 5: 20, 6: 30, 10: 30, 11: 40, 13: 40, 14: 50 };
   for (const [age, kg] of Object.entries(expected)) {
     const p = person({ start: false }).tap('[data-action=weight]');
     p.app.type('#ageInput', age);
@@ -159,7 +159,7 @@ test('A16, A25: weight from age by whole year, 0 for under 1 year; 14 is adult; 
     assert.match(p.saved().weightSource, age === '0' ? /^Estimated from age under 1 year · / : /^Estimated from age \d+ years? · /);
   }
   const p = person({ start: false }).tap('[data-action=weight]');
-  for (const [age, says] of [['14', 'Age 14: adult. Enter the weight.'], ['5.5', 'Enter a whole number of years, from 0 (under 1 year) to 14.'], ['15', 'Enter a whole number of years, from 0 (under 1 year) to 14.'], ['', 'Enter a whole number of years, from 0 (under 1 year) to 14.']]) {
+  for (const [age, says] of [['5.5', 'Enter a whole number of years, from 0 (under 1 year) to 14.'], ['15', 'Enter a whole number of years, from 0 (under 1 year) to 14.'], ['', 'Enter a whole number of years, from 0 (under 1 year) to 14.']]) {
     p.app.type('#ageInput', age);
     p.tap('[data-action=estimate]');
     assert.equal(p.text('#sheetError'), says, age);

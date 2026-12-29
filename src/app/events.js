@@ -49,10 +49,7 @@ import { st } from './state.js';
 /* Weight, start time and earlier-count forms validate before committing. */
 function estimateWeight() {
   const typed = $('ageInput').value, w = R.estimate(typed);
-  if (w === null) // A16: age 14 = adult, no weight is filled
-    return error(R.wholeAge(typed) === R.RULES.settings.adultAgeYears
-      ? T('errors.ageAdult', { age: R.wholeAge(typed) })
-      : T('errors.ageEstimate', { maxAge: R.RULES.settings.adultAgeYears }));
+  if (w === null) return error(T('errors.ageEstimate', { maxAge: R.RULES.settings.adultAgeYears }));
   $('weightInput').value = w;
   st.sheetContext.source = T('weightSources.estimated', { age: R.ageInWords(R.wholeAge(typed)) });
   $('weightBasis').textContent = st.sheetContext.source;

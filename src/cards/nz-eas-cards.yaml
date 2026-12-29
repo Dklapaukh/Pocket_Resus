@@ -1,4 +1,4 @@
-about: "CARD RULE FILE: NZ EAS clinical practice guidelines (packaged exports 24 September 2026), written as cards (CARDS-DESIGN.md, owner decisions 5, 17 and 20). One card is one guideline instruction the app acts on. Every guideline sentence is copied word for word from the cited page, and the card checker (src/cards/check.js) compares it with the packaged PDF text. App text (the app's own words) is marked app_text. The EAS 7.2 and EAS 9.3 tables are copied unchanged and checked value by value by tests/cards-rule-file.test.mjs. Approved rows A20 to A37, A43, A44 and A46 are written in (DECISIONS.md section 7; A33 withdrawn, decision 23c). A guideline sentence marked trace_only is kept here for audit and is never drawn on screen (owner decision 22, every one listed in A37); the checker still compares it with the PDF. The card engine (src/cards/engine.js) reads this file for every screen. Do not change a value without the owner's approval as an A-row."
+about: "CARD RULE FILE: NZ EAS clinical practice guidelines (packaged exports 24 September 2026), written as cards (CARDS-DESIGN.md, owner decisions 5, 17 and 20). One card is one guideline instruction the app acts on. Every guideline sentence is copied word for word from the cited page, and the card checker (src/cards/check.js) compares it with the packaged PDF text. App text (the app's own words) is marked app_text. The EAS 7.2 and EAS 9.3 tables are copied unchanged and checked value by value by tests/cards-rule-file.test.mjs. Approved rows A20 to A37, A41, A43, A44 and A46 are written in (DECISIONS.md section 7; A33 withdrawn, decision 23c). A guideline sentence marked trace_only is kept here for audit and is never drawn on screen (owner decision 22, every one listed in A37); the checker still compares it with the PDF. The card engine (src/cards/engine.js) reads this file for every screen. Do not change a value without the owner's approval as an A-row."
 guidelines:
   "3.14":
     title: Cardiac Arrest
@@ -263,7 +263,8 @@ cards:
     show_when: [on_request]
     lines:
       - {text: "If the weight is not known, it can be estimated from the child’s age using formulae, noting that the formulae are a guide only and tend to underestimate true weight.", source: EAS 7.2 p1}
-    note: "A31 caption sentence. Weight from age uses the eas72 table headings (decision 8, A16): the 'heading' column as printed and 'ageYears' (first and last whole year; 0 means under 1 year). Age is whole years only (A25, D7); age 14 is adult. The look-up is code. Opened from the weight sheet (owner decision 23e) and the Tube sizes age box. A37 item 14: the caption is unchanged."
+    older_ages: {ageYears: [14, 14], kg: 50, source: "Owner ruling A41 · EAS 7.2 p1"}
+    note: "A31 caption sentence. Weight from age uses the eas72 table headings (decision 8, A16): the 'heading' column as printed and 'ageYears' (first and last whole year; 0 means under 1 year). Age is whole years only (A25, D7). 'older_ages' (A41): the age after the table's last heading, and its set weight: 14 years fills 50 kg, so adult (14 x 3 = 42, rounded up to 50, owner ruling). The look-up is code. Opened from the weight sheet (owner decision 23e) and the Tube sizes age box. A37 item 14: the caption is unchanged."
   - id: tubes-lma
     title: "Tube sizes & age criteria"
     place: guidance
@@ -277,7 +278,7 @@ cards:
         - {table: eas72, column: ettLengthCm, source: "EAS 7.2 p6, p8, p10, p12, p14"}
         - {table: eas72, column: lmaSize, source: "EAS 7.2 p6, p8, p10, p12, p14"}
         - {table: eas72, column: lmaCuffMl, source: "EAS 7.2 p6, p8, p10, p12, p14"}
-    note: "A31: the caution sentence word for word. A15, A18: cuffed ETT size(s), length at lips, LMA size and cuff from the EAS 7.2 band table. The adult line is today's wording (A18, decision 2: over 40 kg is adult; decision 8: age 14 is adult). The labels ('Cuffed ETT:', 'Length at lips:', 'LMA size ... cuff ... mL') are app text."
+    note: "A31: the caution sentence word for word. A15, A18: cuffed ETT size(s), length at lips, LMA size and cuff from the EAS 7.2 band table. The adult line is today's wording (A18, decision 2: over 40 kg is adult; A41: age 14 is 50 kg, so adult). The labels ('Cuffed ETT:', 'Length at lips:', 'LMA size ... cuff ... mL') are app text."
   - id: rsi
     title: RSI dose references
     place: guidance

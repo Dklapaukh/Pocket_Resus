@@ -71,6 +71,9 @@ test('EAS 7.2 table (card file): weight from age, read from the headings (decisi
   assert.deepEqual(rows[0].ageYears, [0, 0]);
   rows.forEach((row, i) => { if (i) assert.equal(row.ageYears[0], rows[i - 1].ageYears[1] + 1, row.maxKg + ' kg'); });
   assert.equal(rows.at(-1).ageYears[1], RULES.settings.adultAgeYears - 1);
+  // A41: the card weight-from-age carries on with the adult age itself, at 50 kg.
+  assert.deepEqual(FILE.cards.find((c) => c.id === 'weight-from-age').older_ages,
+    { ageYears: [RULES.settings.adultAgeYears, RULES.settings.adultAgeYears], kg: 50, source: 'Owner ruling A41 · EAS 7.2 p1' });
   assert.deepEqual(rows.map((row) => [row.ageYears[1], row.maxKg]), [[0, 5], [1, 10], [5, 20], [10, 30], [13, 40]]);
 });
 

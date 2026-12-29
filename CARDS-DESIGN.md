@@ -17,7 +17,7 @@ cards show now?"; the editor (E2) will be "tap a card, change a field, see what 
 | 8 | "Potentially reversible causes of PEA include:" and the eight causes | 3.14 p13 | D5 | reversible causes |
 | 9 | Trauma sentence and the special-situation headings | 3.14 p1, p16–18 | D6 (A29) | special situations |
 | 10 | Weight rounded up to 5, 10, 20, 30, 40 kg; over 40 kg adult doses | 7.2 p1–2 | decision 2; D7; D11 B | look-up (code) |
-| 11 | Weight from the band headings ("5 kg / less than one year" … "40 kg / 11-13 years") | 7.2 p5–14 | D7; decision 8 | weight from age |
+| 11 | Weight from the band headings ("5 kg / less than one year" … "40 kg / 11-13 years") | 7.2 p5–14; age 14: p1 | D7; A41 | weight from age |
 | 12 | Cuffed ETT size, length at lips, LMA size and cuff; caution sentence | 7.2 p1, p6–14 | D6 (A31) | tubes and LMA |
 | 13 | Adrenaline preparation (undiluted ≥ 50 kg; 1 mg to 10 ml ≤ 40 kg) | 14.3 p2 | D6 (A28) | adrenaline details |
 | 14 | Amiodarone contraindications; "administer IV undiluted as a bolus." | 14.4 p1, p3 | D6 (A28) | amiodarone details |
@@ -51,6 +51,7 @@ The checker is `src/cards/check.js` (README "Code map").
 | `details` | the "Administration ⓘ" pop-up: `{text, source}` lines |
 | `pop_up_on_show` | open `details` each time a rhythm is recorded that brings this card (fluids, every time PEA is recorded); needs at least one `details` line |
 | `lock_s` | double-tap lock after recording (app mechanic, A5) |
+| `older_ages` | card `weight-from-age` only (A41): `{ageYears: [first, last], kg, source}`, a set weight for the age after the weight table. The ages carry straight on from the table and the weight is above its last |
 | `note` | plain-English note for the owner; never shown |
 
 **Trace-only lines** (decision 22, step C4): a guideline line marked `trace_only: true` (in `lines`, a `dose`

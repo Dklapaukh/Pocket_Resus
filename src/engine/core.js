@@ -138,15 +138,22 @@ export function wholeAge(age) {
   return /^\d+$/.test(text) && Number(text) <= SETTINGS.maxAgeYears ? Number(text) : null;
 }
 
-/* Weight from age, read from the EAS 7.2 table headings ("20 kg / 2-5 years"; A16). null when no heading covers it. */
+// The card file's set weight for the age after the last table heading (A41): { ageYears: [first, last], kg }.
+const OLDER_AGES = RULES.cards.cards.find((card) => card.id === 'weight-from-age').older_ages;
+
+// Every age that fills a weight, youngest first: the table headings, then the older age.
+const AGE_ROWS = [...BANDS.rows.map((row) => ({ ageYears: row.ageYears, kg: bandKg(row) })), OLDER_AGES];
+
+/* Weight from age: the EAS 7.2 table headings ("20 kg / 2-5 years"; A16), then 14 years (A41). null when neither
+   covers the age. */
 export function estimate(age) {
   const years = wholeAge(age);
   if (years === null) return null;
-  const row = BANDS.rows.find(({ ageYears: [first, last] }) => years >= first && years <= last);
-  return row ? bandKg(row) : null;
+  const row = AGE_ROWS.find(({ ageYears: [first, last] }) => years >= first && years <= last);
+  return row ? row.kg : null;
 }
 
-/* True for an age above every heading (14 and over is adult, owner decision 8). */
+/* True for an age that is adult (14 and over), whether or not a weight is filled for it. */
 export function adultAge(age) {
   const years = wholeAge(age);
   return years !== null && years >= SETTINGS.adultAgeYears;
@@ -157,14 +164,12 @@ export function ageInWords(years) {
   return years === 0 ? wording('ages.underOne') : years === 1 ? wording('ages.one') : wording('ages.many', { age: years });
 }
 
-/* The list under the age box, built from the table headings: "Under 1 year: 5 kg. 1 year: 10 kg. 2–5 years: 20 kg. ..." */
+/* The list under the age box: "Under 1 year: 5 kg. 1 year: 10 kg. 2–5 years: 20 kg. ... 14 years: 50 kg." */
 export function ageBandList() {
-  const rows = BANDS.rows.map((row) => {
-    const [first, last] = row.ageYears;
+  return AGE_ROWS.map(({ ageYears: [first, last], kg }) => {
     const ages = last === 0 ? wording('ages.underOneStart') : first === last ? ageInWords(first) : wording('ages.range', { from: first, to: last });
-    return wording('ages.bandWeight', { ages, kg: bandKg(row) });
-  });
-  return [...rows, wording('ages.adult', { ages: ageInWords(SETTINGS.adultAgeYears) })].join(' ');
+    return wording('ages.bandWeight', { ages, kg });
+  }).join(' ');
 }
 
 /* ---------- Events ---------- */

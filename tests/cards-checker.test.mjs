@@ -216,6 +216,33 @@ for (const [name, plant, pattern] of BAD) {
   });
 }
 
+// A41: "older_ages" on the card weight-from-age, checked on the real card file.
+const REAL_TEXT = readFileSync(new URL('src/cards/nz-eas-cards.yaml', ROOT), 'utf8');
+const olderAges = (file) => card(file, 'weight-from-age').older_ages;
+const BAD_OLDER_AGES = [
+  ['the field left out', (f) => { delete card(f, 'weight-from-age').older_ages; }, /must be \{ ageYears/],
+  ['an unknown field inside it', (f) => { olderAges(f).note = 'x'; }, /must be \{ ageYears/],
+  ['no source', (f) => { delete olderAges(f).source; }, /must be \{ ageYears/],
+  ['an empty source', (f) => { olderAges(f).source = ''; }, /older_ages\.source: needs a source/],
+  ['a gap after the table', (f) => { olderAges(f).ageYears = [15, 15]; }, /must start at 14/],
+  ['an overlap with the table', (f) => { olderAges(f).ageYears = [13, 14]; }, /must start at 14/],
+  ['a part year', (f) => { olderAges(f).ageYears = [14, 14.5]; }, /must be two whole ages/],
+  ['ages the wrong way round', (f) => { olderAges(f).ageYears = [14, 13]; }, /must be two whole ages/],
+  ['a part kg', (f) => { olderAges(f).kg = 50.5; }, /older_ages\.kg: must be a whole number of kg above 40/],
+  ['a weight not above the table', (f) => { olderAges(f).kg = 40; }, /older_ages\.kg: must be a whole number of kg above 40/],
+  ['the field on another card', (f) => { card(f, 'adrenaline').older_ages = { ...olderAges(f) }; }, /\(adrenaline\)\.older_ages: only the card weight-from-age/],
+];
+
+test('A41: the real card file passes with its older_ages', () => assert.deepEqual(check(readCardFile(REAL_TEXT)), []));
+
+for (const [name, plant, pattern] of BAD_OLDER_AGES) {
+  test('A41 older_ages refused: ' + name, () => {
+    const file = readCardFile(REAL_TEXT);
+    plant(file);
+    assert.match(check(file).join('\n'), pattern);
+  });
+}
+
 test('at least 30 deliberately bad card files are refused', () => {
   assert.ok(BAD.length >= 30);
 });

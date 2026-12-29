@@ -120,7 +120,6 @@ wording:
     many: "{age} years"
     range: "{from}–{to} years"
     bandWeight: "{ages}: {kg} kg."
-    adult: "{ages}: adult."
   rhythmCheckTitles:
     shock: Shock delivered
     noshock: No shock · rhythm check
@@ -462,7 +461,6 @@ wording:
     timeInFuture: Enter a valid time that is not in the future.
     weight: Enter a whole number of kg above zero and no more than {maxKg} kg.
     ageEstimate: Enter a whole number of years, from 0 (under 1 year) to {maxAge}.
-    ageAdult: "Age {age}: adult. Enter the weight."
 notes:
   settings: Settings of the app itself. The only clinical one is the two-minute CPR cycle (EAS 3.14 p1, card cpr-clock).
   settings.timing.checklistPromptMinLeftMs: offer the checklist only while at least 1 min 30 s of the cycle remains
@@ -472,7 +470,7 @@ notes:
   settings.timing.adrenalineHighlightMs: "The adrenaline card is highlighted from this long before the adrenaline review is due, and while it is overdue: 30 seconds."
   settings.undoSteps: "How many actions \"Undo last action\" can take back (A39, owner decision 28)."
   settings.maxWeightKg: Highest weight accepted.
-  settings.adultAgeYears: "An age from this up is an adult: no weight is filled (owner decision 8)."
+  settings.adultAgeYears: "An age from this up is an adult (owner decision 8). It is also the oldest age the weight pop-up takes: that age fills the set weight on the card weight-from-age (A41)."
   settings.maxAgeYears: Highest age accepted in the Tube sizes box.
   settings.maxRecordableJ: A recorded energy must be above 0 and no more than this.
   settings.maxEarlierAmiodarone: "Most earlier amiodarone doses offered on \"Events before this app\"."
