@@ -87,6 +87,7 @@ test('settings: the two-minute cycle equals the guideline sentence; thresholds, 
   assert.deepEqual(s.timing, { cprCycleMs: 120000, checklistPromptMinLeftMs: 90000, overdueShownAfterMs: 1000, prepareAtMs: 15000, warningAtMs: 30000, adrenalineHighlightMs: 30000 });
   assert.deepEqual([s.undoSteps, s.maxWeightKg, s.adultAgeYears, s.maxAgeYears, s.maxRecordableJ, s.maxEarlierCount, s.maxEarlierAmiodarone], [10, 500, 14, 120, 1000, 100, 2]);
   assert.equal(s.maxEarlierAmiodarone, Math.max(...RULES.cards.cards.filter((c) => c.group === 'amiodarone').map((c) => c.repeat.max)));
+  assert.equal(s.ageTapPauseMs, 1000); // A54
   assert.deepEqual(s.correctionRhythms.noshock, ['PEA', 'Asystole', 'Unknown']);
   for (const [kind, rhythms] of Object.entries(RULES.cards.settings.rhythms)) for (const rhythm of rhythms) assert.ok(s.correctionRhythms[kind].includes(rhythm), kind + ' ' + rhythm);
   assert.ok(s.medicineUnits.includes('mg') && s.medicineUnits.includes('mmol') && s.medicineUnits.includes('mL'));

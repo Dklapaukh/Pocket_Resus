@@ -14,6 +14,7 @@ export const st = {
   checklist: 'arrest',
   checkReturn: 'live',
   sheetContext: null,
+  ageTapAt: null, // when an age button last saved a weight (A54)
   toastTimeout: undefined,
   installPrompt: null,
   storageOK: true,

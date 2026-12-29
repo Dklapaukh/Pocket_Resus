@@ -31,8 +31,8 @@ function newApp(savedState = null) {
     lines: (selector) => [...doc.querySelectorAll(selector)].map((el) => el.textContent.replace(/\s+/g, ' ').trim()),
     open: () => doc.querySelector('#sheet').hasAttribute('open'),
     weight: () => p.tap('[data-action=weight]'),
-    // Tap the age button with these words.
-    age(words) { return p.tap([...doc.querySelectorAll('#sheet .age-bands button')].find((b) => b.textContent.replace(/\s+/g, ' ') === words)); },
+    // Tap the age button with these words, then let the pause after it pass (A54).
+    age(words) { p.tap([...doc.querySelectorAll('#sheet .age-bands button')].find((b) => b.textContent.replace(/\s+/g, ' ') === words)); app.advance(1000); return p; },
     keys(kg) { for (const key of kg) p.tap(`[data-key="${key}"]`); return p.tap('[data-action=save-weight]'); },
     undo: () => p.tap('[data-action=settings]').tap('#undo'),
     // An age saved in the Tube sizes pop-up (Guidance).

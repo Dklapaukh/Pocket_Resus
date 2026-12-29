@@ -45,6 +45,18 @@ import { CHECKLISTS } from './cards.js';
 import { applyUpdate } from './update.js';
 import { st } from './state.js';
 
+/* A54: for a moment after an age button saves the weight, every tap is ignored, so a fast second tap cannot record a
+   dose lying under that button. Nothing changes on screen. It runs first (capture phase), before every other tap
+   handler; a keyboard press of a button arrives as a click too. A phone clock set back ends the pause. */
+document.addEventListener('click', (e) => {
+  if (st.ageTapAt === null) return;
+  const since = Date.now() - st.ageTapAt;
+  if (since >= 0 && since < R.RULES.settings.ageTapPauseMs) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  } else st.ageTapAt = null;
+}, true);
+
 /* Listeners are registered here, in original order. */
 /* Weight, start time and earlier-count forms validate before committing. */
 /* Saves a weight with where it came from and its age ('' for none), logs it, says so and closes the pop-up. */
@@ -74,6 +86,7 @@ function saveWeight() {
 function saveAgeBand(from) {
   const band = R.ageBands().find((row) => row.from === from);
   commitWeight(band.kg, T('weightSources.estimated', { age: band.words }), '');
+  st.ageTapAt = Date.now(); // A54
 }
 
 function saveResusTime() {

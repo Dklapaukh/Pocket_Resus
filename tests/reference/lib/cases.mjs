@@ -15,6 +15,7 @@
 //
 // IMPORTANT: changing anything in this file changes the cases. Then GENERATOR_VERSION must go up
 // and the recordings must be made again FROM THE REFERENCE COMMIT (see tests/reference/README.md).
+// After an age button the person waits 1 second: the app ignores taps for that long (A54). Part of version 6.
 export const GENERATOR_VERSION = 6; // 6: weight from age by the age buttons (A42); amiodarone double taps in the timers sweep (A40)
 export const SEED_BASE = 20261112;
 
@@ -48,6 +49,7 @@ function rng(seed) {
 
 const SEC = 1000, MIN = 60000;
 const CYCLE_MS = 2 * MIN;
+const AGE_TAP_PAUSE_MS = 1000; // A54
 
 /* Weights: none, every CPG band and both sides of each edge, adult, maximum and invalid entries. */
 export const WEIGHTS = ['', '1', '3', '5', '6', '8', '10', '11', '12', '15', '20', '21', '25', '30', '31',
@@ -166,6 +168,7 @@ class Story {
     const key = edit ? this.pick(['1', '2', '⌫']) : null;
     if (tap && hasAgeButton(age)) {
       await this.D.tap(ageButton(age));
+      await this.D.wait(AGE_TAP_PAUSE_MS, 'the app ignores taps just after an age button');
       if (edit) {
         await this.D.tap('[data-action=weight]');
         await this.D.tap(`[data-key="${key}"]`);
@@ -736,6 +739,7 @@ const SWEEP_STORIES = {
     for (const age of SWEEP_AGES.filter(hasAgeButton)) { // the other ages have no button on the weight pop-up
       await S.D.tap('[data-action=weight]');
       await S.D.tap(ageButton(age));
+      await S.D.wait(AGE_TAP_PAUSE_MS, 'the app ignores taps just after an age button');
     }
     await S.toTab('guidance');
     await S.D.tap('[data-reference=tubes]');

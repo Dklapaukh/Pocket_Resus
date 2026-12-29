@@ -24,7 +24,8 @@ function newApp() {
   };
   return p;
 }
-const fourteen = () => newApp().tap('[data-action=weight]').tap('[data-age-band="14"]');
+// The age tap, then the pause after it passes (A54).
+const fourteen = () => { const p = newApp().tap('[data-action=weight]').tap('[data-age-band="14"]'); p.app.advance(1000); return p; };
 
 test('A41: age 14 fills in 50 kg, with the source line, in the box, the saved case and the Log', () => {
   // The screen writes "CPG 7.2" out as "EAS guideline 7.2", as for every age; the saved case keeps "CPG 7.2".
