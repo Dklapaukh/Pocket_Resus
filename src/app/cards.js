@@ -56,6 +56,7 @@ export function recordButton(card) {
     ended: () => T('medicines.sessionEnded'),
     manual: () => T('medicines.manualReview'),
     complete: () => dosesRecorded(card.doses.count),
+    waiting: () => esc(card.waiting.text),
     needs_weight: () => T('medicines.weightNeeded'),
     seek_advice: () => T('medicines.seekAdvice'),
   }[state];

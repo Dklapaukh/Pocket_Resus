@@ -12,7 +12,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arrest, texts, CARDS, fileLines } from './helpers/card-sessions.mjs';
 
-const lower = (c) => c.at('lower');
+// The lower cards by id; "(grey)" marks one whose record button is still waiting (A43).
+const lower = (c) => c.cards().filter((card) => card.place === 'lower').map((card) => card.id + (card.waiting ? ' (grey)' : ''));
 
 test('A20: PEA shows the fluids card, and its pop-up opens when it first shows', () => {
   const c = arrest({ weight: '20' }).noShock('PEA');
@@ -41,7 +42,7 @@ test('A20: torsades then Asystole shows magnesium only', () => {
 
 test('A20: "Rhythm not recorded" changes nothing; an older session\'s "Other" counts as not PEA; ROSC "Other" is ignored (A8)', () => {
   assert.deepEqual(lower(arrest().noShock('PEA').notRecorded('noshock')), ['fluids']);
-  assert.deepEqual(lower(arrest().noShock('PEA').olderNoShock('Other')), []);
+  assert.deepEqual(lower(arrest().noShock('PEA').olderNoShock('Other')), ['amiodarone-1 (grey)'], 'no fluids; amiodarone is hidden only after PEA or asystole (A43)');
   assert.deepEqual(lower(arrest().noShock('PEA').rosc('Other').rearrest()), ['fluids']);
 });
 

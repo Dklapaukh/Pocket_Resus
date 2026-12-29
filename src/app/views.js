@@ -317,7 +317,7 @@ function tickMedicine(card, running) {
     const { last, total } = R.supportStats(st.s, drug);
     clockText = last ? clock(Date.now() - last.at) : T('medicines.emptyClock');
     status = total && card.record.unit === 'mL' ? T('medicines.fluidTotal', { total }) : card.doses.count ? dosesRecorded(card.doses.count) : '';
-    attention = enabled && card.group === 'amiodarone' && !card.doses.complete; // a dose is due
+    attention = enabled && card.group === 'amiodarone' && !card.doses.complete && !card.waiting; // a dose is due
   }
   $(drug + 'Clock').textContent = clockText;
   $(drug + 'Status').textContent = enabled ? status : T('medicines.reviewInactive');

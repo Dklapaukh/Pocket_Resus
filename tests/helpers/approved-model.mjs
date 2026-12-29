@@ -56,11 +56,13 @@ export function approvedCards(s, now) {
     status(left === null ? 'No dose recorded' : left < 0 ? '4 min elapsed · review' : 'Until 4 min review'),
     over ?? (p.invalid ? 'Weight needed' : `Record ${dose} mg IV`), !!(over || p.invalid || locked)]);
 
-  if (['VF', 'VT'].includes(latest) && !torsades && shocks >= 3) { // A23
-    const doses = s.priorAmio + given('amiodarone').length, second = shocks >= 6 && doses >= 1, complete = doses >= (second ? 2 : 1);
+  if (!['PEA', 'Asystole'].includes(latest) && !torsades) { // A43: on screen from the start
+    const vf = ['VF', 'VT'].includes(latest);
+    const doses = s.priorAmio + given('amiodarone').length, second = vf && shocks >= 6 && doses >= 1, complete = doses >= (second ? 2 : 1);
     const mg = p.adult ? (second ? 150 : 300) : second ? null : p.amiodarone; // A10: a child's second dose has no number
+    const waiting = !second && !(vf && shocks >= 3) ? 'In VF or VT after 3 shocks' : null; // A43: grey until then
     cards.push(['Amiodarone', p.invalid ? 'Enter weight' : p.adult ? mg + ' mg IV for an adult.' : mg === null ? SEEK : mg + ' mg IV', since('amiodarone'), status(doses ? recorded(doses) : ''),
-      over ?? (complete ? recorded(doses) : p.invalid ? 'Weight needed' : mg === null ? SEEK : `Record ${mg} mg IV`), !!(over || complete || p.invalid || mg === null)]);
+      over ?? (complete ? recorded(doses) : waiting ?? (p.invalid ? 'Weight needed' : mg === null ? SEEK : `Record ${mg} mg IV`)), !!(over || complete || waiting || p.invalid || mg === null)]);
   }
   if (torsades) { // A27, A9
     const doses = given('magnesium').length, mmol = p.adult ? 10 : p.magnesium;

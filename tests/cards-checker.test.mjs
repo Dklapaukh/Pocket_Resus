@@ -127,6 +127,58 @@ const BAD = [
   ['a first drawn adult line with no number after a trace-only line', (f) => { card(f, 'adrenaline').dose.adult = [{ text: '1 mg IV for an adult.', source: 'EAS 3.14 p1', trace_only: true }, { text: 'See the paediatric drug dose tables for a child.', source: 'EAS 3.14 p1' }]; }, /\(adrenaline\)\.dose\.adult: the card records the dose shown/],
 ];
 
+// A43: "wait" greys a card's record button until more conditions are met; latest_rhythm_not.
+const waits = (file, change) => {
+  const amiodarone = card(file, 'amiodarone-1');
+  amiodarone.show_when = ['arrest_running', { latest_rhythm_not: ['PEA', 'Asystole'] }, { never_recorded: 'Torsades' }];
+  amiodarone.wait = { until: [{ latest_rhythm: ['VF', 'VT'] }, { shocks_at_least: 3 }], app_text: 'In VF or VT after 3 shocks', source: 'EAS 3.14 p1' };
+  change(amiodarone);
+};
+BAD.push(...[
+  ['latest_rhythm_not with a rhythm that is not a choice', (a) => { a.show_when[1] = { latest_rhythm_not: ['Other'] }; }, /latest_rhythm_not needs a list of rhythms/],
+  ['latest_rhythm_not with an empty list', (a) => { a.show_when[1] = { latest_rhythm_not: [] }; }, /latest_rhythm_not needs a list of rhythms/],
+  ['latest_rhythm_not with a rhythm twice', (a) => { a.show_when[1] = { latest_rhythm_not: ['PEA', 'PEA'] }; }, /latest_rhythm_not lists a rhythm twice/],
+  ['a wait on a card that records nothing', (a) => { delete a.record; delete a.repeat; delete a.lock_s; }, /\.wait: greys the record button, so the card needs "record"/],
+  ['a wait with no condition', (a) => { a.wait.until = []; }, /wait\.until: must be a list of at least one condition/],
+  ['a wait with no words', (a) => { a.wait.app_text = ' '; }, /wait\.app_text: must be text that is not empty/],
+  ['a wait with a {gap} in its words', (a) => { a.wait.app_text = 'After {n} shocks'; }, /wait\.app_text: has \{ or \}/],
+  ['a wait with no source', (a) => { delete a.wait.source; }, /\.wait: must be \{ until/],
+  ['a wait citing only an owner ruling', (a) => { a.wait.source = 'Owner ruling A43'; }, /wait\.source: must name the guideline and page/],
+  ['a wait for a timing word', (a) => { a.wait.until.push('arrest_running'); }, /arrest_running says when a card shows/],
+  ['a wait for an unknown condition', (a) => { a.wait.until.push({ minutes_at_least: 3 }); }, /wait\.until\[2\]: "minutes_at_least" is not a condition/],
+  ['a wait for a rhythm that is not a choice', (a) => { a.wait.until[0] = { latest_rhythm: ['Other'] }; }, /wait\.until\[0\]: latest_rhythm needs a list/],
+  ['a wait with the same condition twice', (a) => { a.wait.until.push({ shocks_at_least: 6 }); }, /shocks_at_least is used twice/],
+  ['a wait for a rhythm that hides the card', (a) => { a.wait.until[0] = { latest_rhythm: ['PEA'] }; }, /both latest_rhythm and latest_rhythm_not/],
+  ['a wait for a rhythm that was never recorded', (a) => { a.wait.until[0] = { latest_rhythm: ['Torsades'] }; }, /cannot be "Torsades" if it was never recorded/],
+  ['a wait for more doses than the card allows', (a) => { a.wait.until.push({ doses_at_least: 1 }); }, /could never be used/],
+].map(([name, change, pattern]) => [name, (f) => waits(f, change), pattern]));
+
+test('A43: a wait with latest_rhythm_not is accepted', () => {
+  const file = good();
+  waits(file, () => {});
+  assert.deepEqual(check(file), []);
+});
+
+test('A43: group order understands latest_rhythm_not', () => {
+  // amiodarone-1 is moved in front of amiodarone-2: refused only when it is sure to match whenever amiodarone-2 does.
+  const hidden = (earlier, later) => {
+    const f = good();
+    const first = f.cards.findIndex((c) => c.id === 'amiodarone-1');
+    const [moved] = f.cards.splice(first, 1);
+    f.cards.splice(f.cards.findIndex((c) => c.id === 'amiodarone-2'), 0, moved);
+    card(f, 'amiodarone-1').show_when = ['arrest_running', ...earlier];
+    card(f, 'amiodarone-2').show_when = ['arrest_running', ...later, { doses_at_least: 1 }];
+    return check(f).some((p) => /can never show/.test(p));
+  };
+  const not = (...rhythms) => ({ latest_rhythm_not: rhythms });
+  assert.equal(hidden([not('PEA')], [not('PEA', 'Asystole')]), true, 'the later card rules out more');
+  assert.equal(hidden([not('PEA', 'Asystole')], [not('PEA')]), false, 'the earlier card rules out more');
+  assert.equal(hidden([not('PEA')], [{ latest_rhythm: ['VF'] }]), true, 'latest VF is not PEA');
+  assert.equal(hidden([not('PEA')], [{ latest_rhythm: ['PEA', 'VF'] }]), false);
+  assert.equal(hidden([not('Torsades')], [{ never_recorded: 'Torsades' }]), true);
+  assert.equal(hidden([{ latest_rhythm: ['VF', 'VT'] }], [not('PEA', 'Asystole')]), false, 'no rhythm yet is not VF');
+});
+
 for (const [name, plant, pattern] of BAD) {
   test('refused: ' + name, () => {
     const file = good();

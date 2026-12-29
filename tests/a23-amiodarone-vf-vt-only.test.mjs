@@ -16,11 +16,12 @@ import { checkCardFile } from '../src/cards/check.js';
 
 const THREE = ['If in VF or VT after three shocks, including shocks delivered prior to ambulance arrival:', 'Administer amiodarone:'];
 const SIX = ['If in VF or VT after six shocks, including shocks delivered prior to ambulance arrival, administer a second dose of amiodarone:'];
-const lower = (c) => c.at('lower');
+// The lower cards by id; "(grey)" marks one whose record button is still waiting (A43).
+const lower = (c) => c.cards().filter((card) => card.place === 'lower').map((card) => card.id + (card.waiting ? ' (grey)' : ''));
 
-test('A23: three "+ Previous shock" with no rhythm recorded: no amiodarone card', () => {
+test('A23, A43: three "+ Previous shock" with no rhythm recorded: the card shows but cannot record', () => {
   const c = arrest({ weight: '70' }).previousShock().previousShock().previousShock();
-  assert.deepEqual(lower(c), []);
+  assert.deepEqual(lower(c), ['amiodarone-1 (grey)']);
 });
 
 test('A23: then a shock in VF: the card with the adult dose; the three-shock sentence is in the file, not drawn (A37)', () => {

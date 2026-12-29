@@ -69,7 +69,8 @@ test('A20: an older case with "Other" at a no-shock check: not PEA, and correcti
   const old = first.saved();
   old.events.at(-1).rhythm = 'Other'; old.events.at(-1).details = 'Other'; old.rhythm = 'Other';
   const p = person({ savedState: JSON.stringify(old), start: false });
-  assert.deepEqual(p.titles(), ['Adrenaline']);
+  assert.deepEqual(p.titles(), ['Adrenaline', 'Amiodarone'], 'no fluids; amiodarone is hidden only after PEA or asystole (A43)');
+  assert.deepEqual(p.card('Amiodarone').slice(4), ['In VF or VT after 3 shocks', true]);
   p.tap('.bottom-nav [data-tab=log]').tap(`[data-edit="${old.events.at(-1).id}"]`);
   assert.equal(p.doc.querySelector('#editForm [name=rhythm]').value, 'Other');
   p.app.submit('#editForm');
@@ -100,7 +101,7 @@ test('decision 26: no weight entered, no shock energy in the header', () => {
 test('A23, A10: amiodarone only in VF or VT from 3 shocks; second dose at 6; a child\'s second dose says "Seek clinical advice"', () => {
   const adult = person({ weight: '80' });
   for (let i = 0; i < 3; i++) adult.tap('[data-action=previous-shock]');
-  assert.deepEqual(adult.titles(), ['Adrenaline'], '3 shocks but no rhythm recorded');
+  assert.deepEqual(adult.card('Amiodarone').slice(4), ['In VF or VT after 3 shocks', true], '3 shocks but no rhythm recorded (A43)');
   adult.shock('VT');
   assert.equal(adult.card('Amiodarone')[1], '300 mg IV for an adult.');
   adult.tap('[data-drug=amiodarone]').tap('[data-drug=amiodarone]');

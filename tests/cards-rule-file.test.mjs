@@ -163,7 +163,7 @@ test('A31: every checklist line is in the same order as on the PDF pages; sectio
 });
 
 /* ---------- Every card's clinical fields, pinned (written out here, not taken from the file) ----------
-   From the approved CARDS-DESIGN.md section 3 examples and rows A20 to A37 (A33 withdrawn, owner decision 23c). A
+   From the approved CARDS-DESIGN.md section 3 examples, rows A20 to A37 (A33 withdrawn, owner decision 23c) and A43. A
    change to any of these needs an approved A-row and this list changed with it. Lines are shown as their text; app
    text starts "APP: ", a line for one patient only ends " [child only]", and a line kept in the file for audit but
    never drawn (trace_only, owner decision 22; every one is an A37 item) ends " [trace]". Step C4 changed this list to
@@ -194,7 +194,8 @@ const EXPECTED_CARDS = {
     dose: { adult: { text: '150 mg IV for an adult.', source: 'EAS 3.14 p1' }, child: { app_text: 'Seek clinical advice', source: 'Owner ruling A10 · EAS 3.14 p1' } },
     record: { drug: 'amiodarone', amount: 'dose', unit: 'mg' }, repeat: { max: 2 }, lock_s: 5, details: AMIODARONE_DETAILS },
   'amiodarone-1': { group: 'amiodarone', place: 'lower',
-    show_when: ['arrest_running', { latest_rhythm: ['VF', 'VT'] }, { never_recorded: 'Torsades' }, { shocks_at_least: 3 }],
+    show_when: ['arrest_running', { latest_rhythm_not: ['PEA', 'Asystole'] }, { never_recorded: 'Torsades' }], // A43
+    wait: { until: [{ latest_rhythm: ['VF', 'VT'] }, { shocks_at_least: 3 }], app_text: 'In VF or VT after 3 shocks', source: 'EAS 3.14 p1' },
     lines: ['If in VF or VT after three shocks, including shocks delivered prior to ambulance arrival: [trace]', 'Administer amiodarone: [trace]'],
     dose: { adult: { text: '300 mg IV for an adult.', source: 'EAS 3.14 p1' }, child: { table: 'eas72', column: 'amiodaroneFirstMg', source: S72_ARREST } },
     record: { drug: 'amiodarone', amount: 'dose', unit: 'mg' }, repeat: { max: 1 }, lock_s: 5, details: AMIODARONE_DETAILS },
@@ -250,7 +251,7 @@ const EXPECTED_CARDS = {
 const asText = (line) => (line.text ?? 'APP: ' + line.app_text) + (line.only ? ' [' + line.only + ' only]' : '') + (line.trace_only ? ' [trace]' : '');
 function clinicalFields(c) {
   const out = {};
-  for (const field of ['group', 'place', 'show_when', 'pop_up_on_show', 'lines', 'dose', 'record', 'timer', 'repeat', 'lock_s', 'details']) {
+  for (const field of ['group', 'place', 'show_when', 'wait', 'pop_up_on_show', 'lines', 'dose', 'record', 'timer', 'repeat', 'lock_s', 'details']) {
     if (!(field in c)) continue;
     if (field === 'lines') out.lines = c.lines.map(asText);
     else if (field === 'details') { if (c.details.length) out.details = c.details.map(asText); }
@@ -265,7 +266,7 @@ test('every card equals its approved form: conditions, doses, recording, timer, 
   for (const c of FILE.cards) assert.deepEqual(clinicalFields(c), EXPECTED_CARDS[c.id], c.id);
 });
 
-test('the app text lines are exactly those the A-rows and the design approve (A26, A27, A29 item 1, A34, tubes adult line; A33 lines dropped, 23c)', () => {
+test('the app text lines are exactly those the A-rows and the design approve (A26, A27, A29 item 1, A34, A43, tubes adult line; A33 lines dropped, 23c)', () => {
   const found = [];
   (function walk(node) {
     if (Array.isArray(node)) node.forEach(walk);
@@ -274,6 +275,7 @@ test('the app text lines are exactly those the A-rows and the design approve (A2
   assert.deepEqual(found.sort(), [
     'A no-shock cycle is counted only when recorded.', // A29 (kept)
     'Administration time: see EAS 7.2, dilution 13', // A34
+    'In VF or VT after 3 shocks', // A43: the waiting button
     'Not shown for adults (over 40 kg or 14 years).', // tubes adult line (A18, today's wording)
     'One dose is already recorded.', // A27
     'Seek clinical advice', // A10, D9 (decision 23c: on its own)

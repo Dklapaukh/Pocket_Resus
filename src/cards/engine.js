@@ -5,8 +5,8 @@
      - the session exactly as the app saves it today (src/engine/core.js: events, earlier counts, weight, phase,
        the special-situation switch),
    and returns the cards to draw, in file order, each with what the screen needs: place, title, lines, the dose
-   lines for this patient, what tapping records, the timer, the dose count, the lock, the details pop-up lines and
-   the sources. It is a pure function: it changes nothing it is given and records nothing because time passed.
+   lines for this patient, what tapping records, the timer, the dose count, the lock, whether the record button is
+   still waiting, the details pop-up lines and the sources. It is a pure function: it changes nothing it is given and records nothing because time passed.
 
    It holds no clinical numbers or wording. Every dose, sentence and condition value comes from the card file.
    The only fixed things here are how the app's saved session is laid out (event types, the "Unknown" rhythm that a
@@ -206,6 +206,7 @@ function conditionMet(condition, card, session, request, anyPhase) {
   const [[name, value]] = Object.entries(condition);
   switch (name) {
     case 'latest_rhythm': return value.includes(latestRhythm(session));
+    case 'latest_rhythm_not': return !value.includes(latestRhythm(session)); // also true before any rhythm is recorded
     case 'shocks_at_least': return shockCount(session) >= value;
     case 'ever_recorded': return everRecorded(session, value);
     case 'never_recorded': return !everRecorded(session, value);
@@ -219,6 +220,13 @@ function cardMatches(card, session, request, anyPhase) {
   return card.show_when.every((condition) => conditionMet(condition, card, session, request, anyPhase));
 }
 
+/* A card's "wait" (A43): the card shows, but cannot record until every condition under wait.until is met. Returns the
+   button's words while it waits, otherwise null. */
+function waitingFor(card, session) {
+  if (!card.wait || card.wait.until.every((condition) => conditionMet(condition, card, session, [], false))) return null;
+  return { text: card.wait.app_text };
+}
+
 /* ---------- The routine ---------- */
 
 /* The cards to draw now, in file order. Only the first matching card of a group shows (amiodarone-2 is listed
@@ -229,12 +237,13 @@ function cardMatches(card, session, request, anyPhase) {
                   the cards stay on screen before Start CPR and after ROSC or the end, and recordState below says
                   whether they can still be recorded
    Each card returned:
-     { id, title, place, group, lines, dose, record, timer, doses, lock, details, pop_up_on_show, manual_review, sources }
+     { id, title, place, group, lines, dose, record, timer, doses, waiting, lock, details, pop_up_on_show, manual_review, sources }
    dose          null, or { who, lines } (see resolveDose)
    record        null, or { drug, unit, amount, value } (value: the number a tap records, see recordValue)
    timer         null, or { every_min, from, lastDoseAt, leftMs } (leftMs negative = overdue; null before a dose)
    doses         null, or { count, max, complete, confirm } (confirm: the lines to show before a repeat dose, once
                  a dose is recorded and the limit is not reached)
+   waiting       null, or { text } while the card's wait conditions are not all met (the words for its record button)
    lock          null, or { seconds, leftMs } (A5 double-tap lock; 0 = free; a voided or undone dose frees it)
    manual_review true for every card that shows by itself (arrest_running or always; header cards included) while
                  the special-situation switch is on: the card is still shown, but the screen offers no recording from
@@ -264,6 +273,7 @@ export function cardById(cardFile, session, nowMs, id, options = {}) {
      'rosc', 'ended'   the arrest is over (owner decision 29)
      'manual'          the special-situation switch is on
      'complete'        all doses of this card are recorded
+     'waiting'         the card's wait conditions are not all met yet (A43)
      'needs_weight'    the saved weight is not valid, so there is no dose
      'seek_advice'     the guideline gives no dose for this patient ("Seek clinical advice")
      'locked'          within the double-tap lock after the last dose (A5)
@@ -273,6 +283,7 @@ export function recordState(card, session) {
   if (session.phase === 'Ended') return 'ended';
   if (card.manual_review) return 'manual';
   if (card.doses.complete) return 'complete';
+  if (card.waiting) return 'waiting';
   if (card.record.amount === 'dose' && card.record.value === null) return card.dose.who === null ? 'needs_weight' : 'seek_advice';
   if (card.lock && card.lock.leftMs > 0) return 'locked';
   return 'ready';
@@ -299,6 +310,7 @@ function drawCard(card, cardFile, session, nowMs, patient) {
     record,
     timer: card.timer ? timerState(card.timer, last, nowMs) : null,
     doses: card.record ? { count, max, complete: max !== null && count >= max, confirm } : null,
+    waiting: waitingFor(card, session),
     lock: 'lock_s' in card ? { seconds: card.lock_s, leftMs: lockLeft(card.lock_s, last, nowMs) } : null,
     details,
     pop_up_on_show: card.pop_up_on_show === true,

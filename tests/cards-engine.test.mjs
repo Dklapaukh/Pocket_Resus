@@ -17,13 +17,15 @@ const AUTOMATIC = ['cpr-clock', 'shock-energy', 'adrenaline', 'amiodarone-2', 'a
 const ON_REQUEST = ['guidance-intro', 'reversible-causes', 'special-situations', 'weight-from-age', 'tubes-lma', 'rsi'];
 const ALWAYS = ['cpr-clock', 'shock-energy', 'adrenaline']; // shown whenever the arrest runs (no other condition)
 const AT_ALL_TIMES = ['shock-energy']; // show_when: [always] (owner decision 23a)
-const lower = (c) => c.at('lower');
+const FRESH = [...ALWAYS, 'amiodarone-1']; // on screen at the start of an arrest (A43)
+// The lower cards by id; "(grey)" marks one whose record button is still waiting (A43).
+const lower = (c) => c.cards().filter((card) => card.place === 'lower').map((card) => card.id + (card.waiting ? ' (grey)' : ''));
 
 /* ---------- 1. arrest_running ---------- */
 
-test('arrest_running: before CPR is started only the always card (shock energy, decision 23a); the three always-on cards once it is', () => {
+test('arrest_running: before CPR is started only the always card (shock energy, decision 23a); the three always-on cards and amiodarone (A43) once it is', () => {
   assert.deepEqual(arrest({ start: false }).ids(), AT_ALL_TIMES);
-  assert.deepEqual(arrest().ids(), ALWAYS);
+  assert.deepEqual(arrest().ids(), FRESH);
 });
 
 test('arrest_running: false after ROSC and after the end; true again after a re-arrest', () => {
@@ -31,7 +33,7 @@ test('arrest_running: false after ROSC and after the end; true again after a re-
   c.rosc();
   assert.deepEqual(c.ids(), AT_ALL_TIMES, 'decision 23a: the shock energy header stays');
   c.rearrest();
-  assert.deepEqual(c.ids(), [...ALWAYS]);
+  assert.deepEqual(c.ids(), FRESH);
   c.end();
   assert.deepEqual(c.ids(), AT_ALL_TIMES);
 });
@@ -70,7 +72,7 @@ test('trace-only lines (decision 22, A37) are never returned: what the engine re
 test('latest_rhythm: true for a rhythm in the list (PEA: fluids), false for one that is not (Asystole, VF)', () => {
   assert.deepEqual(lower(arrest().noShock('PEA')), ['fluids']);
   assert.deepEqual(lower(arrest().noShock('Asystole')), []);
-  assert.deepEqual(lower(arrest().noShock('PEA').shock('VF')), []);
+  assert.deepEqual(lower(arrest().noShock('PEA').shock('VF')), ['amiodarone-1 (grey)']); // A43
   assert.deepEqual(lower(arrest().shock('VF').noShock('PEA')), ['fluids']);
 });
 
@@ -94,12 +96,12 @@ test('latest_rhythm: a rhythm recorded with ROSC is ignored (A8); after a re-arr
 test('latest_rhythm: an older saved session whose latest no-shock rhythm is "Other" counts as not PEA (A20)', () => {
   const c = arrest().noShock('PEA').olderNoShock('Other');
   assert.equal(latestRhythm(c.s), 'Other');
-  assert.deepEqual(lower(c), []);
+  assert.deepEqual(lower(c), ['amiodarone-1 (grey)'], 'not PEA and not asystole (A43)');
 });
 
 test('latest_rhythm: a voided rhythm check no longer counts; the one before it decides', () => {
   const c = arrest().noShock('PEA').shock('VF');
-  assert.deepEqual(lower(c), []);
+  assert.deepEqual(lower(c), ['amiodarone-1 (grey)']);
   c.voidLast('shock');
   assert.deepEqual(lower(c), ['fluids']);
 });
@@ -114,7 +116,7 @@ test('latest_rhythm: the time an event happened decides, so a corrected (earlier
 
 test('shocks_at_least: 2 shocks in VF is not enough for amiodarone, 3 is', () => {
   const c = arrest({ weight: '70' }).shock('VF').shock('VF');
-  assert.deepEqual(lower(c), []);
+  assert.deepEqual(lower(c), ['amiodarone-1 (grey)']);
   c.shock('VF');
   assert.deepEqual(lower(c), ['amiodarone-1']);
 });
@@ -122,7 +124,7 @@ test('shocks_at_least: 2 shocks in VF is not enough for amiodarone, 3 is', () =>
 test('shocks_at_least: "+ Previous shock", earlier counts and shocks with the rhythm not recorded all count', () => {
   const c = arrest().previousShock().earlier({ shocks: 1 }).notRecorded('shock');
   assert.equal(shockCount(c.s), 3);
-  assert.deepEqual(lower(c), [], 'no rhythm recorded yet: amiodarone needs VF or VT');
+  assert.deepEqual(lower(c), ['amiodarone-1 (grey)'], 'no rhythm recorded yet: amiodarone needs VF or VT');
   c.shock('VT');
   assert.equal(shockCount(c.s), 4);
   assert.deepEqual(lower(c), ['amiodarone-1']);
@@ -133,7 +135,7 @@ test('shocks_at_least: a voided shock does not count', () => {
   assert.deepEqual(lower(c), ['amiodarone-1']);
   c.voidLast('shock');
   assert.equal(shockCount(c.s), 2);
-  assert.deepEqual(lower(c), []);
+  assert.deepEqual(lower(c), ['amiodarone-1 (grey)']);
 });
 
 /* ---------- 4 and 5. ever_recorded and never_recorded ---------- */
@@ -150,10 +152,10 @@ test('ever_recorded: torsades at any rhythm check brings magnesium for the rest 
 });
 
 test('ever_recorded: false with no torsades; a voided torsades check does not count', () => {
-  assert.deepEqual(lower(arrest().shock('VF')), []);
+  assert.deepEqual(lower(arrest().shock('VF')), ['amiodarone-1 (grey)']);
   const c = arrest().shock('Torsades');
   c.voidLast('shock');
-  assert.deepEqual(lower(c), []);
+  assert.deepEqual(lower(c), ['amiodarone-1 (grey)']);
 });
 
 test('never_recorded: amiodarone shows only while torsades has never been recorded', () => {
@@ -184,9 +186,9 @@ test('doses_at_least: the second-dose card needs one amiodarone dose; earlier do
 test('on_request: a Guidance card shows only when it is asked for, one id or several, with or without an arrest', () => {
   assert.ok(!arrest().ids().some((id) => ON_REQUEST.includes(id)));
   assert.deepEqual(arrest({ start: false }).ids({ request: 'reversible-causes' }), [...AT_ALL_TIMES, 'reversible-causes']);
-  assert.deepEqual(arrest().ids({ request: ['rsi', 'guidance-intro'] }), [...ALWAYS, 'guidance-intro', 'rsi']);
+  assert.deepEqual(arrest().ids({ request: ['rsi', 'guidance-intro'] }), [...FRESH, 'guidance-intro', 'rsi']);
   assert.deepEqual(arrest().shock().rosc().ids({ request: ON_REQUEST }), [...AT_ALL_TIMES, ...ON_REQUEST]);
-  assert.deepEqual(arrest().ids({ request: 'not-a-card' }), ALWAYS);
+  assert.deepEqual(arrest().ids({ request: 'not-a-card' }), FRESH);
 });
 
 /* ---------- Group rule ---------- */
@@ -420,9 +422,9 @@ test('every card in the file can be shown by the engine and every condition in t
   ];
   for (const c of runs) for (const id of c.ids({ request: ON_REQUEST })) seen.add(id);
   assert.deepEqual([...seen].sort(), CARDS.cards.map((card) => card.id).sort());
-  // The seven conditions of CARDS-DESIGN.md section 2, plus "always" (owner decision 23a, step C4).
-  const known = new Set(['arrest_running', 'on_request', 'always', 'latest_rhythm', 'shocks_at_least', 'ever_recorded', 'never_recorded', 'doses_at_least']);
-  for (const card of CARDS.cards) for (const condition of card.show_when) assert.ok(known.has(typeof condition === 'string' ? condition : Object.keys(condition)[0]));
+  // The conditions of CARDS-DESIGN.md section 2: "always" from owner decision 23a, "latest_rhythm_not" from A43.
+  const known = new Set(['arrest_running', 'on_request', 'always', 'latest_rhythm', 'latest_rhythm_not', 'shocks_at_least', 'ever_recorded', 'never_recorded', 'doses_at_least']);
+  for (const card of CARDS.cards) for (const condition of [...card.show_when, ...(card.wait?.until ?? [])]) assert.ok(known.has(typeof condition === 'string' ? condition : Object.keys(condition)[0]));
 });
 
 /* ---------- One check for drawing and recording ---------- */

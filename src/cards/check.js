@@ -5,8 +5,10 @@
    The card format is CARDS-DESIGN.md section 2 (owner-approved cards plan, 15 Nov 2026). One card is one
    guideline instruction the app acts on. The checker makes sure that:
      - every card has only the known fields, each of the right kind;
-     - "when it shows" uses only the seven fixed conditions (no "or", no formulas: editor decision 13), and the
+     - "when it shows" uses only the nine fixed conditions (no "or", no formulas: editor decision 13), and the
        conditions can all be true together;
+     - a card's "wait" (A43: its record button stays grey until more conditions are met) has a card that records,
+       at least one condition, words for the button and a guideline source, and can end;
      - every guideline sentence ({text, source}) names its guideline and page(s), and is found WORD FOR WORD on
        one of those pages of the packaged PDF (owner rulings D6 and Q9). Spacing, curly quotes and dash styles
        are ignored, nothing else;
@@ -30,16 +32,16 @@ export const FILE_NAMES = FILES.cards.parts;
 // situations); "weight-sheet" is opened from the weight sheet (weight from age).
 export const PLACES = ['top', 'lower', 'header', 'guidance', 'settings', 'weight-sheet'];
 
-// The conditions (CARDS-DESIGN.md section 2). Three are plain words; five take a value. "always" (step C4, owner
+// The conditions (CARDS-DESIGN.md section 2). Three are plain words; six take a value. "always" (step C4, owner
 // decision 23a) shows a card at all times, for the shock energy header.
 export const WORD_CONDITIONS = ['arrest_running', 'on_request', 'always'];
 // The three words that say WHEN a card can show at all: a card has exactly one of them.
 const TIMING_CONDITIONS = ['arrest_running', 'on_request', 'always'];
-export const VALUE_CONDITIONS = ['latest_rhythm', 'shocks_at_least', 'ever_recorded', 'never_recorded', 'doses_at_least'];
+export const VALUE_CONDITIONS = ['latest_rhythm', 'latest_rhythm_not', 'shocks_at_least', 'ever_recorded', 'never_recorded', 'doses_at_least'];
 
 // Every field a card may have. The first five are required.
 const REQUIRED_FIELDS = ['id', 'title', 'place', 'show_when', 'lines'];
-const CARD_FIELDS = [...REQUIRED_FIELDS, 'group', 'dose', 'record', 'timer', 'repeat', 'details', 'pop_up_on_show', 'lock_s', 'note'];
+const CARD_FIELDS = [...REQUIRED_FIELDS, 'group', 'wait', 'dose', 'record', 'timer', 'repeat', 'details', 'pop_up_on_show', 'lock_s', 'note'];
 
 // Wide limits that block the impossible. They are not clinical opinions.
 const LIMITS = { shocks: [1, 100], doses: [1, 20], timerMin: [1, 60], lockS: [0, 600], repeatMax: [1, 20] };
@@ -267,6 +269,7 @@ function checkCards(cards, context) {
     const hasRecord = 'record' in card;
     const maxDoses = isMap(card.repeat) && Number.isInteger(card.repeat.max) ? card.repeat.max : null;
     if ('show_when' in card) checkShowWhen(card.show_when, where + '.show_when', context, { hasRecord, maxDoses });
+    if ('wait' in card) checkWait(card, where + '.wait', context, { hasRecord, maxDoses });
     // A header card may have no lines (owner decision 23a: the shock energy header shows the energy only).
     if ('lines' in card) checkLines(card.lines, where + '.lines', context, { allowEmpty: card.place === 'header', allowTrace: true });
     if ('dose' in card) checkDose(card.dose, where + '.dose', context);
@@ -349,6 +352,8 @@ function conditionMap(card) {
    condition of the earlier card must follow from one of the later card's:
      arrest_running       the later card has arrest_running too
      latest_rhythm        the later card's latest_rhythm list is part of the earlier card's list
+     latest_rhythm_not    each of its rhythms is ruled out by the later card: in its latest_rhythm_not list, not in
+                          its latest_rhythm list, or never_recorded
      shocks_at_least n    the later card asks for at least n shocks
      doses_at_least n     the later card asks for at least n doses of the same drug
      ever_recorded R      the later card has ever_recorded R, or its latest rhythm can only be R
@@ -359,6 +364,8 @@ function alwaysMatchedWith(earlierCard, laterCard) {
   const earlier = conditionMap(earlierCard), later = conditionMap(laterCard);
   if (!earlier || !later) return false;
   const latest = Array.isArray(later.get('latest_rhythm')) ? later.get('latest_rhythm') : null;
+  const ruledOut = (rhythm) => (Array.isArray(later.get('latest_rhythm_not')) && later.get('latest_rhythm_not').includes(rhythm)) ||
+    (latest !== null && !latest.includes(rhythm)) || later.get('never_recorded') === rhythm;
   const sameDrug = isMap(earlierCard.record) && isMap(laterCard.record) && earlierCard.record.drug === laterCard.record.drug;
   for (const [name, value] of earlier) {
     const theirs = later.get(name);
@@ -366,6 +373,7 @@ function alwaysMatchedWith(earlierCard, laterCard) {
       name === 'always' ? true :
       name === 'arrest_running' ? theirs === true :
       name === 'latest_rhythm' ? Array.isArray(value) && latest !== null && latest.every((rhythm) => value.includes(rhythm)) :
+      name === 'latest_rhythm_not' ? Array.isArray(value) && value.every(ruledOut) :
       name === 'shocks_at_least' ? Number.isInteger(theirs) && theirs >= value :
       name === 'doses_at_least' ? sameDrug && Number.isInteger(theirs) && theirs >= value :
       name === 'ever_recorded' ? theirs === value || (latest !== null && latest.length > 0 && latest.every((rhythm) => rhythm === value)) :
@@ -376,10 +384,8 @@ function alwaysMatchedWith(earlierCard, laterCard) {
   return true;
 }
 
-/* show_when: a list of conditions, all of which must be true. Exactly one of arrest_running, on_request and always;
-   an on_request card has no other condition (it is opened by hand), nor has an always card (it always shows). */
-function checkShowWhen(list, where, { rhythms, problem }, { hasRecord, maxDoses }) {
-  if (!Array.isArray(list) || !list.length) { problem(where, 'must be a list of at least one condition'); return; }
+/* One list of conditions (show_when, or wait.until), each with its value checked. Returns name -> value. */
+function checkConditions(list, where, { rhythms, problem }, { hasRecord, maxDoses }) {
   const seen = new Map();
   list.forEach((condition, i) => {
     const at = where + '[' + i + ']';
@@ -394,9 +400,9 @@ function checkShowWhen(list, where, { rhythms, problem }, { hasRecord, maxDoses 
     if (seen.has(name)) { problem(at, name + ' is used twice; put both values in one condition or use another card'); return; }
     seen.set(name, value);
     const knownRhythm = (rhythm) => typeof rhythm === 'string' && rhythms.has(rhythm);
-    if (name === 'latest_rhythm') {
-      if (!Array.isArray(value) || !value.length || !value.every(knownRhythm)) problem(at, 'latest_rhythm needs a list of rhythms from settings.rhythms shock or noshock (found ' + show(value) + ')');
-      else if (new Set(value).size !== value.length) problem(at, 'latest_rhythm lists a rhythm twice');
+    if (name === 'latest_rhythm' || name === 'latest_rhythm_not') {
+      if (!Array.isArray(value) || !value.length || !value.every(knownRhythm)) problem(at, name + ' needs a list of rhythms from settings.rhythms shock or noshock (found ' + show(value) + ')');
+      else if (new Set(value).size !== value.length) problem(at, name + ' lists a rhythm twice');
     }
     if ((name === 'ever_recorded' || name === 'never_recorded') && !knownRhythm(value)) problem(at, name + ' needs one rhythm from settings.rhythms shock or noshock (found ' + show(value) + ')');
     if (name === 'shocks_at_least' && !isWhole(value, LIMITS.shocks)) problem(at, 'shocks_at_least must be a whole number from 1 to 100 (found ' + show(value) + ')');
@@ -406,15 +412,48 @@ function checkShowWhen(list, where, { rhythms, problem }, { hasRecord, maxDoses 
       else if (maxDoses !== null && Number.isInteger(value) && value >= maxDoses) problem(at, 'the card would show only after its dose limit (repeat.max ' + maxDoses + ') is reached, so it could never be used');
     }
   });
+  return seen;
+}
+
+/* Conditions (from one or more lists read by checkConditions) that can never all be true together. */
+function checkTogether(maps, where, problem) {
+  const all = (name) => maps.filter((map) => map.has(name)).map((map) => map.get(name));
+  const never = all('never_recorded');
+  for (const rhythm of all('ever_recorded')) if (never.includes(rhythm)) problem(where, '"' + rhythm + '" cannot be both ever_recorded and never_recorded');
+  const lists = all('latest_rhythm').filter(Array.isArray);
+  if (!lists.length) return;
+  const latest = lists.reduce((left, list) => left.filter((rhythm) => list.includes(rhythm)));
+  const not = all('latest_rhythm_not').flat();
+  if (latest.every((rhythm) => not.includes(rhythm))) problem(where, 'no latest rhythm can meet both latest_rhythm and latest_rhythm_not');
+  else if (latest.every((rhythm) => not.includes(rhythm) || never.includes(rhythm))) problem(where, 'the latest rhythm cannot be "' + latest.find((rhythm) => never.includes(rhythm)) + '" if it was never recorded');
+}
+
+/* show_when: a list of conditions, all of which must be true. Exactly one of arrest_running, on_request and always;
+   an on_request card has no other condition (it is opened by hand), nor has an always card (it always shows). */
+function checkShowWhen(list, where, context, limits) {
+  const { problem } = context;
+  if (!Array.isArray(list) || !list.length) { problem(where, 'must be a list of at least one condition'); return; }
+  const seen = checkConditions(list, where, context, limits);
   const timing = TIMING_CONDITIONS.filter((name) => seen.has(name));
   if (timing.length !== 1) problem(where, 'needs exactly one of arrest_running (shown during the arrest), always (shown at all times) or on_request (opened from the Guidance tab)');
   if (seen.has('on_request') && seen.size > 1) problem(where, 'an on_request card is opened by hand, so it takes no other condition');
   if (seen.has('always') && seen.size > 1) problem(where, 'an always card shows at all times, so it takes no other condition');
-  // Conditions that can never all be true together.
-  const latest = Array.isArray(seen.get('latest_rhythm')) ? seen.get('latest_rhythm') : [];
-  const never = seen.get('never_recorded');
-  if (never !== undefined && (seen.get('ever_recorded') === never)) problem(where, '"' + never + '" cannot be both ever_recorded and never_recorded');
-  if (never !== undefined && latest.length && latest.every((rhythm) => rhythm === never)) problem(where, 'the latest rhythm cannot be "' + never + '" if it was never recorded');
+  checkTogether([seen], where, problem);
+}
+
+/* wait: { until: [conditions], app_text, source } (A43). The card shows, but its record button is grey with the words
+   in app_text until every condition under until is met. */
+function checkWait(card, where, context, limits) {
+  const { problem } = context;
+  const wait = card.wait;
+  if (!limits.hasRecord) problem(where, 'greys the record button, so the card needs "record"');
+  if (!isMap(wait) || Object.keys(wait).sort().join() !== 'app_text,source,until') { problem(where, 'must be { until: [conditions], app_text: <button words>, source: <guideline and page> }'); return; }
+  checkPlainWords(wait.app_text, where + '.app_text', context);
+  checkSourceOnly(wait.source, where + '.source', context, { needsGuideline: true });
+  if (!Array.isArray(wait.until) || !wait.until.length) { problem(where + '.until', 'must be a list of at least one condition'); return; }
+  const until = checkConditions(wait.until, where + '.until', context, limits);
+  for (const name of WORD_CONDITIONS) if (until.has(name)) problem(where + '.until', name + ' says when a card shows; until takes only conditions with a value (' + VALUE_CONDITIONS.join(', ') + ')');
+  checkTogether([...(conditionMap(card) ? [conditionMap(card)] : []), until], where + '.until', problem);
 }
 
 /* A list of lines. Each line is {text, source} (guideline words, compared with the PDF) or {app_text} with an
