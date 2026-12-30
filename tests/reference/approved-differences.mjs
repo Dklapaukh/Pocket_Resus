@@ -4,7 +4,7 @@
 // eachStep(ctx) runs first at every step. accepts(hunk, ctx): hunk = { removed, added } (lines of the screen or of the saved session);
 // ctx = { surface, before, after (the whole text of that part of the screen), label (the tap just made), session, oldSession (as saved now), memory (empty at the start of each case) }.
 
-export const build = 'A53, A47, A48, A49, A55';
+export const build = 'A53, A47, A48, A49, A55, A56 (the pause shows no difference: the cases wait it out)';
 
 /* True when exactly one line changed and it is `before` turned into `after` by the given function. */
 const oneLine = (hunk, change) => hunk.removed.length === 1 && hunk.added.length === 1 && hunk.removed[0] !== hunk.added[0] && change(hunk.removed[0]) === hunk.added[0];
@@ -30,7 +30,8 @@ function startingEnergySaved(ctx) {
 }
 const energyWords = (line) => line.replace(/ · energy not recorded/g, ' · 200 J');
 
-const savedEnergyValues = (line) => energyWords(line).replace(/;energy=$/, ';energy=200');
+/* The values typed in "Correct event": the energy box starts at the saved 200, unless the person has just emptied it. */
+const savedEnergyValues = (line, label) => (/^fill input\[name=energy .*with ""$/.test(label) ? energyWords(line) : energyWords(line).replace(/;energy=$/, ';energy=200'));
 /* Runs at every step. A48: "‹ Back" may appear with the tap that opens the pop-up, and stays while the person types,
    waits or gets an error in it. */
 export function eachStep({ label, memory }) {
@@ -56,15 +57,17 @@ export const rules = [
   { row: 'A47', surfaces: ['sheet', 'label'], accepts: (h, ctx) => adultOrNoWeight(ctx.session) && (
     oneLine(h, (line) => line.replace(/(<input id="shockEnergy"[^>]*) value=""/, '$1 value="200"'))
     || oneLine(h, (line) => line.replace(/^\|values=shockEnergy=$/, '|values=shockEnergy=200'))
-    || oneLine(h, (line) => line.replace(/^(fill input\[id=shockEnergy value=) type/, '$1200 type'))
-    || oneLine(h, (line) => (line.startsWith('fill textarea[name=details]') ? energyWords(line) : line))) },
+    || oneLine(h, (line) => line.replace(/^(fill input\[id=shockEnergy value=) type/, '$1200 type'))) },
   // The 200 is saved when the rhythm is tapped; the saved shock, the Log, the exports and "Correct event" then show it.
   { row: 'A47', surfaces: ['stored', 'jsonExport'], accepts: (h, ctx) => startingEnergySaved(ctx) && (
     oneLine(h, (line) => line.replace(/^(\s*"energy": )""/, '$1"200"')) || oneLine(h, energyWords)) },
+  { row: 'A47', surfaces: ['label'], accepts: (h, ctx) => ctx.memory.a47?.size > 0 && (
+    oneLine(h, (line) => (line.startsWith('fill textarea[name=details]') ? energyWords(line) : line))
+    || oneLine(h, (line) => line.replace(/^(fill input\[name=energy value=) type/, '$1200 type'))) },
   { row: 'A47', surfaces: ['main', 'export', 'sheet'], accepts: (h, ctx) => ctx.memory.a47?.size > 0 && (
     oneLine(h, energyWords)
     || oneLine(h, (line) => line.replace(/(<input name="energy"[^>]*) value=""/, '$1 value="200"'))
-    || oneLine(h, (line) => (line.startsWith('|values=') ? savedEnergyValues(line) : line))) },
+    || oneLine(h, (line) => (line.startsWith('|values=') ? savedEnergyValues(line, ctx.label) : line))) },
 
   // A48: "‹ Back" on the pop-up straight after "Shock" or "No shock" (or back from the Torsades confirmation), nowhere else.
   { row: 'A48', surfaces: ['sheet'], accepts: (h, ctx) => !h.removed.length && ctx.memory.a48
@@ -74,7 +77,7 @@ export const rules = [
     /^<option value="shock"( selected="")?>Shock delivered<\/option>$/, /^<option value="noshock"( selected="")?>No shock · rhythm check<\/option>$/, '</select>', '</label>']) },
   // (the same line also shows an energy A47 has saved)
   { row: 'A48', surfaces: ['sheet'], accepts: (h, ctx) => h.removed.length === 1 && h.added.length === 1 && /^\|values=at=.*;outcome=(shock|noshock);/.test(h.added[0])
-    && [h.removed[0], ctx.memory.a47?.size > 0 ? savedEnergyValues(h.removed[0]) : null].includes(h.added[0].replace(/;outcome=(shock|noshock);/, ';')) },
+    && [h.removed[0], ctx.memory.a47?.size > 0 ? savedEnergyValues(h.removed[0], ctx.label) : null].includes(h.added[0].replace(/;outcome=(shock|noshock);/, ';')) },
 
   // A49: child magnesium. The pointer line goes from both pop-ups; the volume and the panel come to "Administration" only.
   { row: 'A49', surfaces: ['sheet'], accepts: (h, ctx) => {

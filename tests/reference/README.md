@@ -1,7 +1,7 @@
 # Reference recordings (the safety net)
 
 **What this is.** Thousands of generated cases were played on the reference app (the commit named in each file's header:
-the card version with rows up to A54 built (A41, A42, A43, A44, A46, A51, A52, A54); every difference from v24 was traced to an approved A-row) through the fake browser: a "person" taps buttons,
+the card version with rows A41 to A44, A46 to A49 and A51 to A56 built; every difference from v24 was traced to an approved A-row) through the fake browser: a "person" taps buttons,
 types into boxes and lets time pass, only doing what could be done on a phone (nothing greyed out,
 hidden or behind an open pop-up is pressed). After **every step** everything visible was recorded
 (header with weight and clocks, the Live screen with its cards and status lines, any pop-up and what
@@ -65,7 +65,8 @@ these, and the commit message says which:
 
 If the case generator itself must change,
 raise `GENERATOR_VERSION` in `lib/cases.mjs` and re-record from the SAME reference commit as before
-(the header says which), so the recording still describes the reference. If only the saved session
+(the header says which), so the recording still describes the reference; or, with an approved change, use
+`compare-versions.mjs --new-generator`, which plays the new cases on both versions. If only the saved session
 changes on purpose, re-record and check that `screens.json` is byte-for-byte unchanged.
 To check that a re-record is byte-identical to what is committed: run the plain command above on a clean
 working copy, then `git status --short tests/reference` must show nothing (or
@@ -90,12 +91,13 @@ item; a case running across midnight; every time threshold just below, on and ju
 highlight 30 s before review, adrenaline overdue after 4 min, amiodarone, magnesium and fluids 5 s locks, the one-hour clock style);
 and the characters ' " < > & typed into every free-text box that is shown again, then the Log and every export.
 
-**Size (generator version 6).** 3,609 cases (9 sweeps + 3,600 themed), 276,606 steps, 6 screen surfaces and 2 saved
+**Size (generator version 7).** 3,609 cases (9 sweeps + 3,600 themed), 276,606 steps, 6 screen surfaces and 2 saved
 surfaces per step; `screens.json` 2.2 MB, `saved-sessions.json` 0.86 MB. The fast set is the first 249 cases (the 9 sweeps
 and 20 per theme, about a minute); `census.mjs --to 248` lists the behaviours it shows (all but one: a shock corrected to
 Torsades). The deep set is all 3,609 (about 8-10 minutes).
 
 **What the cases do not reach,** and why:
+- "‹ Back" on the rhythm pop-up and "Outcome" in the Log's correction (A48): the `a48` test covers them;
 - no button or element leads there: the `data-checklist` tap branch, the size slider / size unit / cannula gauge handlers,
   an invalid tube size, the amiodarone-after-torsades warning in the manual form (the amiodarone card never shows after
   torsades), the engine's one-step shock/no-shock record (the app always uses two steps);

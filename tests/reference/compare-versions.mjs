@@ -2,11 +2,13 @@
 // an approved one. Run on purpose, once per build (about 20 minutes on 2 cores):
 //
 //   node tests/reference/compare-versions.mjs --new <commit> [--record]
-//   node tests/reference/compare-versions.mjs --new working --cases 249      (a quick look while building)
+//   node tests/reference/compare-versions.mjs --new working --cases 249      (a quick look while building; --ids 829,1441 for named cases)
 //
 // Old version: --old <commit>, or the commit the recordings were made from. New: a commit, or "working" (the files as they
 // are now). The approved differences are the rules in approved-differences.mjs, rewritten for each build.
 // It fails if any difference has no rule, if a rule is never used, or if the old version no longer matches the recordings.
+// --new-generator: needed when lib/cases.mjs has changed (GENERATOR_VERSION went up): both versions play the new cases, so
+// the old version cannot also be checked against the recordings of the old cases.
 // --record: when it passes, writes the new recordings from this same run (README "The rule"), so nothing is played twice.
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -14,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { playMany } from './lib/run.mjs';
 import { loadRecordings, recordingProblems, differences } from './lib/compare.mjs';
-import { FAST_CASES } from './lib/cases.mjs';
+import { FAST_CASES, GENERATOR_VERSION } from './lib/cases.mjs';
 import { appAtCommit, ROOT } from './lib/reference-app.mjs';
 import { writeRecordings } from './lib/write-recordings.mjs';
 
@@ -26,20 +28,24 @@ const { build, rules } = await import('file://' + approvedFile);
 
 const rec = loadRecordings(), newRef = arg('--new', 'working'), total = +arg('--cases', rec.header.cases);
 if (record && (newRef === 'working' || total !== rec.header.cases)) { console.error('--record needs --new <commit> and every case.'); process.exit(2); }
+const ids = arg('--ids', '') ? arg('--ids').split(',').map(Number) : Array.from({ length: total }, (_, i) => i);
+if (record && ids.length !== total) { console.error('--record needs every case.'); process.exit(2); }
 const old = appAtCommit(arg('--old', rec.header.madeFromCommit));
 const now = newRef === 'working' ? { dir: ROOT, commit: 'working copy', cleanup() {} } : appAtCommit(newRef);
-console.log(`Build ${build}: ${total} cases, old ${old.commit.slice(0, 7)}, new ${now.commit.slice(0, 7)}`);
+console.log(`Build ${build}: ${ids.length} cases, old ${old.commit.slice(0, 7)}, new ${now.commit.slice(0, 7)}`);
 
-const t0 = Date.now(), problems = recordingProblems(rec), counts = {}, shapes = new Map(), notReference = [];
+const newGenerator = process.argv.includes('--new-generator') && rec.header.generatorVersion !== GENERATOR_VERSION;
+if (newGenerator) console.log(`The cases changed (generator version ${rec.header.generatorVersion} to ${GENERATOR_VERSION}): the old version is not checked against the recordings.`);
+const t0 = Date.now(), problems = newGenerator ? [] : recordingProblems(rec), counts = {}, shapes = new Map(), notReference = [];
 let steps = 0, unexplainedTotal = 0;
 const shapeOf = (list) => list.map((l) => l.replace(/\d+/g, '#')).join('\n');
-const done = await playMany(now.dir, Array.from({ length: total }, (_, i) => i), {
+const done = await playMany(now.dir, ids, {
   mode: 'compare',
   extra: { oldDir: old.dir, approvedFile },
   onResult: (c) => {
     steps += c.n;
     unexplainedTotal += c.unexplainedCount;
-    if (differences(c.old, rec).length) notReference.push(c.id);
+    if (!newGenerator && differences(c.old, rec).length) notReference.push(c.id);
     for (const [row, n] of Object.entries(c.counts)) { counts[row] ??= { changes: 0, cases: 0 }; counts[row].changes += n; counts[row].cases++; }
     for (const u of c.unexplained) {
       const key = [u.surface, shapeOf(u.removed), shapeOf(u.added)].join('\u0000');

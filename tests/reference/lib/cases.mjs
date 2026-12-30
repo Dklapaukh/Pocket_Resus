@@ -15,8 +15,9 @@
 //
 // IMPORTANT: changing anything in this file changes the cases. Then GENERATOR_VERSION must go up
 // and the recordings must be made again FROM THE REFERENCE COMMIT (see tests/reference/README.md).
-// After an age button the person waits 1 second: the app ignores taps for that long (A54). Part of version 6.
-export const GENERATOR_VERSION = 6; // 6: weight from age by the age buttons (A42); amiodarone double taps in the timers sweep (A40)
+// After an age button (A54), "Torsades de pointes" and "Confirm Torsades" (A56) the person waits 1 second: the app ignores
+// taps for that long.
+export const GENERATOR_VERSION = 7; // 7: the wait around the Torsades confirmation (A56)
 export const SEED_BASE = 20261112;
 
 export const THEMES = [
@@ -49,7 +50,7 @@ function rng(seed) {
 
 const SEC = 1000, MIN = 60000;
 const CYCLE_MS = 2 * MIN;
-const AGE_TAP_PAUSE_MS = 1000; // A54
+const TAP_PAUSE_MS = 1000; // A54, A56
 
 /* Weights: none, every CPG band and both sides of each edge, adult, maximum and invalid entries. */
 export const WEIGHTS = ['', '1', '3', '5', '6', '8', '10', '11', '12', '15', '20', '21', '25', '30', '31',
@@ -168,7 +169,7 @@ class Story {
     const key = edit ? this.pick(['1', '2', '⌫']) : null;
     if (tap && hasAgeButton(age)) {
       await this.D.tap(ageButton(age));
-      await this.D.wait(AGE_TAP_PAUSE_MS, 'the app ignores taps just after an age button');
+      await this.D.wait(TAP_PAUSE_MS, 'the app ignores taps just after an age button');
       if (edit) {
         await this.D.tap('[data-action=weight]');
         await this.D.tap(`[data-key="${key}"]`);
@@ -188,6 +189,12 @@ class Story {
   }
 
   /* --- rhythm checks --- */
+  /* The Torsades confirmation is open: wait out the pause, confirm, and wait again (A56). */
+  async confirmTorsades() {
+    await this.D.wait(TAP_PAUSE_MS, 'the pause after Torsades');
+    await this.D.tap('#sheet [data-confirm-torsades]');
+    await this.D.wait(TAP_PAUSE_MS, 'the pause after Confirm Torsades');
+  }
   async check(outcome, rhythm, opt = {}) {
     await this.live();
     if (!this.has('#rhythmCheck')) {
@@ -209,11 +216,12 @@ class Story {
     if (this.D.sheetTitle() === 'Confirm Torsades') {
       const answer = opt.torsades ?? this.pick(['confirm', 'confirm', 'back']);
       if (answer === 'back') {
+        await this.D.wait(TAP_PAUSE_MS, 'the pause after Torsades');
         await this.D.tap('#sheet [data-back-rhythms]');
         const next = this.pick(['VF', 'VT', 'Torsades']);
         await this.D.tap(`#sheet [data-record-rhythm="${next}"]`);
-        if (this.D.sheetTitle() === 'Confirm Torsades') await this.D.tap('#sheet [data-confirm-torsades]');
-      } else await this.D.tap('#sheet [data-confirm-torsades]');
+        if (this.D.sheetTitle() === 'Confirm Torsades') await this.confirmTorsades();
+      } else await this.confirmTorsades();
     }
     if (/^Fluids · /.test(this.D.sheetTitle())) {
       const how = opt.fluidClose ?? this.pick(['button', 'button', 'x', 'leave']);
@@ -659,7 +667,7 @@ const STORIES = {
       await S.D.reload();
       if (S.D.sheetOpen() && S.D.$('#sheet [data-record-rhythm]')) {
         if (S.p(0.75)) await S.D.tap(`#sheet [data-record-rhythm="${S.pick(S.D.$$('#sheet [data-record-rhythm]').map((b) => b.dataset.recordRhythm))}"]`);
-        if (S.D.sheetTitle() === 'Confirm Torsades') await S.D.tap('#sheet [data-confirm-torsades]');
+        if (S.D.sheetTitle() === 'Confirm Torsades') await S.confirmTorsades();
       }
       if (S.phase() === 'ROSC' && S.p(0.6)) await S.rearrest();
       await S.cycle();
@@ -739,7 +747,7 @@ const SWEEP_STORIES = {
     for (const age of SWEEP_AGES.filter(hasAgeButton)) { // the other ages have no button on the weight pop-up
       await S.D.tap('[data-action=weight]');
       await S.D.tap(ageButton(age));
-      await S.D.wait(AGE_TAP_PAUSE_MS, 'the app ignores taps just after an age button');
+      await S.D.wait(TAP_PAUSE_MS, 'the app ignores taps just after an age button');
     }
     await S.toTab('guidance');
     await S.D.tap('[data-reference=tubes]');
