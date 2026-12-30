@@ -60,9 +60,7 @@ test('A46: after two doses the card says "2 doses recorded" at any shock count',
 test('A46: a dose given before 3 shocks by "Other…", or entered as an earlier dose, also brings the next one', () => {
   const other = amiodaroneApp({ weight: '70' }).give('300');
   assertNext(other, '150 mg IV for an adult.');
-  const earlier = amiodaroneApp({ weight: '70' }).tap('[data-action=settings]').tap('#sheet [data-action=history]');
-  earlier.app.select('#priorAmio', '1');
-  earlier.tap('#sheet [data-action=save-history]');
+  const earlier = amiodaroneApp({ weight: '70' }).earlierCounts({ priorAmio: 1 });
   assertNext(earlier, '150 mg IV for an adult.');
 });
 

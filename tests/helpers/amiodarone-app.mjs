@@ -50,6 +50,13 @@ export function amiodaroneApp({ weight = '', start = true } = {}) {
     card: () => doc.querySelector('#amiodaroneCard'),
     dose: () => doc.querySelector('#amiodaroneCard .drug-dose')?.textContent,
     status: () => doc.querySelector('#amiodaroneCard .caption')?.textContent,
+    // An old case with earlier shocks or doses entered as counts (that screen is gone, A45), loaded as from another tab.
+    earlierCounts(counts) {
+      const newValue = JSON.stringify({ ...p.saved(), ...counts }), key = 'resus-pocket-v1';
+      app.window.localStorage.setItem(key, newValue);
+      app.window.dispatchEvent(new app.window.StorageEvent('storage', { key, newValue }));
+      return p.check();
+    },
     since: () => doc.querySelector('#amiodaroneClock')?.textContent,
     button: () => doc.querySelector(BUTTON),
     words: () => doc.querySelector(BUTTON)?.textContent,

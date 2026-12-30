@@ -38,7 +38,7 @@ reference recording or weaken a test merely to make a change pass.
 
 `tests/reference/` holds the wider safety net (recorded screens and saved
 sessions for thousands of generated cases; read `tests/reference/README.md`).
-`npm test` replays the first part; `npm run test:deep` replays all of it
+`npm run test:release` replays the first part (before patient use, not in `npm test`); `npm run test:deep` replays all of it
 (about 9 minutes). Never edit a recording or re-record to make a test pass.
 
 For an additional local desktop-browser check, run

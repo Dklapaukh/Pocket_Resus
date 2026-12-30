@@ -11,11 +11,11 @@ import {
   error,
   exportSheet,
   exportText,
+  inRhythmFlow,
   openDrug,
   openEquipment,
   openExplainMe,
   openGuidance,
-  openHistory,
   openInterventions,
   openNote,
   openResusTime,
@@ -44,23 +44,28 @@ import { $, KEY, R, T } from './base.js';
 import { fitNote, fitNotes, local, normalizeGuidelineReferences, toast } from './format.js';
 import { CHECKLISTS } from './cards.js';
 import { applyUpdate } from './update.js';
-import { startTapPause, st } from './state.js';
+import { st } from './state.js';
 
-/* A54, A56: for a moment after an age button saves the weight, after "Torsades de pointes" opens its confirmation,
-   and after "Confirm Torsades" records, every tap is ignored, so a fast second tap cannot record or confirm what lies
-   under the finger. Nothing changes on screen. It runs first (capture phase), before every other tap handler; a
-   keyboard press of a button arrives as a click too. A phone clock set back ends the pause. */
+/* One short pause (settings.tapPauseMs) after a tap changes the screen: a pop-up opens, changes or closes, another
+   tab or checklist shows, or CPR starts or stops. A fast second tap then does nothing, whatever lies under the finger.
+   The tabs at the bottom and the weight keypad always work: neither records anything. These listeners run first
+   (capture phase); their partners at the end of this file run last. A keyboard press of a button arrives as a click too. */
+let pauseStart = -Infinity, screenBefore = [];
+const screenNow = () => [st.tab, st.checklist, st.s.phase, st.sheetContext];
+const noteScreen = () => (screenBefore = screenNow());
+const pauseIfChanged = () => {
+  if (screenNow().some((part, i) => part !== screenBefore[i])) pauseStart = performance.now();
+};
 document.addEventListener('click', (e) => {
-  if (st.tapPauseAt === null) return;
-  const since = Date.now() - st.tapPauseAt;
-  if (since >= 0 && since < R.RULES.settings.tapPauseMs) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  } else st.tapPauseAt = null;
+  noteScreen();
+  if (performance.now() - pauseStart >= R.RULES.settings.tapPauseMs || e.target.closest('.bottom-nav,[data-key]')) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
 }, true);
+document.addEventListener('submit', noteScreen, true);
 
 /* Listeners are registered here, in original order. */
-/* Weight, start time and earlier-count forms validate before committing. */
+/* Weight and start time forms validate before committing. */
 /* Saves a weight with where it came from and its age ('' for none), logs it and closes the pop-up. */
 function commitWeight(weight, source, age) {
   commit(() => {
@@ -88,7 +93,6 @@ function saveWeight() {
 function saveAgeBand(from) {
   const band = R.ageBands().find((row) => row.from === from);
   commitWeight(band.kg, T('weightSources.estimated', { age: band.words }), '');
-  startTapPause(); // A54
 }
 
 function saveResusTime() {
@@ -105,30 +109,6 @@ function saveResusTime() {
       T('eventDetails.resusStartCorrected', { before: new Date(prev).toISOString(), after: new Date(at).toISOString() }),
     );
   }, T('toasts.resusDurationUpdated'));
-  closeSheet();
-}
-
-function saveHistory() {
-  const vals = Object.fromEntries(
-    ['priorShocks', 'priorNoShock', 'priorStreak', 'priorAmio'].map((k) => [
-      k,
-      Number($(k).value),
-    ]),
-  );
-  if (
-    Object.values(vals).some((v) => !Number.isInteger(v) || v < 0 || v > R.RULES.settings.maxEarlierCount) ||
-    vals.priorStreak > vals.priorNoShock
-  )
-    return error(T('errors.earlierCounts'));
-  commit(() => {
-    Object.assign(st.s, vals);
-    R.add(
-      st.s,
-      'history',
-      T('eventTitles.earlierCountsUpdated'),
-      T('eventDetails.earlierCounts', { shocks: vals.priorShocks, noShock: vals.priorNoShock, amiodarone: vals.priorAmio }),
-    );
-  }, T('toasts.earlierCountsSaved'));
   closeSheet();
 }
 
@@ -172,8 +152,7 @@ function startNewPatient() {
   st.checklistDisplay = 'items';
   save();
   closeSheet();
-  render();
-  toast(T('toasts.newPatient'));
+  render(); // no message: it covered the tabs
 }
 
 /* The complete export retains events and audit history, but omits the undo
@@ -228,7 +207,6 @@ async function handleAction(action) {
     openSettings();
   }
   if (action === 'wake') await keepAwake();
-  if (action === 'history') openHistory();
   if (action === 'guidance') openGuidance();
   if (action === 'interventions') openInterventions();
   if (action === 'airway' || action === 'access') openInterventions(action);
@@ -237,7 +215,6 @@ async function handleAction(action) {
   }
   if (action === 'save-weight') return saveWeight();
   if (action === 'save-resus-time') return saveResusTime();
-  if (action === 'save-history') return saveHistory();
   if (action === 'export') exportSheet();
   if (action === 'download-text') download(exportText(), 'text/plain', 'txt');
   if (action === 'download-json') downloadCompleteRecord();
@@ -282,7 +259,7 @@ function selectTab(tab) {
 function recordOutcome(b) {
   if (!canRecord()) return;
   const outcome = b.dataset.outcome;
-  if (outcome === 'rosc') openRhythm(outcome);
+  if (outcome === 'rosc') openRhythm(outcome, { fromCheck: !!b.closest('#sheet') }); // nothing is recorded yet
   else if (R.startOutcome(st.s, outcome)) {
     save();
     render();
@@ -291,10 +268,11 @@ function recordOutcome(b) {
 }
 
 /* "‹ Back" on the rhythm pop-up (A48): take the shock or no-shock entry back, with the clock and cycle number as they
-   were, and show the three choices again. Refused if the case has changed since that tap; the pop-up then loses Back. */
+   were, and show the three choices again. ROSC has nothing to take back yet: it returns to where it was opened. Refused if the case has changed since that tap; the pop-up then loses Back. */
 function backToOutcomes() {
   const ctx = st.sheetContext;
   if (ctx?.kind !== 'rhythm' || !ctx.back) return;
+  if (ctx.outcome === 'rosc') return ctx.back.fromCheck ? openRhythmCheck() : closeSheet();
   const before = R.takeBackOutcome(st.s, ctx.eventId, ctx.back.after);
   if (before) {
     st.s = before;
@@ -365,7 +343,7 @@ document.addEventListener('click', async (e) => {
   if (b.hasAttribute('data-confirm-torsades')) {
     const ctx = st.sheetContext;
     if (ctx?.kind === 'torsades-confirm' && ctx.session === st.s.id)
-      if (saveRhythm(ctx.outcome, 'Torsades', ctx.energy, ctx.at, ctx.eventId)) startTapPause(); // A56
+      saveRhythm(ctx.outcome, 'Torsades', ctx.energy, ctx.at, ctx.eventId);
     return;
   }
   if (b.hasAttribute('data-back-outcome')) {
@@ -588,7 +566,7 @@ function submitCorrection(form, at) {
   commit(() => {
     auditBeforeChange(event);
     event.at = at;
-    event.details = form.get('details');
+    if (form.has('details')) event.details = form.get('details');
     if (event.type === 'equipment') delete event.equipment;
     event.correctedAt = Date.now();
     if (event.preApp) {
@@ -660,8 +638,16 @@ window.addEventListener('storage', (e) => {
   } catch {}
 });
 
-/* Pop-up closed with the Back gesture / Escape. */
-$('sheet').addEventListener('cancel', () => (st.sheetContext = null));
+/* The phone's Back gesture / Escape closes a pop-up. In the rhythm check it does what the on-screen way back does. */
+$('sheet').addEventListener('cancel', (e) => {
+  if (!inRhythmFlow()) return (st.sheetContext = null);
+  e.preventDefault();
+  $('sheet').querySelector('[data-back-outcome],[data-back-rhythms],[data-close]')?.click();
+});
+/* Some phones close it on a second Back gesture whatever the app says: show the rhythm step again. */
+$('sheet').addEventListener('close', () => {
+  if (inRhythmFlow() && !$('sheet').open) $('sheet').showModal();
+});
 
 /* First digit typed replaces the old weight instead of adding to it. */
 document.addEventListener('beforeinput', (e) => {
@@ -737,3 +723,7 @@ document.addEventListener('change', (e) => {
     row.insertAdjacentHTML('beforeend', '<span class="row-confirm" aria-hidden="true">✓</span>');
   }
 });
+
+/* Last: start the short pause if this tap or form changed the screen (see the top of this file). */
+document.addEventListener('click', pauseIfChanged);
+document.addEventListener('submit', pauseIfChanged);

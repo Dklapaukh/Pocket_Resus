@@ -45,7 +45,7 @@ test('no sentence of the card file is typed into the code or into the app text',
 
 test('the app text holds no dose: the only numbers in it are names, versions of a guideline and input limits', () => {
   const withNumbers = WORDING.filter(([, text]) => /\d/.test(text)).map(([path]) => path).sort();
-  assert.deepEqual(withNumbers, ['ages.one', 'ages.underOne', 'ages.underOneStart', 'errors.age', 'errors.earlierCounts', 'medicines.oneDoseRecorded',
+  assert.deepEqual(withNumbers, ['ages.one', 'ages.underOne', 'ages.underOneStart', 'errors.age', 'medicines.oneDoseRecorded',
     'referenceSheets.ageLabel', 'weightSources.estimated'].sort());
 });
 
@@ -85,9 +85,8 @@ test('settings: the two-minute cycle equals the guideline sentence; thresholds, 
   const s = RULES.settings;
   assert.match(JSON.stringify(RULES.cards.cards.find((c) => c.id === 'cpr-clock')), /two-minute cycles/);
   assert.deepEqual(s.timing, { cprCycleMs: 120000, checklistPromptMinLeftMs: 90000, overdueShownAfterMs: 1000, prepareAtMs: 15000, warningAtMs: 30000, adrenalineHighlightMs: 30000 });
-  assert.deepEqual([s.undoSteps, s.maxWeightKg, s.adultAgeYears, s.maxAgeYears, s.maxRecordableJ, s.maxEarlierCount, s.maxEarlierAmiodarone], [10, 500, 14, 120, 1000, 100, 2]);
-  assert.equal(s.maxEarlierAmiodarone, Math.max(...RULES.cards.cards.filter((c) => c.group === 'amiodarone').map((c) => c.repeat.max)));
-  assert.equal(s.tapPauseMs, 1000); // A54, A56
+  assert.deepEqual([s.undoSteps, s.maxWeightKg, s.adultAgeYears, s.maxAgeYears, s.maxRecordableJ], [10, 500, 14, 120, 1000]);
+  assert.equal(s.tapPauseMs, 500);
   assert.deepEqual(s.correctionRhythms.noshock, ['PEA', 'Asystole', 'Unknown']);
   for (const [kind, rhythms] of Object.entries(RULES.cards.settings.rhythms)) for (const rhythm of rhythms) assert.ok(s.correctionRhythms[kind].includes(rhythm), kind + ' ' + rhythm);
   assert.ok(s.medicineUnits.includes('mg') && s.medicineUnits.includes('mmol') && s.medicineUnits.includes('mL'));

@@ -1,9 +1,11 @@
 ---
 name: build-step
-description: The full build method for Pocket Resus (worker, independent reviewer, full and deep tests). Use for the next step in the build queue, any approved A-table row, and any change touching doses, clinical wording, timing, triggers, recording, saved cases, the engine or the card file. Not for small or non-clinical changes (CLAUDE.md "Which route").
+description: BEFORE PATIENT USE ONLY. Do not use in prototype mode (see CLAUDE.md). The full build method (worker, independent reviewer, full and deep tests) for when Pocket Resus is being prepared for real patients.
 ---
 
 # How the build is run
+
+**Before patient use only.** In prototype mode follow `CLAUDE.md` instead.
 
 Other files here, read only when needed: `release.md` (the owner has said "release"), `unattended.md` (paused).
 

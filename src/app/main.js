@@ -25,5 +25,7 @@ setInterval(tick, 250);
 // Offline support and the "Update now" bar.
 watchUpdates();
 
-// If the app was closed while the rhythm pop-up was open, reopen it.
-if (st.s.pendingRhythm) openRhythm(st.s.pendingRhythm.outcome);
+// If the app was closed while the rhythm pop-up was open, reopen it. Not once CPR has stopped or the entry has been
+// voided: the rhythm could not be saved then, and the pop-up has no way out but a choice.
+const pending = st.s.pendingRhythm;
+if (pending && st.s.phase === 'Active' && st.s.events.some((e) => e.id === pending.id && !e.voided)) openRhythm(pending.outcome);

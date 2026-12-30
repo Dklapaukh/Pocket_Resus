@@ -35,7 +35,7 @@ test('sw.js: changing one byte of a listed file changes the cache name', () => {
   assert.notEqual(computeName(ROOT, null, sw + ' ', real), computeName(ROOT, null, sw, real));
 });
 test('every module only uses names that exist (no missing import)', () => {
-  const browser = new Set('document window navigator localStorage Date Math Number String Array Object JSON Promise Set Map Intl URL Blob Error Boolean RegExp parseInt parseFloat isNaN isFinite setInterval setTimeout clearTimeout clearInterval console location NodeFilter FormData Event matchMedia undefined NaN Infinity encodeURIComponent decodeURIComponent'.split(' '));
+  const browser = new Set('document window navigator performance localStorage Date Math Number String Array Object JSON Promise Set Map Intl URL Blob Error Boolean RegExp parseInt parseFloat isNaN isFinite setInterval setTimeout clearTimeout clearInterval console location NodeFilter FormData Event matchMedia undefined NaN Infinity encodeURIComponent decodeURIComponent'.split(' '));
   for (const f of readdirSync(ROOT + '/src/app')) {
     const ast = parse(readFileSync(ROOT + '/src/app/' + f, 'utf8'), { ecmaVersion: 'latest', sourceType: 'module', ranges: true });
     const bad = new Set(eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType: 'module' }).globalScope.through.map(r => r.identifier.name).filter(n => !browser.has(n)));

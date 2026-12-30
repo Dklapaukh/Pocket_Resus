@@ -24,6 +24,10 @@ export function openApp({ appDir, savedState = null, scriptLoader = defaultLoade
   class FakeDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } }
   w.Date = FakeDate;
   Object.defineProperty(w, 'crypto', { value: { randomUUID: () => 'id-' + (++uid) }, configurable: true });
+  // The pause after a screen change (events.js) is over by the next tap, unless a test sets api.quick = true: then this
+  // clock moves only with advance().
+  let paused = 0;
+  Object.defineProperty(w, 'performance', { value: { now: () => (api.quick ? paused : (paused += 10000)) }, configurable: true });
   // Capture the 250 ms timer instead of running it for real
   w.setInterval = fn => { tickFn = fn; return 1; };
   w.setTimeout = () => 1; w.clearTimeout = () => {};
@@ -42,10 +46,10 @@ export function openApp({ appDir, savedState = null, scriptLoader = defaultLoade
 
   const $ = sel => w.document.querySelector(sel);
   const api = {
-    window: w, T0,
+    window: w, T0, quick: false,
     get now() { return now; },
     tick() { tickFn && tickFn(); },
-    advance(ms) { now += ms; api.tick(); },
+    advance(ms) { now += ms; paused += ms; api.tick(); },
     setNow(t) { now = t; api.tick(); },
     click(sel) {
       const el = typeof sel === 'string' ? $(sel) : sel;

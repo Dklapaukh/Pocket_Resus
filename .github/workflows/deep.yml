@@ -1,11 +1,7 @@
-# The long test (npm run test:deep: every recorded case) on every push of code to rules-editor, so no chat waits for it.
-# It publishes nothing. `node tools/deep-result.mjs` reads the result: a release and the next build both need it to have
-# passed on the exact version.
+# The long test (npm run test:deep: every recorded case). Prototype mode: started by hand only (GitHub > Actions > deep >
+# Run workflow). It publishes nothing. `node tools/deep-result.mjs` reads the result.
 name: deep
 on:
-  push:
-    branches: [rules-editor]
-    paths-ignore: ['**.md']
   workflow_dispatch:
 permissions:
   contents: read

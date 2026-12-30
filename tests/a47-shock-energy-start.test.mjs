@@ -63,8 +63,8 @@ test('A47: a typed number replaces the 200, and the next shock starts at 200 aga
   assert.equal(p.openShock().box(), '200');
 });
 
-test('A47: closing the pop-up records no shock and no energy', () => {
-  const p = running('60').openShock().tap('#sheet [data-close]');
+test('A47: no energy is saved until a rhythm is tapped', () => {
+  const p = running('60').openShock();
   // Tapping "shock delivered" already logs the shock (rhythm not yet recorded); no energy goes with it.
   assert.deepEqual(p.shocks().map((shock) => [shock.rhythm, shock.energy]), [['Unknown', '']]);
 });

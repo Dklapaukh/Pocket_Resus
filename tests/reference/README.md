@@ -42,9 +42,9 @@ too (pop-up, Live screen, Log filters). The tools put the reference app in a new
 temp folder, named `pocket-resus-reference-…`) and remove it again when they finish.
 
 **What runs where.**
-- `npm test` runs `tests/reference-screens.test.mjs`: the **fast set** (the first `fastCases` cases,
-  every theme equally), and `tests/reference-planted-changes.test.mjs` (see below).
-- `npm run test:deep` replays **every** recorded case. GitHub runs it after every code push to `rules-editor`
+- `npm run test:release` (before patient use) runs `tests/reference-screens.release.mjs`: the **fast set** (the first `fastCases` cases,
+  every theme equally), and `tests/reference-planted-changes.release.mjs` (see below).
+- `npm run test:deep` replays **every** recorded case. On GitHub it is started by hand
   (`.github/workflows/deep.yml`); `node tools/deep-result.mjs` says whether it passed on this version.
 
 **When a test fails.** The message names the case, the step, the surface, the taps just before and the
@@ -72,7 +72,7 @@ To check that a re-record is byte-identical to what is committed: run the plain 
 working copy, then `git status --short tests/reference` must show nothing (or
 `git diff --exit-code -- tests/reference/screens.json tests/reference/saved-sessions.json` exits with 0).
 
-**Planted changes.** `tests/reference-planted-changes.test.mjs` copies the app to a temporary folder,
+**Planted changes.** `tests/reference-planted-changes.release.mjs` copies the app to a temporary folder,
 makes one realistic small edit (a dose, an energy, a lock time, a status line, a pop-up trigger, one age, one tube size, midnight times, …) and requires the recordings to
 find a difference. Each edit names a hint (a fast-set case that catches it), replayed first to keep
 `npm test` quick; if the hint no longer catches it, the whole fast set is replayed and the output says

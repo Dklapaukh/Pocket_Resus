@@ -103,6 +103,8 @@ is a clinician, not a developer, and is the clinical reviewer.
   Preview: https://dklapaukh.github.io/Pocket_Resus/preview/
 - **The scheduled build is paused** (the owner starts each chat). Store publication is on hold (decision 24).
 
+**Prototype mode since 30 Dec 2026** (`CLAUDE.md`): the approval, recording and review steps below apply again before patient use.
+
 ## 5. Build queue (the `build-step` skill has the method; commit messages hold each step's proof)
 | Step | State |
 |---|---|
@@ -143,10 +145,10 @@ is a clinician, not a developer, and is the clinical reviewer.
 3. **New tutorial pictures:** the slides still show v16 to v24 screens (for example "Post ROSC checklist"). The words were
    corrected at C5; the pictures need new screenshots once C6 is passed.
 4. Smaller items, each a possible A-row: a manual entry timed later than now is saved as the previous day (on purpose, for
-   a case crossing midnight); closing the rhythm pop-up with × leaves "Rhythm not recorded".
+   a case crossing midnight).
 5. **From the C6 phone check (29 Dec 2026).**
    *Clinical items a to i:* all approved 29 Dec 2026 as rows A41 to A49 (section 7). Built: A43, A44, A46 and A53
-   (amiodarone card), A41 and A42 (age and weight), A47 and A48 (shock record and Log), A49 (magnesium). Next: A45 (Settings).
+   (amiodarone card), A41 and A42 (age and weight), A47 and A48 (shock record and Log), A49 (magnesium), A45 (Settings).
    *Layout and faults (no wording change; show pictures first for a new look):*
    - Built 29 Dec 2026, **phone check passed** the same day: Guidance scrolls to Thrombosis (A24); with three cards the clock is clear of "Rhythm check";
      messages sit over the tabs, not the medicine buttons; more space above the tabs (`layout-c6-faults` test).
@@ -196,7 +198,7 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 | A42 | "Patient weight" on one screen: weight box beside "Use weight", keypad, six age buttons ("Under 1 year 5 kg" to "14 years 50 kg"). One tap on an age saves its weight, closes the pop-up and logs "Estimated from age 6–10 years · CPG 7.2" (shown on screen as "EAS guideline 7.2"). The age box is gone. A typed weight replaces it and clears the age; a weight error shows under the box | **Passed** (owner, 30 Dec 2026): tap 6–10 years: 30 kg, main screen. One finding: "Weight reference updated" covered the tabs (after "Use weight" or an age): row A55 |
 | A43 | Amiodarone card on the Live screen from the start; grey button "In VF or VT after 3 shocks" until then. "Administration" and "Other…" always work. Hidden while the last rhythm is PEA or asystole; hidden for good after torsades (changes A23) | **Passed** (owner, 30 Dec 2026): card grey from the start; works after the third shock in VF |
 | A44 | For the amiodarone card only, a shock with no recorded rhythm counts as VF or VT; a later recorded rhythm wins (changes A23) | **Passed** (owner, 30 Dec 2026): 3 × "+ Previous shock": amiodarone button works |
-| A45 | **Approved 29 Dec 2026, not built** (app control). Settings button "Earlier shocks / doses / cycles" and its pop-up "Events before this app" removed. Old cases with those counts still open and still count. Earlier shocks: "+ Previous shock"; earlier medicines: "Other…" or "+ Event". Test: button gone; an old case with 3 prior shocks and 1 prior amiodarone dose counts correctly; earlier amiodarone and adrenaline recorded by the other routes count as doses | Settings: button gone |
+| A45 | Settings button "Earlier shocks / doses / cycles" and its pop-up removed. Old cases with those counts still open and count. Earlier shocks: "+ Previous shock"; earlier medicines: "Other…" or "+ Event" | **Due.** Settings: button gone |
 | A46 | After the first amiodarone dose the card and its "Administration" pop-up show the next one at once (adult "150 mg IV for an adult.", child "Seek clinical advice"); grey button "In VF or VT after 6 shocks" until then | **Passed** (owner, 30 Dec 2026): 15 kg, one dose, 4 shocks: no "100 mg IV" |
 | A47 | "Record shock delivered": the energy box starts at 200 J (the machine's starting setting, an owner addition; EAS 3.14 p1 prints no number) for an adult weight and with no weight; empty for a child (40 kg and under). Saved only when the rhythm is tapped; closing records no energy; "+ Previous shock" has none. 200 is in the card file's settings (changes A22 and decision 26) | **Due.** 60 kg: box shows 200; 15 kg: empty |
 | A48 | "‹ Back" on the rhythm pop-up straight after "Shock" or "No shock": removes that entry, puts the clock back, shows the three choices; not there when the pop-up is reopened later. The no-shock pop-up is as tall as the shock one and "‹ Back" is well clear of "Shock" (owner, 30 Dec 2026). Log "Correct event": "Outcome" on a shock or no-shock entry; the rhythm list follows; the energy box shows only for a shock, empty when a no-shock becomes a shock (a shock keeps its recorded energy); time and CPR clock unchanged; the original stays in the history; medicine cards update at once (EAS 3.14 p1 shock count) | **Due.** No shock, Back, Shock: one shock in the Log. Log, correct it to "No shock · rhythm check": the shock count goes down by one |
@@ -205,9 +207,9 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 | A51 | No pop-up message just to confirm a recording (doses, rhythm, ROSC, re-arrest, cycle start, previous shock, events, interventions). Kept: faults and warnings, and messages for Undo, corrections, weight, resus time, earlier counts, new patient, end, copying; an earlier message is cleared once something is recorded. Owner request, app mechanic | **Passed** (owner, 30 Dec 2026): record a dose: no message; the card and Log show it |
 | A52 | Bar under the header, "A new version is ready." with "Update now", only with nothing recorded or the session ended; never during a case or after ROSC. Nothing updates by itself except as before (fully closed and reopened); the saved case is kept. Owner request, app mechanic | **Passed** (owner, 30 Dec 2026) |
 | A53 | Grey amiodarone button: first dose "If in VF or VT after three shocks", second dose "If in VF or VT after six shocks" (owner, 30 Dec 2026; changes the words of A43 and A46 only). Source EAS 3.14 p1 | **Due.** Start of a case: the new words on the grey button; after one dose: "six shocks" |
-| A54 | After an age button is tapped (A42), the main screen ignores all taps for 1 second, so a fast second tap cannot record a dose lying under the button. Nothing is greyed out or looks different. Approved 30 Dec 2026, app mechanic | **Passed** (owner, 30 Dec 2026): after "2–5 years" the button beneath showed the tap but did nothing; the Log shows only the weight |
+| A54, A56 | Replaced 30 Dec 2026 by one half-second pause after any tap that changes the screen; the tabs and weight keypad always work | **Due.** Weight, tap an age: tabs work at once |
 | A55 | No message "Weight reference updated" after a weight is saved ("Use weight" or an age button): it covered the tabs. The weight at the top and the Log show it; weight errors still show in the pop-up (changes A51). Approved 30 Dec 2026, app mechanic | **Due.** Weight, tap an age: no message; the tabs work at once |
-| A56 | After "Torsades de pointes" (shock pop-up) and after "Confirm Torsades" is tapped, the app ignores all taps for 1 second, as after an age button (A54), so a fast second tap cannot confirm torsades or record the magnesium lying under the button on a small phone. Nothing is greyed out or looks different. Approved 30 Dec 2026, app mechanic. Test: a second tap within 1 second does nothing (adult and child); after 1 second it works | **Due.** Shock, "Torsades de pointes" twice quickly: the confirmation stays open; "Confirm Torsades" twice quickly: the Log shows no magnesium |
+| Rhythm check | Owner, 30 Dec 2026: no × on any step, only "Back" or a choice (the phone's Back gesture does the same); ROSC and the three choices have "‹ Back"; no "Recorded details" box when correcting a rhythm check; no message on a new case | **Due** |
 | Decision 29 | Medicine cards before Start CPR, after ROSC and after the end | **Passed** (Android, 29 Dec 2026): before Start: adrenaline can be recorded; after ROSC: cards greyed out, "ROSC recorded" |
 
 ## 8. Carried forward (not blocking; each has a "do before")

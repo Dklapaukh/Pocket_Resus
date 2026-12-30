@@ -5,7 +5,7 @@ import { $, KEY, R, T } from './base.js';
 import { render } from './views.js';
 import { linesMarkup, liveCards, liveMedicine } from './cards.js';
 import { closeSheet, error, fluidsExtract, magnesiumExtract, openDrug, openSettings, sheet } from './sheets.js';
-import { finished, startTapPause, st } from './state.js';
+import { finished, st } from './state.js';
 import { toast } from './format.js';
 import { recordState } from '../cards/engine.js';
 
@@ -170,10 +170,9 @@ export function selectRhythm(rhythm) {
         back: ctx.back, // A48: "‹ Back" stays after "Back to rhythms"
       },
     );
-    startTapPause(); // A56: "Confirm Torsades" opens under the finger
     return;
   }
   if (!saveRhythm(outcome, rhythm, energy) || outcome === 'rosc') return; // A8: never after ROSC
   const card = liveCards().find((shown) => shown.pop_up_on_show);
-  if (card) sheet(card.title, `${fluidsExtract()}<button class="primary" data-close>${T('fluidGuidanceSheet.continueButton')}</button>`);
+  if (card) sheet(card.title, `${fluidsExtract()}<button class="primary" data-close>${T('fluidGuidanceSheet.continueButton')}</button>`, { kind: 'rhythm-fluids' });
 }

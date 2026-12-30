@@ -7,14 +7,12 @@ settings:
     prepareAtMs: 15000
     warningAtMs: 30000
     adrenalineHighlightMs: 30000
-  tapPauseMs: 1000
+  tapPauseMs: 500
   undoSteps: 10
   maxWeightKg: 500
   adultAgeYears: 14
   maxAgeYears: 120
   maxRecordableJ: 1000
-  maxEarlierCount: 100
-  maxEarlierAmiodarone: 2
   fluidName: "0.9% sodium chloride"
   exportDate: "24 September 2026"
   resusStartChoicesMin:
@@ -133,7 +131,6 @@ wording:
     beforeAppOpened: Before app opened · time/details not recorded
     weightUpdated: "{weight} kg · {source}"
     resusStartCorrected: "{before} → {after}"
-    earlierCounts: "{shocks} shocks · {noShock} no-shock cycles · {amiodarone} amiodarone doses"
     cycleNumber: Cycle {number}
     checklistChecked: "Checked: {item}"
     checklistUnmarked: "Unmarked: {item}"
@@ -148,7 +145,6 @@ wording:
   eventTitles:
     weightUpdated: Patient weight updated
     resusStartCorrected: Resus start corrected
-    earlierCountsUpdated: Earlier counts updated
     cycleStarted: CPR cycle started
     rearrest: Re-arrest · CPR restarted
     sessionEnded: Session ended
@@ -334,7 +330,6 @@ wording:
     screenAwake: Keep screen awake
     screenAwakeOn: "✓ Screen kept awake"
     install: Add to home screen
-    history: Earlier shocks / doses / cycles
     resusTime: Edit resus start
     guidance: Clinical guidance & sources
     export: Export event log
@@ -344,15 +339,6 @@ wording:
     online: Online
     offline: Offline
     storageNote: "{state} · Events are saved in this browser on this device. App session time includes background time and continues after refresh. Export before clearing browser data."
-  historySheet:
-    title: Events before this app
-    intro: These counts are added to events logged here. They do not create administration timestamps.
-    priorShocks: Prior shocks
-    priorNoShock: Prior no-shock cycles · total
-    priorStreak: Prior consecutive no-shock cycles since last shock
-    priorAmio: Prior amiodarone doses
-    saveButton: Save earlier counts
-    earlierAdrenalineButton: Record an earlier adrenaline dose
   medicineForm:
     title: Record {name}
     fallbackName: medicine
@@ -435,9 +421,7 @@ wording:
     button: Update now
   toasts:
     resusDurationUpdated: Resus duration updated
-    earlierCountsSaved: Earlier counts saved
     sessionEnded: Session ended · log kept
-    newPatient: New patient · clocks started
     undone: Last action undone
     eventUpdated: Event updated
     eventCorrected: Event corrected
@@ -451,7 +435,6 @@ wording:
     recoveryNotBackedUp: Saved case could not be read and no backup could be kept. A new case started.
   errors:
     resusStartAfterApp: Resus start must be at or before the app session start.
-    earlierCounts: Use whole numbers 0–100. Consecutive cycles cannot exceed the prior total.
     medicineIncomplete: Enter medicine, actual dose and route.
     tubeSize: Enter a valid tube size in mm.
     eventEmpty: Enter the event or action.
@@ -469,13 +452,12 @@ notes:
   settings.timing.prepareAtMs: "From this long before the end of a CPR cycle the screen says \"Prepare for rhythm check\" and the timer panel turns yellow: 15 seconds."
   settings.timing.warningAtMs: "From this long before the end of a CPR cycle the screen says \"30 seconds remaining\" (the number in that message is filled from this value): 30 seconds."
   settings.timing.adrenalineHighlightMs: "The adrenaline card is highlighted from this long before the adrenaline review is due, and while it is overdue: 30 seconds."
-  settings.tapPauseMs: "Taps are ignored for this long after an age button saves the weight (A42, A54), after Torsades de pointes opens its confirmation and after Confirm Torsades records (A56), so a fast second tap cannot record or confirm what lies under the finger: 1 second (app mechanic)."
+  settings.tapPauseMs: "After a tap changes the screen (a pop-up opens, changes or closes, another tab or checklist shows, CPR starts or stops), taps are ignored for this long, so a fast second tap cannot record what lies under the finger: half a second (app mechanic). The tabs and the weight keypad always work."
   settings.undoSteps: "How many actions \"Undo last action\" can take back (A39, owner decision 28)."
   settings.maxWeightKg: Highest weight accepted.
   settings.adultAgeYears: An age from this up is an adult (owner decision 8).
   settings.maxAgeYears: Highest age accepted in the Tube sizes box.
   settings.maxRecordableJ: A recorded energy must be above 0 and no more than this.
-  settings.maxEarlierAmiodarone: "Most earlier amiodarone doses offered on \"Events before this app\"."
   settings.fluidName: "Name filled in on the fluids form; typing it in \"Record another medicine\" also counts as fluids."
   settings.exportDate: Date of the packaged guideline PDFs.
   settings.correctionRhythms: "Rhythms offered on \"Correct event\", by kind of event. An older rhythm already saved on the event is offered too."

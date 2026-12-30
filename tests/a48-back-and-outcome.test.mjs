@@ -71,8 +71,7 @@ for (const outcome of ['noshock', 'shock']) {
   });
 }
 
-test('A48: ROSC has no "‹ Back"; nor has the pop-up reopened after the app was closed', () => {
-  assert.equal(app().due().choose('rosc').back(), null);
+test('A48: the pop-up reopened after the app was closed has no "‹ Back"', () => {
   for (const outcome of ['shock', 'noshock']) {
     const p = app().due().choose(outcome);
     const again = app('', p.raw());
@@ -165,7 +164,7 @@ test('A48 Log: the second amiodarone dose follows the count across 6, both ways'
 });
 
 test('A48 Log: an entry still waiting for its rhythm keeps its pop-up in step with the new outcome', () => {
-  const p = app().due().choose('noshock').tap('#sheet [data-close]');
+  const p = app().due().choose('noshock'); // left open
   p.edit(p.saved().pendingRhythm.id).outcome('shock').save();
   assert.equal(p.saved().pendingRhythm.outcome, 'shock');
   const again = app('', p.raw());
@@ -223,12 +222,12 @@ test('A48: the no-shock pop-up is given the shock pop-up\'s measured height, cle
   const sheet = () => [p.$('#sheet').classList.contains('tall-noshock'), p.$('#sheet').style.minHeight, !!p.$('#sheet .rhythm-back')];
   p.due().choose('noshock');
   assert.deepEqual(sheet(), [true, '419px', true]);
-  p.tap('#sheet [data-close]');
+  p.rhythm('Asystole');
   assert.deepEqual(sheet().slice(0, 2), [false, '']);
   p.due().choose('shock');
   assert.deepEqual(sheet(), [false, '', true], 'the shock pop-up keeps its own height, with Back spaced the same way');
   p.tap('#sheet [data-back-outcome]');
-  assert.deepEqual(sheet(), [false, '', false]);
+  assert.deepEqual(sheet(), [false, '', true]);
   p.choose('noshock');
   const again = app('', p.raw());
   assert.deepEqual([again.$('#sheet').classList.contains('tall-noshock'), again.$('#sheet').style.minHeight, again.$('#sheet .rhythm-back')], [false, '', null]);

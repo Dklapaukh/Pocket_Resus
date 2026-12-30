@@ -10,14 +10,10 @@ import { latestRhythm } from '../src/cards/engine.js';
 
 const WORKS = ['Record 300 mg IV', false];
 const state = (p) => [p.words(), p.grey()];
-// A shock in the app with its rhythm never chosen: the rhythm pop-up is closed.
-const unrecorded = (p) => p.wait(2 * MIN).tap('#rhythmCheck').tap('#sheet [data-outcome=shock]').close();
-// Earlier shocks entered as a count in Settings.
-const earlierCount = (p, shocks) => {
-  p.tap('[data-action=settings]').tap('#sheet [data-action=history]');
-  p.app.type('#priorShocks', String(shocks));
-  return p.tap('#sheet [data-action=save-history]');
-};
+// A shock in the app with its rhythm never chosen: the rhythm pop-up is left open (the app closed there).
+const unrecorded = (p) => p.wait(2 * MIN).tap('#rhythmCheck').tap('#sheet [data-outcome=shock]');
+// Earlier shocks entered as a count, in an old case.
+const earlierCount = (p, priorShocks) => p.earlierCounts({ priorShocks });
 const lower = (c) => c.cards().filter((card) => card.place === 'lower').map((card) => card.id + (card.waiting ? ' (grey)' : ''));
 
 test('A44: both amiodarone cards, and no other card, count an unrecorded shock as VF', () => {

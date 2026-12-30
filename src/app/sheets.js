@@ -16,14 +16,23 @@ import { finished, st } from './state.js';
 
 const SETTINGS = R.RULES.settings;
 
+/* The steps of a rhythm check. They have no ×: the only ways on are "Back" or a choice, so no shock is left without
+   its rhythm by accident. */
+const RHYTHM_FLOW = ['rhythm-check', 'rhythm', 'torsades-confirm', 'rhythm-fluids'];
+export const inRhythmFlow = () => RHYTHM_FLOW.includes(st.sheetContext?.kind);
+
 /* Open the pop-up with a title and content. ctx records what the pop-up is for (st.sheetContext). */
 export function sheet(title, html, ctx = {}) {
   if (typeof stopExplainMe === 'function') stopExplainMe();
   $('sheet').className = '';
   $('sheet').style.minHeight = ''; // set only by the no-shock rhythm pop-up (A48)
   st.sheetContext = ctx;
+  // Without ×, the title takes the focus, so the energy box does not bring up the phone's keyboard.
+  const heading = inRhythmFlow()
+    ? `<h2 id="sheetTitle" tabindex="-1" autofocus style="outline:none">${title}</h2>`
+    : `<h2 id="sheetTitle">${title}</h2><button data-close aria-label="${T('popups.closeAria')}">×</button>`;
   $('sheet').innerHTML =
-    `<div class="sheet-heading"><h2 id="sheetTitle">${title}</h2><button data-close aria-label="${T('popups.closeAria')}">×</button></div>` +
+    `<div class="sheet-heading">${heading}</div>` +
     `<div class="sheet-content">${html}<p id="sheetError" class="error" role="alert" hidden></p></div>`;
   normalizeGuidelineReferences($('sheet'));
   compactOptionalFields();
@@ -36,10 +45,10 @@ export function sheet(title, html, ctx = {}) {
 /* Close the pop-up and forget its context. */
 export function closeSheet() {
   if (typeof stopExplainMe === 'function') stopExplainMe();
+  st.sheetContext = null; // first, so the pop-up's own "close" listener knows this was meant
   $('sheet').close();
   $('sheet').className = '';
   $('sheet').style.minHeight = '';
-  st.sheetContext = null;
 }
 
 /* Show an error message inside the open pop-up. */
@@ -64,15 +73,18 @@ function startingShockEnergy() {
   return adultOrNoWeight ? R.RULES.cards.settings.shock_energy_start.joules : '';
 }
 
+const backRow = (attribute) => `<div class="rhythm-back"><button ${attribute}>${T('rhythmSheet.backButton')}</button></div>`;
+
 /* Pop-up to record a shock, no-shock cycle or ROSC: choose the rhythm (and energy for a shock). The energy is only
-   saved when a rhythm is tapped; closing the pop-up records nothing.
+   saved when a rhythm is tapped.
    back (A48) is given only straight after "Shock" or "No shock": { after: the case as saved just after that tap }.
+   For ROSC it is { fromCheck }: whether the rhythm check opened it.
    The pop-up then has "‹ Back" at the top. The no-shock pop-up is made as tall as the shock one, with PEA and Asystole
    staying at the bottom, so a fast second tap on "No shock" lands on empty space. */
 export function openRhythm(outcome, back = null) {
   const isShock = outcome === 'shock';
   let shockHeight = 0;
-  if (back && !isShock) {
+  if (back && outcome === 'noshock') {
     openRhythm('shock', back); // drawn and measured, then replaced below before the screen is painted
     shockHeight = $('sheet').getBoundingClientRect().height;
   }
@@ -82,7 +94,7 @@ export function openRhythm(outcome, back = null) {
   const names = R.RULES.wording[isShock ? 'shockRhythmButtons' : 'otherRhythmButtons'];
   const buttons = R.RULES.cards.settings.rhythms[outcome]
     .map((rhythm) => `<button data-record-rhythm="${rhythm}">${names[rhythm] ?? rhythm}</button>`).join('');
-  const backButton = back ? '<div class="rhythm-back"><button data-back-outcome>' + T('rhythmSheet.backButton') + '</button></div>' : '';
+  const backButton = back ? backRow('data-back-outcome') : '';
   sheet(T('rhythmSheet.titles.' + outcome), `${backButton}${energy}<div class="${isShock ? 'rhythm-image-choices' : 'choice-grid'}">${buttons}</div>`, {
     kind: 'rhythm',
     outcome,
@@ -122,10 +134,11 @@ export function openRhythmCheck() {
   if (!R.canRhythmCheck(st.s)) return;
   sheet(
     T('rhythmCheckSheet.title'),
-    `<p class="caption">${T('rhythmCheckSheet.prompt')}</p>` +
+    `${backRow('data-close')}<p class="caption">${T('rhythmCheckSheet.prompt')}</p>` +
       `<div class="rhythm-outcomes"><button class="shock" data-outcome="shock"><span aria-hidden="true">ϟ</span><b>${T('rhythmCheckSheet.shock')}</b><small>${T('rhythmCheckSheet.shockNote')}</small></button>` +
       `<button data-outcome="noshock"><span aria-hidden="true">⊘</span><b>${T('rhythmCheckSheet.noShock')}</b></button>` +
       `<button class="rosc" data-outcome="rosc"><span aria-hidden="true">♡</span><b>${T('rhythmCheckSheet.rosc')}</b></button></div>`,
+    { kind: 'rhythm-check' },
   );
 }
 
@@ -152,7 +165,6 @@ export function openSettings() {
       `<button data-action="large">${T(st.s.largeText ? 'settings.largerTextOn' : 'settings.largerText')}</button>` +
       `<button data-action="wake">${T(st.wakeLock ? 'settings.screenAwakeOn' : 'settings.screenAwake')}</button>` +
       `<button data-action="install">${T('settings.install')}</button>` +
-      `<button data-action="history">${T('settings.history')}</button>` +
       `<button data-action="resus-time">${T('settings.resusTime')}</button>` +
       `<button data-action="guidance">${T('settings.guidance')}</button>` +
       `<button data-action="export">${T('settings.export')}</button></div>` +
@@ -160,22 +172,6 @@ export function openSettings() {
       `<div class="stack"><button class="danger" data-action="end" ${finished() ? 'disabled' : ''}>${T('settings.endButton')}</button>` +
       `<button class="danger" data-action="new">${T('settings.newButton')}</button></div>` +
       `<p class="caption" id="offlineState">${T('settings.storageNote', { state: T(navigator.onLine ? 'settings.online' : 'settings.offline') })}</p>`,
-  );
-}
-
-/* "Events before this app" pop-up: earlier shocks / no-shock cycles entered as counts only. */
-export function openHistory() {
-  const priorAmiodaroneOptions = [...Array(SETTINGS.maxEarlierAmiodarone + 1).keys()]
-    .map((count) => `<option ${st.s.priorAmio === count ? 'selected' : ''}>${count}</option>`)
-    .join('');
-  sheet(
-    T('historySheet.title'),
-    `<p class="caption">${T('historySheet.intro')}</p><label>${T('historySheet.priorShocks')}<input id="priorShocks" type="number" inputmode="numeric" min="0" max="${SETTINGS.maxEarlierCount}" value="${st.s.priorShocks}"></label>` +
-      `<label>${T('historySheet.priorNoShock')}<input id="priorNoShock" type="number" inputmode="numeric" min="0" max="${SETTINGS.maxEarlierCount}" value="${st.s.priorNoShock}"></label>` +
-      `<label>${T('historySheet.priorStreak')}<input id="priorStreak" type="number" inputmode="numeric" min="0" max="${SETTINGS.maxEarlierCount}" value="${st.s.priorStreak}"></label>` +
-      `<label>${T('historySheet.priorAmio')}<select id="priorAmio">${priorAmiodaroneOptions}</select></label>` +
-      `<button class="primary" data-action="save-history">${T('historySheet.saveButton')}</button>` +
-      `<button class="primary" data-custom-drug="adrenaline">${T('historySheet.earlierAdrenalineButton')}</button>`,
   );
 }
 
@@ -447,13 +443,16 @@ export function editEvent(id) {
   const voidControl = stateChange
     ? '<p class="caption">' + T('correctionSheet.stateChangeNote') + '</p>'
     : '<button class="danger primary" data-void="' + esc(id) + '">' + T(event.voided ? 'correctionSheet.restoreButton' : 'correctionSheet.voidButton') + '</button>';
+  // The details of a rhythm check are always written from its rhythm and energy, so it has no "Recorded details" box.
+  const detailsField = ['shock', 'noshock', 'rosc', 'rhythm'].includes(event.type)
+    ? ''
+    : '<label>' + T('correctionSheet.detailsLabel') + '<textarea rows="1" name="details">' + esc(event.details) + '</textarea></label>';
   const eventTime = event.timeUnknown ? '' : local(event.at).slice(11);
   sheet(
     T('correctionSheet.title'),
     '<form id="editForm"><p><b>' + esc(event.title) + '</b></p>' +
       '<label>' + T('forms.eventTimeLabel') + '<input name="at" type="time" step="60" required value="' + eventTime + '"></label>' +
-      '<label>' + T('correctionSheet.detailsLabel') + '<textarea rows="1" name="details">' + esc(event.details) + '</textarea></label>' +
-      outcomeField + rhythmFields + medicineFields + energyField +
+      detailsField + outcomeField + rhythmFields + medicineFields + energyField +
       '<button class="primary" type="submit">' + T('correctionSheet.saveButton') + '</button></form>' +
       '<p class="caption">' + T('correctionSheet.note') + '</p>' + voidControl,
     { kind: 'edit', id },
