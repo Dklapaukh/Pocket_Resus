@@ -1,6 +1,6 @@
 /* Shared in-memory session and screen state, including loading a saved session
    at startup. Owner-approved recovery and display rules are marked below. */
-import { R, KEY, BACKUP_KEY, REPAIRED_BACKUP_KEY } from './base.js';
+import { R, KEY, LAST_CASE_KEY, BACKUP_KEY, REPAIRED_BACKUP_KEY } from './base.js';
 
 /* Everything the app remembers while it runs, in one object (was loose variables). */
 /* st.s is the current patient/session (events, weight, phase, timers). The other fields are
@@ -63,4 +63,19 @@ if (st.s.phase === 'Active' && st.s.deadline === null)
 /* True once the session has been ended. */
 export function finished() {
   return st.s.phase === 'Ended';
+}
+
+/* Something has been entered, so there is a case to keep or clear. */
+export function hasContent(s = st.s) {
+  return s.phase !== 'Ready' || s.events.length > 0 || !!s.weight || !!s.age || s.special || s.resusStart !== s.appStart ||
+    s.priorShocks + s.priorNoShock + s.priorStreak + s.priorAmio > 0;
+}
+
+/* The case kept for "Reopen last case", or null. */
+export function lastCase() {
+  try {
+    return R.restoreSaved(JSON.parse(localStorage.getItem(LAST_CASE_KEY)))?.session ?? null;
+  } catch {
+    return null;
+  }
 }

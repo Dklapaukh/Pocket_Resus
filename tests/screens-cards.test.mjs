@@ -241,8 +241,8 @@ test('A15, A18, A31: tube sizes from the weight, or from the age; adults not sho
   assert.equal(tubes('')[0], 'Enter weight or age to show the paediatric ETT size and length at lips.');
 });
 
-test('A38, A32: Settings opens "Guidance & sources" with the opening text, nine guideline links (PDFs when offline) and the caption', () => {
-  const p = person({ start: false }).tap('[data-action=settings]').tap('#sheet [data-action=guidance]');
+test('A38, A32: References opens "Guidance & sources" with the opening text, nine guideline links (PDFs when offline) and the caption', () => {
+  const p = person({ start: false }).tap('.bottom-nav [data-tab=guidance]').tap('[data-action=guidance]');
   assert.equal(p.text('#sheetTitle'), 'Guidance & sources');
   assert.match(popUp(p)[0], /^Standard non-traumatic cardiac arrest\./);
   assert.equal(popUp(p).at(-1), 'Packaged NZCPG exports: 24 September 2026. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use.');
@@ -250,7 +250,7 @@ test('A38, A32: Settings opens "Guidance & sources" with the opening text, nine 
   assert.equal(links().length, 9);
   assert.ok(links().every((href) => href.startsWith('https://cpg.stjohn.org.nz/')));
   Object.defineProperty(p.app.window.navigator, 'onLine', { value: false, configurable: true });
-  p.close().tap('[data-action=settings]').tap('#sheet [data-action=guidance]');
+  p.close().tap('.bottom-nav [data-tab=guidance]').tap('[data-action=guidance]');
   assert.equal(links().filter((href) => href.endsWith('.pdf')).length, 8, 'EAS 14.27 is not packaged');
 });
 
@@ -271,8 +271,8 @@ test('A37: no trimmed guideline line and no source line is drawn on any screen o
     p.shock().shock(); look(p.shock().tap('[data-drug-info=amiodarone]')).close();
     p.noShock('PEA'); look(p.tap('[data-drug-info=fluids]')).close();
     look(p.shock('Torsades').tap('[data-drug-info=magnesium]')).close();
-    look(p.tap('[data-action=settings]')); look(p.tap('#sheet [data-action=guidance]')).close();
-    look(p.tap('.bottom-nav [data-tab=guidance]'));
+    look(p.tap('[data-action=settings]')).close();
+    look(p.tap('.bottom-nav [data-tab=guidance]')); look(p.tap('[data-action=guidance]')).close();
     for (const id of ['rsi', 'tubes']) look(p.tap(`[data-reference=${id}]`)).close();
     look(p.tap('[data-open-check=preparation]'));
   }

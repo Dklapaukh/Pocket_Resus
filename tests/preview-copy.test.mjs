@@ -17,7 +17,7 @@ const read = (path) => readFileSync(join(out, path), 'utf8');
 
 test('the preview has its own names for saved cases and for its offline store', () => {
   const quoted = [...(read('src/app/base.js') + read('sw.js')).matchAll(/'([\w-]*resus-pocket[\w-]*)'/g)].map((m) => m[1]);
-  assert.equal(quoted.length, 5, 'three saved-case names, the store name and the clean-up rule');
+  assert.equal(quoted.length, 7, 'five saved names, the store name and the clean-up rule');
   for (const found of quoted) assert.ok(found.startsWith('preview-resus-pocket-'), found);
 });
 
@@ -26,11 +26,11 @@ test('no other shipped file names the storage, so nothing is missed by the renam
     assert.ok(!readFileSync(join(ROOT, path), 'utf8').includes('resus-pocket-'), path);
 });
 
-test('the app saves on the phone only under those three names, so the preview never shares one with the live app', () => {
+test('the app saves on the phone only under those five names, so the preview never shares one with the live app', () => {
   const uses = listedFiles(read('sw.js')).filter((p) => /\.(js|mjs|html)$/.test(p) && !p.includes('vendor/'))
     .flatMap((path) => [...readFileSync(join(ROOT, path), 'utf8').matchAll(/(sessionStorage|indexedDB|localStorage(?:\.\w+\(([^,)]*))?)/g)]);
   assert.ok(uses.length >= 4);
-  for (const use of uses) assert.ok(['KEY', 'BACKUP_KEY', 'REPAIRED_BACKUP_KEY'].includes(use[2]), use[0]);
+  for (const use of uses) assert.ok(['KEY', 'LAST_CASE_KEY', 'LAST_TAP_KEY', 'BACKUP_KEY', 'REPAIRED_BACKUP_KEY'].includes(use[2]), use[0]);
 });
 
 test('the preview says it is a preview, on screen and on the home screen', () => {

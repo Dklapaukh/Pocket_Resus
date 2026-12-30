@@ -178,6 +178,41 @@ export function ageBandList() {
   return ageBands().map(({ label, kg }) => wording('ages.bandWeight', { ages: label, kg })).join(' ');
 }
 
+/* ---------- Case start ---------- */
+
+/* Both clocks wait for the case to start: "Start CPR" or the first thing recorded. A weight, a previous shock, the
+   resus time and the special situation tick can be entered on the way, so they do not start it. Until then:
+   resusStart = appStart: start time not set; resusStart before appStart: already running since then;
+   resusStart after appStart: expected arrival (shown as a countdown only). */
+const BEFORE_START = ['weight', 'resus-time', 'context'];
+const startsCase = (type, extra = {}) => !extra.preApp && !BEFORE_START.includes(type);
+
+export function started(session) {
+  return session.phase !== 'Ready' || session.events.some((event) => startsCase(event.type, event));
+}
+
+/* The case starts at this time. An "already running" time is kept; an expected arrival is replaced by the real start. */
+function startClocks(session, at) {
+  if (started(session)) return;
+  session.resusStart = session.resusStart < session.appStart ? Math.min(session.resusStart, at) : at;
+  session.appStart = at;
+  // A previous shock without a time stays just before the app start (see addPreAppShock).
+  for (const event of session.events) if (event.preApp && event.timeUnknown) event.at = at - 1;
+}
+
+/* The dial on the start screen: minutes already running (+), or until arrival (-); 0 = not set. */
+export function setStartDial(session, minutes, now = Date.now()) {
+  if (started(session)) return;
+  session.appStart = now;
+  session.resusStart = now - minutes * 60000;
+}
+
+export function startDial(session, now = Date.now()) {
+  if (session.resusStart < session.appStart) return Math.floor((now - session.resusStart) / 60000);
+  if (session.resusStart > session.appStart && session.resusStart > now) return -Math.ceil((session.resusStart - now) / 60000);
+  return 0;
+}
+
 /* ---------- Events ---------- */
 
 /* Events that have not been voided. */
@@ -197,6 +232,7 @@ function newEventId(now) {
 
 /* Record an event. `now` is when it happened; createdAt is when it was entered. */
 export function add(session, type, title, details = '', now = Date.now(), extra = {}) {
+  if (startsCase(type, extra)) startClocks(session, now);
   const event = { id: newEventId(now), type, title, details, at: now, createdAt: Date.now(), ...extra };
   session.events.push(event);
   return event;
@@ -205,15 +241,19 @@ export function add(session, type, title, details = '', now = Date.now(), extra 
 /* ---------- Timers ---------- */
 
 /* All clock values in ms:
-   left  = time left in the CPR cycle      app   = since the app was opened
+   left  = time left in the CPR cycle      app   = since the case started in the app
    resus = resuscitation duration so far   late  = how far past the end of the cycle
+   arrival = time to the expected arrival (0 = none)
    (the medicine clocks belong to the cards: src/cards/engine.js) */
 export function timing(session, now = Date.now()) {
   const left = session.deadline === null ? session.remaining : Math.max(0, session.deadline - now);
+  const waiting = !started(session);
+  const notSet = waiting && session.resusStart >= session.appStart;
   return {
     left,
-    app: Math.max(0, now - session.appStart),
-    resus: Math.max(0, (session.end ?? now) - session.resusStart),
+    app: waiting ? 0 : Math.max(0, now - session.appStart),
+    resus: notSet ? 0 : Math.max(0, (session.end ?? now) - session.resusStart),
+    arrival: notSet && session.resusStart > session.appStart ? Math.max(0, session.resusStart - now) : 0,
     late: session.deadline !== null && now > session.deadline ? now - session.deadline : 0,
   };
 }
@@ -225,6 +265,7 @@ export function canRhythmCheck(session, now = Date.now()) {
 
 /* Start a new 2-minute CPR cycle. */
 export function begin(session, now) {
+  startClocks(session, now);
   session.phase = 'Active';
   session.end = null;
   session.deadline = now + CYCLE;

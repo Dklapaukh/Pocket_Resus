@@ -18,7 +18,7 @@ export const EXPLAIN_ME_SLIDES = [
     title: 'Check how to give it',
     image: 'tutorial/step-03.png',
     action: 'Tap <b>Administration</b> beneath the Record button.',
-    note: 'The pop-up shows the dose and how to give it. Guideline links are under <b>••• → Clinical guidance & sources</b>.',
+    note: 'The pop-up shows the dose and how to give it. Guideline links are under <b>References → Guidelines & sources</b>.',
     alt: 'Resus Pocket screen detail: Check how to give it',
   },
   {
@@ -40,13 +40,13 @@ export const EXPLAIN_ME_SLIDES = [
     title: 'Review cycles and timing',
     image: 'tutorial/step-06.png',
     action: 'Tap the <b>CPR cycle / shock count</b> to see timestamped cycle history.',
-    note: 'Tap <b>Resus duration</b> to set an earlier start; the app clock stays separate. Unexpected ROSC sits at the timer’s top right.',
+    note: 'Both clocks start with <b>Start CPR</b>. If the resus is already running, set the dial first, or tap <b>Resus duration</b> later. Unexpected ROSC sits at the timer’s top right.',
     alt: 'Resus Pocket screen detail: Review cycles and timing',
   },
   {
     title: 'Find weight-based RSI doses',
     image: 'tutorial/step-07.png',
-    action: 'Open <b>Guidance → RSI doses</b>.',
+    action: 'Open <b>References → RSI doses</b>.',
     note: 'RSI doses are looked up in the guideline table for the entered weight. <b>Tube sizes & age</b> has equipment references.',
     alt: 'Resus Pocket screen detail: Find weight-based RSI doses',
   },
@@ -54,8 +54,8 @@ export const EXPLAIN_ME_SLIDES = [
     title: 'Use a checklist',
     image: 'tutorial/step-07.png',
     action:
-      'Open <b>Arrest checklist</b> from the footer. Find the other checklists under <b>Guidance</b>.',
-    note: 'Each tick is timestamped. Checklists open full-screen with Back. The reversible causes are listed in Guidance.',
+      'Open <b>Arrest checklist</b> from the footer. Find the other checklists under <b>References</b>.',
+    note: 'Each tick is timestamped. Checklists open full-screen with Back. The reversible causes are listed in References.',
     alt: 'Resus Pocket screen detail: Use a checklist',
   },
   {

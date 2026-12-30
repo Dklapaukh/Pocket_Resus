@@ -63,8 +63,9 @@ test('A51: the kept messages still show', async () => {
   const p = open(), { app, doc } = p, W = R.RULES.wording.toasts, w = app.window;
   const later = () => new Promise((resolve) => setImmediate(resolve));
   p.records('weight', () => p.tap('[data-action=weight]', '[data-key="7"]', '[data-action=save-weight]')); // A55
-  p.says(W.resusDurationUpdated, () => p.tap('[data-action=resus-time]', '[data-action=save-resus-time]'));
   p.tap('#startCycle');
+  p.says(W.resusDurationUpdated, () => p.tap('[data-action=resus-time]', '#sheet [data-dial-step="1"]', '[data-action=save-resus-time]'));
+  p.tap('[data-action=settings]', '#undo');
   p.says(W.undone, () => p.tap('[data-action=settings]', '#undo'));
   p.tap('#startCycle', '[data-action=note]'); app.type('#noteForm [name=text]', 'Family present'); app.submit('#noteForm');
   p.tap('.bottom-nav [data-tab=log]');
@@ -78,24 +79,18 @@ test('A51: the kept messages still show', async () => {
   p.clear().tap('[data-action=copy]'); await later();
   assert.equal(p.shown(), W.recordCopied);
 
-  p.tap('.bottom-nav [data-tab=live]', '[data-action=settings]');
-  p.clear().tap('[data-action=wake]'); await later();
-  assert.equal(p.shown(), W.wakeLockUnavailable);
-  Object.defineProperty(w.navigator, 'wakeLock', { value: { request: async () => { throw new Error('refused'); } }, configurable: true });
-  p.clear().tap('[data-action=wake]'); await later();
-  assert.equal(p.shown(), W.keepAwakeFailed);
-
-  p.says(W.sessionEnded, () => p.tap('#sheet [data-close]', '[data-action=settings]', '[data-action=end]', '[data-action=confirm-end]'));
+  p.tap('.bottom-nav [data-tab=live]');
+  p.says(W.sessionEnded, () => p.tap('[data-action=settings]', '[data-action=end]', '[data-action=confirm-end]'));
   p.says(W.sessionEndedUndo, () => p.tap('[data-action=previous-shock]'));
-  p.tap('[data-action=settings]', '[data-action=new]', '[data-action=confirm-new]'); // no message since 30 Dec 2026
+  p.tap('[data-action=settings]', '[data-action=new]'); // ended: one tap; no message since 30 Dec 2026
   assert.ok(doc.querySelector('#startCycle'));
 });
 
 // The other-tab message is checked in cross-tab-session.test.mjs and the two recovery messages in the A6 test.
 test('A51: exactly the confirmation wording is gone from the app text', () => {
-  assert.deepEqual(Object.keys(R.RULES.wording.toasts).sort(), ['couldNotCopy', 'eventCorrected', 'eventUpdated', 'keepAwakeFailed',
+  assert.deepEqual(Object.keys(R.RULES.wording.toasts).sort(), ['couldNotCopy', 'eventCorrected', 'eventUpdated', 'idleReset',
     'otherTab', 'recordCopied', 'recoveryBackedUp', 'recoveryNotBackedUp', 'resusDurationUpdated', 'sessionEnded', 'sessionEndedUndo',
-    'undone', 'wakeLockUnavailable']);
+    'undone']);
 });
 
 test('A51: an earlier message is cleared as soon as something is recorded after it', () => {

@@ -1,5 +1,6 @@
 /* Pop-up sheets for weight, rhythm, drugs, equipment, notes, correction,
    export, settings and the tutorial. Shared state lives in st (see state.js). */
+import { dialMarkup, placeDial } from './start-dial.js';
 import { $, R, T } from './base.js';
 import {
   compactOptionalFields,
@@ -12,7 +13,7 @@ import {
 } from './format.js';
 import { EXPLAIN_ME_SLIDES } from './data.js';
 import { CHECKLISTS, doseTexts, linesMarkup, liveMedicine, namedCard } from './cards.js';
-import { finished, st } from './state.js';
+import { finished, st, hasContent, lastCase } from './state.js';
 
 const SETTINGS = R.RULES.settings;
 
@@ -142,40 +143,48 @@ export function openRhythmCheck() {
   );
 }
 
-/* "When did resus start?" pop-up (the app session clock is unchanged). */
+/* "Resus duration" pop-up, during a case: the dial holds the whole minutes so far. The start can not be after the
+   app clock's start. Before the case starts the dial is on the Live screen instead. */
 export function openResusTime() {
-  const earlierChoices = SETTINGS.resusStartChoicesMin
-    .map((minutes) => `<button data-earlier="${minutes}">${T('resusTime.choiceLabel', { minutes })}<small>${T('resusTime.choiceNote')}</small></button>`)
-    .join('');
+  const until = st.s.end ?? Date.now();
+  const minutes = Math.floor((until - st.s.resusStart) / 60000), least = Math.floor((until - st.s.appStart) / 60000);
   sheet(
     T('resusTime.title'),
-    `<p>${T('resusTime.intro')}</p><label>${T('resusTime.startedLabel')}<input id="resusStartInput" type="datetime-local" step="60" value="${local(st.s.resusStart)}" max="${local(st.s.appStart)}"></label>` +
-      `<div class="choice-grid">${earlierChoices}</div>` +
+    dialMarkup('edit', least, Math.max(minutes, least) + SETTINGS.startDial.maxMin, minutes, T('resusTime.running', { minutes })) +
       `<p class="caption">${T('resusTime.note')}</p>` +
       `<button class="primary" data-action="save-resus-time">${T('resusTime.saveButton')}</button>`,
+    { kind: 'resus-time', until, minutes, least },
   );
+  placeDial($('sheet').querySelector('[data-dial]'));
 }
 
-/* "Session & display" pop-up: tutorial, undo, large text and other session settings. */
+const installed = () => navigator.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
+
+/* The "•••" pop-up. During a case: End, New patient, Undo and Special situation only. Before one: set-up as well. */
 export function openSettings() {
+  const inCase = R.started(st.s), last = inCase ? null : lastCase();
+  const undo = `<button id="undo" ${st.s.undo.length ? '' : 'disabled'}>${T('settings.undo')}</button>`;
+  const newPatient = hasContent() ? `<button class="danger" data-action="new">${T('settings.newButton')}</button>` : '';
+  const special = `<label><input id="specialInput" type="checkbox" ${st.s.special ? 'checked' : ''}>${T('settings.specialLabel')}</label><div class="caption special-note">${linesMarkup(namedCard('special-situations').lines)}</div>`;
+  if (inCase)
+    return sheet(
+      T('settings.caseTitle'),
+      `<div class="stack">${undo}<button class="danger" data-action="end" ${finished() ? 'disabled' : ''}>${T('settings.endButton')}</button>${newPatient}</div>${special}`,
+    );
   sheet(
     T('settings.title'),
-    `<div class="stack"><button data-action="explain-me">${T('settings.tutorial')}</button>` +
-      `<button id="undo" ${st.s.undo.length ? '' : 'disabled'}>${T('settings.undo')}</button>` +
+    `<div class="stack">` +
+      (last ? `<button data-action="reopen-last">${T('settings.reopenLast', { time: local(last.appStart).replace('T', ' ') })}</button>` : '') +
+      `${undo}${newPatient}` +
+      `<button data-action="explain-me">${T('settings.tutorial')}</button>` +
       `<button data-action="large">${T(st.s.largeText ? 'settings.largerTextOn' : 'settings.largerText')}</button>` +
-      `<button data-action="wake">${T(st.wakeLock ? 'settings.screenAwakeOn' : 'settings.screenAwake')}</button>` +
-      `<button data-action="install">${T('settings.install')}</button>` +
-      `<button data-action="resus-time">${T('settings.resusTime')}</button>` +
-      `<button data-action="guidance">${T('settings.guidance')}</button>` +
-      `<button data-action="export">${T('settings.export')}</button></div>` +
-      `<label><input id="specialInput" type="checkbox" ${st.s.special ? 'checked' : ''}>${T('settings.specialLabel')}</label><div class="caption special-note">${linesMarkup(namedCard('special-situations').lines)}</div>` +
-      `<div class="stack"><button class="danger" data-action="end" ${finished() ? 'disabled' : ''}>${T('settings.endButton')}</button>` +
-      `<button class="danger" data-action="new">${T('settings.newButton')}</button></div>` +
+      (installed() ? '' : `<button data-action="install">${T('settings.install')}</button>`) +
+      `</div>${special}` +
       `<p class="caption" id="offlineState">${T('settings.storageNote', { state: T(navigator.onLine ? 'settings.online' : 'settings.offline') })}</p>`,
   );
 }
 
-/* "Guidance & sources" pop-up, opened from Settings (owner decision 27): what the app is and is not, the guidelines
+/* "Guidance & sources" pop-up, opened from References (owner decision 27): what the app is and is not, the guidelines
    used (the website when online, the packaged PDF when offline) and the caption. */
 export function openGuidance() {
   const card = namedCard('guidance-intro');

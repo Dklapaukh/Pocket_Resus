@@ -15,11 +15,10 @@ settings:
   maxRecordableJ: 1000
   fluidName: "0.9% sodium chloride"
   exportDate: "24 September 2026"
-  resusStartChoicesMin:
-    - 5
-    - 10
-    - 15
-    - 20
+  startDial:
+    minMin: -30
+    maxMin: 60
+  idleResetMs: 7200000
   correctionRhythms:
     shock:
       - Unknown
@@ -190,6 +189,8 @@ wording:
     startButton: "▶ Start CPR"
     rearrestButton: Re-arrest · restart CPR
     exportButton: Export record
+    endButton: End
+    newPatientButton: New patient
     rhythmCheckButton: "⌁ Rhythm check"
     airwayCard: Airway
     accessCard: Access
@@ -240,6 +241,7 @@ wording:
     helpAll: All recorded events, including individual checklist items.
     exportNote: Export copies this view; voided entries are excluded.
     resusStartLine: Resus start {time}{note} · {phase}
+    notStarted: Case not started
     beforeAppOpenedNote: " · before app opened"
     addEventButton: "+ Add event / earlier event"
     noEvents: No events in this view yet.
@@ -253,7 +255,8 @@ wording:
     reviewAria: Review {title}
     editAria: Edit {title} at {time}
   guidance:
-    heading: Guidance
+    heading: References
+    sourcesButton: Guidelines & sources
     checklistButton: "☑ {label}"
     rsiButton: RSI doses
     tubesButton: Tube sizes & age
@@ -313,32 +316,34 @@ wording:
     shockNote: Record delivered
     noShock: No shock
     rosc: ROSC
+  startDial:
+    now: Clock starts with Start CPR
+    running: Already running {minutes} min
+    arriving: Arriving in {minutes} min
+    hintArriving: "‹ Arriving in"
+    hintRunning: Already running ›
+    lessAria: One minute less
+    moreAria: One minute more
   resusTime:
-    title: When did resus start?
-    intro: The app session clock stays unchanged.
-    startedLabel: Resuscitation started
-    choiceLabel: "{minutes} min"
-    choiceNote: before app opened
-    note: Resus duration is elapsed clock time from this start, including pauses. It freezes at ROSC or session end.
-    saveButton: Save start time
+    title: Resus duration
+    running: Running {minutes} min
+    note: The app session clock stays unchanged. Resus duration includes pauses and freezes at ROSC or session end.
+    saveButton: Save
   settings:
-    title: Session & display
+    title: Set-up
+    caseTitle: This case
     tutorial: Tutorial
     undo: "↶ Undo last action"
     largerText: Larger text
     largerTextOn: "✓ Larger text on"
-    screenAwake: Keep screen awake
-    screenAwakeOn: "✓ Screen kept awake"
     install: Add to home screen
-    resusTime: Edit resus start
-    guidance: Clinical guidance & sources
-    export: Export event log
+    reopenLast: Reopen last case · {time}
     specialLabel: Special situation · disable routine dose prompts
     endButton: End resuscitation session
-    newButton: New patient / clear session
+    newButton: New patient
     online: Online
     offline: Offline
-    storageNote: "{state} · Events are saved in this browser on this device. App session time includes background time and continues after refresh. Export before clearing browser data."
+    storageNote: "{state} · Events are saved in this browser on this device. After two hours without a tap the app starts a new case; the last case can be reopened here. Export before clearing browser data."
   medicineForm:
     title: Record {name}
     fallbackName: medicine
@@ -387,9 +392,9 @@ wording:
     keepButton: Keep recording
   newPatientSheet:
     title: Start a new patient?
-    text: The current record will be cleared from this browser. Export it first if you need to keep it.
+    text: This case is kept on this phone until the next one is cleared. To go back to it, tap ••• before starting CPR.
     exportButton: Export current record
-    clearButton: Clear record & start new patient
+    clearButton: Start new patient
   installSheet:
     title: Add to home screen
     android: "<b>Android / Chrome:</b> open the browser menu, then choose “Add to Home screen” or “Install app”."
@@ -429,12 +434,10 @@ wording:
     recordCopied: Record copied
     couldNotCopy: Could not copy. Try again in your phone browser.
     sessionEndedUndo: Session ended. Undo the end action to continue.
-    wakeLockUnavailable: Screen wake lock is unavailable in this browser.
-    keepAwakeFailed: Could not keep screen awake. Check device settings.
+    idleReset: New case started after two hours without a tap. The last case is under •••.
     recoveryBackedUp: Saved case could not be read. A backup copy was kept and a new case started.
     recoveryNotBackedUp: Saved case could not be read and no backup could be kept. A new case started.
   errors:
-    resusStartAfterApp: Resus start must be at or before the app session start.
     medicineIncomplete: Enter medicine, actual dose and route.
     tubeSize: Enter a valid tube size in mm.
     eventEmpty: Enter the event or action.

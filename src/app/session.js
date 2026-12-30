@@ -4,7 +4,7 @@
 import { $, KEY, R, T } from './base.js';
 import { render } from './views.js';
 import { linesMarkup, liveCards, liveMedicine } from './cards.js';
-import { closeSheet, error, fluidsExtract, magnesiumExtract, openDrug, openSettings, sheet } from './sheets.js';
+import { closeSheet, error, fluidsExtract, magnesiumExtract, openDrug, sheet } from './sheets.js';
 import { finished, st } from './state.js';
 import { toast } from './format.js';
 import { recordState } from '../cards/engine.js';
@@ -42,26 +42,6 @@ export function canRecord() {
   return true;
 }
 
-/* Settings toggle: hold or release the screen wake lock (keeps the screen on). */
-export async function keepAwake() {
-  try {
-    if (!('wakeLock' in navigator))
-      return toast(T('toasts.wakeLockUnavailable'));
-    if (st.wakeLock) {
-      await st.wakeLock.release();
-      st.wakeLock = null;
-    } else {
-      st.wakeLock = await navigator.wakeLock.request('screen');
-      st.wakeLock.addEventListener('release', () => {
-        st.wakeLock = null;
-      });
-    }
-    openSettings();
-  } catch {
-    toast(T('toasts.keepAwakeFailed'));
-  }
-}
-
 /* Set the current rhythm to the rhythm on the latest non-voided event. */
 export function syncRhythm() {
   const last = R.active(st.s)
@@ -71,11 +51,13 @@ export function syncRhythm() {
   st.s.rhythm = last?.rhythm || 'Not recorded';
 }
 
-/* Re-request the wake lock when the app returns to view, without messages if it fails. */
+/* Keep the screen on: asked for at Start CPR and when the app returns to view. No message if it fails. */
 export async function requestWakeSilently() {
   try {
-    if ('wakeLock' in navigator && !st.wakeLock)
+    if ('wakeLock' in navigator && !st.wakeLock) {
       st.wakeLock = await navigator.wakeLock.request('screen');
+      st.wakeLock.addEventListener('release', () => (st.wakeLock = null)); // the phone drops it when the app is hidden
+    }
   } catch {}
 }
 

@@ -6,6 +6,7 @@ import { toast } from './format.js';
 import { render, tick } from './views.js';
 import { openRhythm } from './sheets.js';
 import { watchUpdates } from './update.js';
+import { readLastTap, resetIfIdle } from './new-case.js';
 import { st } from './state.js';
 import { T } from './base.js';
 
@@ -20,7 +21,11 @@ if (st.recovery)
     T(st.recovery === 'backed-up' ? 'toasts.recoveryBackedUp' : 'toasts.recoveryNotBackedUp'),
   );
 
-setInterval(tick, 250);
+readLastTap();
+setInterval(() => {
+  resetIfIdle();
+  tick();
+}, 250);
 
 // Offline support and the "Update now" bar.
 watchUpdates();

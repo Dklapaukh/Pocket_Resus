@@ -99,6 +99,8 @@ writer are not in the list: the phone never loads them.
 | --- | --- | --- |
 | CPR cycle | `core.js`: `CYCLE`, `timing`, `begin`; `views.js`: `tick` | Deadlines derive from recorded times. Check background and reload behaviour on real devices. |
 | Which medicine card shows, its dose, clock and lock | the card in `nz-eas-cards.yaml`; `cards/engine.js`: `cardsNow`; `views.js`: `medicineCard`, `tickMedicine` | Suggested values and actually recorded interventions are different. |
+| Start of the case and both clocks | `core.js`: `started`, `startClocks`, `setStartDial`; `start-dial.js` | Clocks wait for Start CPR or the first record; a weight, previous shock or special situation tick does not start them |
+| New patient, idle reset, reopen | `new-case.js`; `settings.idleResetMs` | Last case kept under `resus-pocket-v1-last-case`; last tap under `resus-pocket-v1-last-tap` |
 | Whether a dose can be recorded now | `cards/engine.js`: `recordState`; `app/cards.js`: `recordButton`; `session.js`: `recordMedicine` | One check draws the button and guards the recording. Manual entry ("Other…") follows a separate path. |
 | Shock energy, weight, age | `views.js`: `weightHeader`; `core.js`: `validWeightEntry`, `estimate`, `ageBands`; `cards/engine.js`: `patientNow` | New entries are whole kg and whole years; an older saved decimal weight still works. |
 | Rhythm and shock recording | `rhythm-care.js`: `startOutcome`, `completeOutcome`; `session.js`: `saveRhythm` | A previous shock can lack an actual time; do not invent one. Corrected and voided events affect derived state. |

@@ -66,7 +66,7 @@ const PLANTED = [
   { kind: 'fluid total', change: 'fluid total adds doses in any unit, not only mL', file: CARE, find: "event.unit === 'mL' && Number.isFinite(+event.dose)", replace: 'Number.isFinite(+event.dose)', hint: 82 },
   { kind: 'form default', change: 'the shock energy box is pre-filled again', file: SHEETS, find: `'" value="' + startingShockEnergy() + '" placeholder="'`, replace: `'" value="200" placeholder="'`, hint: 1 },
   { kind: 'undo depth', change: 'undo keeps 9 steps instead of 10', file: TEXT, find: 'undoSteps: 10\n', replace: 'undoSteps: 9\n', hint: 0 },
-  { kind: 'choice list', change: '"When did resus start?" 20 min choice becomes 30 min', file: TEXT, find: 'resusStartChoicesMin:\n    - 5\n    - 10\n    - 15\n    - 20\n', replace: 'resusStartChoicesMin:\n    - 5\n    - 10\n    - 15\n    - 30\n', hint: 6 },
+  { kind: 'choice list', change: 'the start dial goes to 50 min instead of 60', file: TEXT, find: 'maxMin: 60\n', replace: 'maxMin: 50\n', hint: 6 },
   { kind: 'correction form', change: 'shock correction form loses the "Unknown" rhythm', file: TEXT, find: 'correctionRhythms:\n    shock:\n      - Unknown\n      - VF\n', replace: 'correctionRhythms:\n    shock:\n      - VF\n', hint: 13 },
   { kind: 'log filter', change: '"Interventions only" no longer lists recorded actions (notes)', file: TEXT, find: '    - equipment\n    - note\n', replace: '    - equipment\n', hint: 6 },
   { kind: 'weight from age', change: 'age 6 falls in the 20 kg row', file: CARDS, find: 'ageYears: [2, 5]', replace: 'ageYears: [2, 6]', hint: 0 },

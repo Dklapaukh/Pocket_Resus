@@ -1,5 +1,6 @@
 /* Builds the screens (Live, Guidance, checklists, Log) and the 250 ms tick. The medicine cards, the shock energy and
    every guideline sentence come from the card engine through cards.js. Screen and session state lives in st (state.js). */
+import { followClock, placeDial, startDialView } from './start-dial.js';
 import { $, R, T } from './base.js';
 import {
   clock,
@@ -113,12 +114,14 @@ export function liveView() {
     `</button>` +
     `<button class="previous-shock" data-action="previous-shock" aria-label="${T('liveScreen.previousShockAria')}"><span class="ps-plus" aria-hidden="true">+</span><span class="ps-words">${T('liveScreen.previousShock')}</span></button>` +
     `</div>` +
-    `<div class="dial-timing">` +
+    `<div class="dial-timing">${st.s.phase === 'Ready' && !R.started(st.s) ? startDialView() : ''}` +
     `<div class="countdown" id="cycleClock" role="timer" aria-label="${T('liveScreen.timerAria')}">${countdown(R.CYCLE)}</div>` +
     `<div class="cycle-caption" id="cycleCaption">${T('liveScreen.captionReady')}</div>` +
     `</div>` +
     `<div class="dial-actions">` +
     `<button class="unexpected-rosc" data-outcome="rosc" id="unexpectedRosc" aria-label="${T('liveScreen.unexpectedRoscAria')}" ${!['Ready', 'Active'].includes(st.s.phase) ? 'hidden' : ''}>${T('liveScreen.unexpectedRosc')}</button>` +
+    (st.s.phase === 'ROSC' ? `<button class="end-button" data-action="end">${T('liveScreen.endButton')}</button>` : '') +
+    (finished() ? `<button class="end-button" data-action="new">${T('liveScreen.newPatientButton')}</button>` : '') +
     `<button class="start-button" data-action="${startAction}" id="startCycle" ${st.s.phase === 'Active' ? 'hidden' : ''}>${startLabel}</button>` +
     `<button class="rhythm-check-button" data-action="rhythm-check" id="rhythmCheck" hidden>${T('liveScreen.rhythmCheckButton')}</button>` +
     `</div>` +
@@ -189,7 +192,9 @@ export function checksView() {
 function logEntryMarkup(e) {
   const eventType = e.type === 'equipment' && ['iv', 'io'].includes(e.procedure) ? 'access' : e.type;
   const displayedTime = e.timeUnknown ? T('log.beforeApp') : time(e.at);
-  const relativeTime = e.timeUnknown
+  const relativeTime = !R.started(st.s) && !e.timeUnknown
+    ? ''
+    : e.timeUnknown
     ? '<small>' + T('log.timeNotSet') + '</small>'
     : `<small>${T('log.sinceResusStart', { sign: e.at < st.s.resusStart ? '−' : '+', clock: clock(Math.abs(e.at - st.s.resusStart)) })}</small>`;
   const shockIcon = e.type === 'shock'
@@ -230,7 +235,7 @@ export function logView() {
     `<option value="times" ${st.checklistDisplay === 'times' ? 'selected' : ''}>${T('log.startAndFinish')}</option></select></label></div>` +
     `<p class="caption log-filter-help">${filterHelp} ${T('log.exportNote')}</p>` +
     `<p class="caption">${new Date(st.s.appStart).toLocaleDateString('en-NZ')} · ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}<br>` +
-    `${T('log.resusStartLine', { time: time(st.s.resusStart), note: startNote, phase: st.s.phase })}</p>` +
+    `${R.started(st.s) ? T('log.resusStartLine', { time: time(st.s.resusStart), note: startNote, phase: st.s.phase }) : T('log.notStarted')}</p>` +
     `<button class="primary" data-action="note" ${finished() ? 'disabled' : ''}>${T('log.addEventButton')}</button>${entries}`;
 }
 
@@ -257,6 +262,7 @@ export function render() {
   normalizeGuidelineReferences($('main'));
   normalizeGuidelineReferences($('headerWeight'));
   showUpdate();
+  placeDial(document.querySelector('[data-dial=start]'));
   tick();
 }
 
@@ -330,13 +336,14 @@ function tickMedicine(card, running) {
 export function tick() {
   const t = R.timing(st.s);
   $('appClock').textContent = clock(t.app);
-  $('resusClock').textContent = clock(t.resus);
+  $('resusClock').textContent = t.arrival ? '−' + countdown(t.arrival) : clock(t.resus);
   document
     .querySelector('.bottom-nav [data-checklist=arrest]')
     .classList.toggle('checklist-attention', R.checklistPrompt(st.s));
   $('appClock').classList.toggle('long-clock', t.app >= 3600000);
   $('resusClock').classList.toggle('long-clock', t.resus >= 3600000);
   if (st.tab !== 'live') return;
+  if (!R.started(st.s)) followClock();
   const on = st.s.phase === 'Active',
     running = on && st.s.deadline !== null,
     due = on && t.left === 0,
@@ -345,7 +352,7 @@ export function tick() {
   for (const card of liveCards()) if (card.record) tickMedicine(card, on);
 }
 
-/* The Guidance tab: the checklists, the two reference pop-ups and the reversible causes. */
+/* The References tab (data-tab "guidance"): the checklists, the two reference pop-ups and the reversible causes. */
 export function guidanceGrid() {
   const checklistButtons = CHECKLISTS
     .map((c) => `<button data-open-check="${c.id}">${T('guidance.checklistButton', { label: c.label })}</button>`).join('');
@@ -356,7 +363,8 @@ export function guidanceGrid() {
   return `<h2>${T('guidance.heading')}</h2><div class="guidance-grid">${checklistButtons}` +
     `<button data-reference="rsi">${T('guidance.rsiButton')}<br><small>${weight}</small></button>` +
     `<button data-reference="tubes">${T('guidance.tubesButton')}<br><small>${age}</small></button></div>` +
-    `<section class="causes-board"><h3>${causes.title}</h3><div class="card-lines">${linesMarkup(causes.lines)}</div></section>`;
+    `<section class="causes-board"><h3>${causes.title}</h3><div class="card-lines">${linesMarkup(causes.lines)}</div></section>` +
+    `<button class="sources-button" data-action="guidance">${T('guidance.sourcesButton')}</button>`;
 }
 
 /* The value of one table column on a card opened on request: the number, or null where the table prints none. */

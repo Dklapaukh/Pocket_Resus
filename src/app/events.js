@@ -31,7 +31,6 @@ import {
 import {
   canRecord,
   commit,
-  keepAwake,
   recordMedicine,
   requestWakeSilently,
   save,
@@ -42,9 +41,11 @@ import {
 import { openCycleLog, referenceSheet, render, tick } from './views.js';
 import { $, KEY, R, T } from './base.js';
 import { fitNote, fitNotes, local, normalizeGuidelineReferences, toast } from './format.js';
+import { chosenMinutes, listenToDials } from './start-dial.js';
+import { reopenLastCase, startNewPatient, tapAfterIdle } from './new-case.js';
 import { CHECKLISTS } from './cards.js';
 import { applyUpdate } from './update.js';
-import { st } from './state.js';
+import { finished, st } from './state.js';
 
 /* One short pause (settings.tapPauseMs) after a tap changes the screen: a pop-up opens, changes or closes, another
    tab or checklist shows, or CPR starts or stops. A fast second tap then does nothing, whatever lies under the finger.
@@ -57,12 +58,19 @@ const pauseIfChanged = () => {
   if (screenNow().some((part, i) => part !== screenBefore[i])) pauseStart = performance.now();
 };
 document.addEventListener('click', (e) => {
+  if (tapAfterIdle()) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return;
+  }
   noteScreen();
   if (performance.now() - pauseStart >= R.RULES.settings.tapPauseMs || e.target.closest('.bottom-nav,[data-key]')) return;
   e.preventDefault();
   e.stopImmediatePropagation();
 }, true);
 document.addEventListener('submit', noteScreen, true);
+
+listenToDials(save);
 
 /* Listeners are registered here, in original order. */
 /* Weight and start time forms validate before committing. */
@@ -96,9 +104,9 @@ function saveAgeBand(from) {
 }
 
 function saveResusTime() {
-  const at = new Date($('resusStartInput').value).getTime();
-  if (!Number.isFinite(at) || at > st.s.appStart)
-    return error(T('errors.resusStartAfterApp'));
+  const { until, minutes, least } = st.sheetContext, chosen = chosenMinutes();
+  if (chosen === minutes) return closeSheet(); // unchanged: the seconds stay too
+  const at = chosen === least ? st.s.appStart : Math.min(st.s.appStart, until - chosen * 60000);
   commit(() => {
     const prev = st.s.resusStart;
     st.s.resusStart = at;
@@ -141,18 +149,6 @@ function endSession() {
     R.add(st.s, 'end', T('eventTitles.sessionEnded'), '', now);
   }, T('toasts.sessionEnded'));
   closeSheet();
-}
-
-function startNewPatient() {
-  const large = st.s.largeText;
-  st.s = R.fresh();
-  st.s.largeText = large;
-  st.tab = 'live';
-  st.logScope = 'all';
-  st.checklistDisplay = 'items';
-  save();
-  closeSheet();
-  render(); // no message: it covered the tabs
 }
 
 /* The complete export retains events and audit history, but omits the undo
@@ -198,7 +194,7 @@ async function handleAction(action) {
   if (action === 'explain-me') openExplainMe();
   if (action === 'weight') openWeight();
   if (action === 'cycle-log') openCycleLog();
-  if (action === 'resus-time') openResusTime();
+  if (action === 'resus-time') return R.started(st.s) ? openResusTime() : selectTab('live'); // before a case: the dial there
   if (action === 'settings') openSettings();
   if (action === 'large') {
     st.s.largeText = !st.s.largeText;
@@ -206,7 +202,6 @@ async function handleAction(action) {
     render();
     openSettings();
   }
-  if (action === 'wake') await keepAwake();
   if (action === 'guidance') openGuidance();
   if (action === 'interventions') openInterventions();
   if (action === 'airway' || action === 'access') openInterventions(action);
@@ -225,6 +220,8 @@ async function handleAction(action) {
       `<p>${T('endSheet.text')}</p><button class="primary danger" data-action="confirm-end">${T('endSheet.confirmButton')}</button><button class="primary" data-close>${T('endSheet.keepButton')}</button>`,
     );
   if (action === 'confirm-end') return endSession();
+  if (action === 'reopen-last') return reopenLastCase();
+  if (action === 'new' && finished()) return startNewPatient(); // ended: one tap, as the case can be reopened
   if (action === 'new')
     sheet(
       T('newPatientSheet.title'),
@@ -399,10 +396,6 @@ document.addEventListener('click', async (e) => {
   }
   if (b.dataset.key) {
     useWeightKey(b);
-    return;
-  }
-  if (b.dataset.earlier) {
-    $('resusStartInput').value = local(st.s.appStart - Number(b.dataset.earlier) * 60000);
     return;
   }
   const action = b.dataset.action;
@@ -682,7 +675,7 @@ document.addEventListener(
   true,
 );
 
-/* Guidance-screen taps: open a checklist or reference sheet, save an age, cannula gauge. */
+/* References-screen taps: open a checklist or reference sheet, save an age, cannula gauge. */
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
