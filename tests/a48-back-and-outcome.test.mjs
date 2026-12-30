@@ -3,6 +3,7 @@
 // "Correct event" gives a shock or no-shock entry an "Outcome" choice (EAS 3.14 p1: the shock count).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { openApp } from './helpers/dom-app.mjs';
 import { ROOT } from './helpers/engines.mjs';
 
@@ -231,4 +232,13 @@ test('A48: the no-shock pop-up is given the shock pop-up\'s measured height, cle
   p.choose('noshock');
   const again = app('', p.raw());
   assert.deepEqual([again.$('#sheet').classList.contains('tall-noshock'), again.$('#sheet').style.minHeight, again.$('#sheet .rhythm-back')], [false, '', null]);
+});
+
+/* The fake browser lays nothing out, so the space under "‹ Back" is checked in the style file. With 40px, real Chromium
+   shows at least 28px between "‹ Back" and where "Shock" appears next; with the earlier 8px a double tap recorded a shock. */
+test('A48: the space under "‹ Back" that keeps a double tap off "Shock" is still there', () => {
+  const css = readFileSync(new URL('../rhythm-care.css', import.meta.url), 'utf8');
+  const margins = [...css.matchAll(/\.rhythm-back\{margin:0 0 (\d+)px\}/g)].map((m) => +m[1]);
+  assert.equal(margins.length, 1);
+  assert.ok(margins[0] >= 40, `${margins[0]}px`);
 });

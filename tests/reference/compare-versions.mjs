@@ -28,6 +28,7 @@ const { build, rules } = await import('file://' + approvedFile);
 
 const rec = loadRecordings(), newRef = arg('--new', 'working'), total = +arg('--cases', rec.header.cases);
 if (record && (newRef === 'working' || total !== rec.header.cases)) { console.error('--record needs --new <commit> and every case.'); process.exit(2); }
+if (process.argv.includes('--new-generator') && process.argv.includes('--old')) { console.error('--new-generator always compares with the commit the recordings were made from: leave out --old.'); process.exit(2); }
 const ids = arg('--ids', '') ? arg('--ids').split(',').map(Number) : Array.from({ length: total }, (_, i) => i);
 if (record && ids.length !== total) { console.error('--record needs every case.'); process.exit(2); }
 const old = appAtCommit(arg('--old', rec.header.madeFromCommit));
