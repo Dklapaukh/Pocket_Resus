@@ -201,3 +201,33 @@ test('A48 Log: an old rhythm no longer offered stays for its own outcome only', 
   p.outcome('shock');
   assert.deepEqual([p.options().includes('Other'), p.field('rhythm').value], [false, 'Unknown']);
 });
+
+test('A48 Log: correcting the outcome part-way through a cycle leaves the deadline, cycle and clock on screen alone', () => {
+  const p = app('70').record('shock', 'VF').record('noshock', 'Asystole');
+  p.a.advance(40000);
+  const old = p.saved(), clock = p.$('#cycleClock').textContent;
+  assert.equal(clock, '01:20');
+  p.edit(old.events.at(-1).id).outcome('shock').save();
+  assert.deepEqual([p.saved().deadline, p.saved().cycle, p.$('#cycleClock').textContent], [old.deadline, old.cycle, clock]);
+  p.edit(old.events.at(-1).id).outcome('noshock').save();
+  assert.deepEqual([p.saved().deadline, p.saved().cycle, p.$('#cycleClock').textContent], [old.deadline, old.cycle, clock]);
+});
+
+/* The fake browser lays nothing out, so the shock pop-up is given a height and the others another. This shows the
+   no-shock pop-up takes its min-height from a measured shock pop-up, and that it is cleared afterwards. */
+test('A48: the no-shock pop-up is given the shock pop-up\'s measured height, cleared on close and reopen', () => {
+  const p = app();
+  p.a.window.HTMLDialogElement.prototype.getBoundingClientRect = function () { return { height: this.querySelector('#shockEnergy') ? 419 : 250 }; };
+  const sheet = () => [p.$('#sheet').classList.contains('tall-noshock'), p.$('#sheet').style.minHeight, !!p.$('#sheet .rhythm-back')];
+  p.due().choose('noshock');
+  assert.deepEqual(sheet(), [true, '419px', true]);
+  p.tap('#sheet [data-close]');
+  assert.deepEqual(sheet().slice(0, 2), [false, '']);
+  p.due().choose('shock');
+  assert.deepEqual(sheet(), [false, '', true], 'the shock pop-up keeps its own height, with Back spaced the same way');
+  p.tap('#sheet [data-back-outcome]');
+  assert.deepEqual(sheet(), [false, '', false]);
+  p.choose('noshock');
+  const again = app('', p.raw());
+  assert.deepEqual([again.$('#sheet').classList.contains('tall-noshock'), again.$('#sheet').style.minHeight, again.$('#sheet .rhythm-back')], [false, '', null]);
+});

@@ -82,7 +82,7 @@
 .live-mode #timerPanel:is(.ready,.due,.stopped) .dial-face{padding-bottom:56px}
 }
 /* A48: "‹ Back" at the top of the rhythm pop-up; the no-shock pop-up is as tall as the shock one, buttons at the bottom. */
-#sheet .rhythm-back{margin:0 0 8px}
+#sheet .rhythm-back{margin:0 0 40px} /* at least 28px clear between "‹ Back" and where "Shock" appears next */
 #sheet .rhythm-back button{min-height:44px;padding:4px 16px}
 #sheet[open].tall-noshock{display:flex;flex-direction:column}
 #sheet.tall-noshock .sheet-content{flex:1;display:flex;flex-direction:column}
