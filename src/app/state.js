@@ -14,7 +14,7 @@ export const st = {
   checklist: 'arrest',
   checkReturn: 'live',
   sheetContext: null,
-  ageTapAt: null, // when an age button last saved a weight (A54)
+  tapPauseAt: null, // when the latest pause in taps began (A54, A56)
   toastTimeout: undefined,
   installPrompt: null,
   storageOK: true,
@@ -64,4 +64,9 @@ if (st.s.phase === 'Active' && st.s.deadline === null)
 /* True once the session has been ended. */
 export function finished() {
   return st.s.phase === 'Ended';
+}
+
+/* Start the short pause during which every tap is ignored (A54, A56; its length is settings.tapPauseMs). */
+export function startTapPause() {
+  st.tapPauseAt = Date.now();
 }

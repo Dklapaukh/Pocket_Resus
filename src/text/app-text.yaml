@@ -7,7 +7,7 @@ settings:
     prepareAtMs: 15000
     warningAtMs: 30000
     adrenalineHighlightMs: 30000
-  ageTapPauseMs: 1000
+  tapPauseMs: 1000
   undoSteps: 10
   maxWeightKg: 500
   adultAgeYears: 14
@@ -469,7 +469,7 @@ notes:
   settings.timing.prepareAtMs: "From this long before the end of a CPR cycle the screen says \"Prepare for rhythm check\" and the timer panel turns yellow: 15 seconds."
   settings.timing.warningAtMs: "From this long before the end of a CPR cycle the screen says \"30 seconds remaining\" (the number in that message is filled from this value): 30 seconds."
   settings.timing.adrenalineHighlightMs: "The adrenaline card is highlighted from this long before the adrenaline review is due, and while it is overdue: 30 seconds."
-  settings.ageTapPauseMs: "After an age button saves the weight (A42), taps are ignored for this long, so a fast second tap cannot record a dose lying under the button: 1 second (A54, app mechanic)."
+  settings.tapPauseMs: "Taps are ignored for this long after an age button saves the weight (A42, A54), after Torsades de pointes opens its confirmation and after Confirm Torsades records (A56), so a fast second tap cannot record or confirm what lies under the finger: 1 second (app mechanic)."
   settings.undoSteps: "How many actions \"Undo last action\" can take back (A39, owner decision 28)."
   settings.maxWeightKg: Highest weight accepted.
   settings.adultAgeYears: An age from this up is an adult (owner decision 8).

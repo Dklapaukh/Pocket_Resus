@@ -44,18 +44,19 @@ import { $, KEY, R, T } from './base.js';
 import { fitNote, fitNotes, local, normalizeGuidelineReferences, toast } from './format.js';
 import { CHECKLISTS } from './cards.js';
 import { applyUpdate } from './update.js';
-import { st } from './state.js';
+import { startTapPause, st } from './state.js';
 
-/* A54: for a moment after an age button saves the weight, every tap is ignored, so a fast second tap cannot record a
-   dose lying under that button. Nothing changes on screen. It runs first (capture phase), before every other tap
-   handler; a keyboard press of a button arrives as a click too. A phone clock set back ends the pause. */
+/* A54, A56: for a moment after an age button saves the weight, after "Torsades de pointes" opens its confirmation,
+   and after "Confirm Torsades" records, every tap is ignored, so a fast second tap cannot record or confirm what lies
+   under the finger. Nothing changes on screen. It runs first (capture phase), before every other tap handler; a
+   keyboard press of a button arrives as a click too. A phone clock set back ends the pause. */
 document.addEventListener('click', (e) => {
-  if (st.ageTapAt === null) return;
-  const since = Date.now() - st.ageTapAt;
-  if (since >= 0 && since < R.RULES.settings.ageTapPauseMs) {
+  if (st.tapPauseAt === null) return;
+  const since = Date.now() - st.tapPauseAt;
+  if (since >= 0 && since < R.RULES.settings.tapPauseMs) {
     e.preventDefault();
     e.stopImmediatePropagation();
-  } else st.ageTapAt = null;
+  } else st.tapPauseAt = null;
 }, true);
 
 /* Listeners are registered here, in original order. */
@@ -87,7 +88,7 @@ function saveWeight() {
 function saveAgeBand(from) {
   const band = R.ageBands().find((row) => row.from === from);
   commitWeight(band.kg, T('weightSources.estimated', { age: band.words }), '');
-  st.ageTapAt = Date.now(); // A54
+  startTapPause(); // A54
 }
 
 function saveResusTime() {
@@ -364,7 +365,7 @@ document.addEventListener('click', async (e) => {
   if (b.hasAttribute('data-confirm-torsades')) {
     const ctx = st.sheetContext;
     if (ctx?.kind === 'torsades-confirm' && ctx.session === st.s.id)
-      saveRhythm(ctx.outcome, 'Torsades', ctx.energy, ctx.at, ctx.eventId);
+      if (saveRhythm(ctx.outcome, 'Torsades', ctx.energy, ctx.at, ctx.eventId)) startTapPause(); // A56
     return;
   }
   if (b.hasAttribute('data-back-outcome')) {

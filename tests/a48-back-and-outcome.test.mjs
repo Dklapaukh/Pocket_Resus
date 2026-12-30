@@ -27,7 +27,7 @@ function app(weight = '', savedState = null) {
       p.due().choose(outcome);
       if (energy !== undefined) a.type('#shockEnergy', energy);
       p.rhythm(rhythm);
-      if (rhythm === 'Torsades') p.tap('[data-confirm-torsades]');
+      if (rhythm === 'Torsades') { a.advance(1000); p.tap('[data-confirm-torsades]'); a.advance(1000); } // A56 pause
       if (rhythm === 'PEA') p.tap('#sheet [data-close]');
       return p;
     },
@@ -87,7 +87,8 @@ test('A48: "‹ Back" is still there after Torsades and "Back to rhythms", with 
   const before = p.saved();
   p.choose('shock');
   p.a.type('#shockEnergy', '150');
-  p.rhythm('Torsades').tap('#sheet [data-back-rhythms]');
+  p.rhythm('Torsades').a.advance(1000); // A56 pause
+  p.tap('#sheet [data-back-rhythms]');
   assert.equal(p.$('#shockEnergy').value, '150');
   p.tap('#sheet [data-back-outcome]');
   assert.deepEqual(p.saved(), before);

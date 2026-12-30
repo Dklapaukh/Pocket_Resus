@@ -67,7 +67,7 @@ test('A5 adrenaline: the "Other…" form is not changed by the guard', () => {
 
 test('A5 magnesium: a repeat tap within 5 s does nothing; after 5 s the repeat pop-up opens; never greyed out', () => {
   const a = openApp({ appDir: ROOT }); start(a);
-  shock(a, 'Torsades'); a.click('[data-confirm-torsades]');
+  shock(a, 'Torsades'); a.advance(SEC); a.click('[data-confirm-torsades]'); a.advance(SEC); // A56 pause
   a.click('[data-support=magnesium]'); assert.equal(count(a, 'magnesium'), 1);
   a.click('[data-support=magnesium]'); a.click('[data-support=magnesium]');
   assert.equal(count(a, 'magnesium'), 1);
@@ -79,7 +79,7 @@ test('A5 magnesium: a repeat tap within 5 s does nothing; after 5 s the repeat p
 
 test('A5 magnesium: the repeat confirm button cannot be double-tapped into two repeats', () => {
   const a = openApp({ appDir: ROOT }); start(a);
-  shock(a, 'Torsades'); a.click('[data-confirm-torsades]');
+  shock(a, 'Torsades'); a.advance(SEC); a.click('[data-confirm-torsades]'); a.advance(SEC); // A56 pause
   a.click('[data-support=magnesium]'); a.advance(6 * SEC);
   a.click('[data-support=magnesium]'); a.click('[data-confirm-magnesium]'); a.click('[data-confirm-magnesium]');
   assert.equal(count(a, 'magnesium'), 2);

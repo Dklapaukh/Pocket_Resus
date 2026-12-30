@@ -24,7 +24,7 @@ export function amiodaroneApp({ weight = '', start = true } = {}) {
     close() { return p.tap('#sheet [data-close]'); },
     start() { return p.tap('#startCycle'); },
     rhythm(outcome, rhythm) { return p.wait(2 * MIN).tap('#rhythmCheck').tap(`#sheet [data-outcome=${outcome}]`).tap(`#sheet [data-record-rhythm="${rhythm}"]`); },
-    shock(rhythm = 'VF') { p.rhythm('shock', rhythm); return rhythm === 'Torsades' ? p.tap('[data-confirm-torsades]') : p; },
+    shock(rhythm = 'VF') { p.rhythm('shock', rhythm); return rhythm === 'Torsades' ? p.wait(SEC).tap('[data-confirm-torsades]').wait(SEC) : p; }, // A56 pause
     shocks(count, rhythm = 'VF') { for (let i = 0; i < count; i++) p.shock(rhythm); return p; },
     noShock(rhythm) { p.rhythm('noshock', rhythm); return rhythm === 'PEA' ? p.close() : p; },
     previousShock(count = 1) { for (let i = 0; i < count; i++) p.tap('[data-action=previous-shock]'); return p; },

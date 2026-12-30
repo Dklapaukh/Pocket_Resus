@@ -73,10 +73,12 @@ test('A47: Torsades, then back to the rhythms, keeps what the box held, includin
   for (const [typed, kept] of [[null, '200'], ['120', '120'], ['', '']]) {
     const p = running('60').openShock();
     if (typed !== null) p.app.type('#shockEnergy', typed);
-    p.rhythm('Torsades').tap('#sheet [data-back-rhythms]');
+    p.rhythm('Torsades').app.advance(1000); // A56 pause
+    p.tap('#sheet [data-back-rhythms]');
     assert.equal(p.box(), kept);
     assert.equal(p.last().energy, '', 'nothing saved before a rhythm is confirmed');
-    p.rhythm('Torsades').tap('[data-confirm-torsades]');
+    p.rhythm('Torsades').app.advance(1000); // A56 pause
+    p.tap('[data-confirm-torsades]');
     assert.equal(p.last().details, kept ? `Torsades · ${kept} J` : 'Torsades · energy not recorded');
   }
 });

@@ -35,7 +35,9 @@ function afterTorsades(weight) {
   app.click('#sheet [data-outcome=shock]');
   app.click('#sheet [data-record-rhythm=Torsades]');
   const confirmation = sheet();
+  app.advance(1000); // A56 pause
   app.click('[data-confirm-torsades]');
+  app.advance(1000);
   const main = doc.querySelector('#main').textContent;
   app.click('[data-drug-info=magnesium]');
   return {

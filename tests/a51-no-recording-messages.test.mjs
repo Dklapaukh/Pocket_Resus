@@ -42,7 +42,7 @@ test('A51: each recording makes its Log entry and shows no message', () => {
   p.records('adrenaline', () => p.tap('[data-drug=adrenaline]'));
   p.records('shock', () => p.rhythm('shock', 'VF'));
   p.records('noshock', () => { p.rhythm('noshock', 'PEA'); p.tap('#sheet [data-close]'); });
-  p.records('shock', () => p.rhythm('shock', 'Torsades').tap('[data-confirm-torsades]'));
+  p.records('shock', () => p.rhythm('shock', 'Torsades').wait(1000).tap('[data-confirm-torsades]').wait(1000));
   p.records('magnesium', () => p.tap('[data-support=magnesium]'));
   p.records('medicine', () => {
     p.tap('[data-action=note]'); p.tap('#sheet [data-close]', '[data-custom-drug=adrenaline]');

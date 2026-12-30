@@ -31,7 +31,7 @@ function person({ savedState = null, weight = '', start = true } = {}) {
     close() { return p.tap('#sheet [data-close]'); },
     weight(kg) { p.tap('[data-action=weight]'); for (const key of kg) p.tap(`[data-key="${key}"]`); return p.tap('[data-action=save-weight]'); },
     rhythm(outcome, rhythm) { p.wait(2 * MIN).tap('#rhythmCheck').tap(`#sheet [data-outcome=${outcome}]`); return p.tap(`#sheet [data-record-rhythm="${rhythm}"]`); },
-    shock(rhythm = 'VF') { p.rhythm('shock', rhythm); return rhythm === 'Torsades' ? p.tap('[data-confirm-torsades]') : p; },
+    shock(rhythm = 'VF') { p.rhythm('shock', rhythm); return rhythm === 'Torsades' ? p.wait(SEC).tap('[data-confirm-torsades]').wait(SEC) : p; }, // A56 pause
     noShock(rhythm) { p.rhythm('noshock', rhythm); return rhythm === 'PEA' ? p.close() : p; },
     rosc(rhythm = 'Sinus rhythm') { return p.tap('#unexpectedRosc').tap(`#sheet [data-record-rhythm="${rhythm}"]`).tap('.check-back'); },
     give(drug, dose) { p.tap(`[data-custom-drug=${drug}]`); app.type('#drugForm [name=dose]', dose); app.check('#drugForm [name=route][value=IV]'); app.submit('#drugForm'); return p.check(); },

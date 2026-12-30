@@ -25,7 +25,7 @@ function arrest(...checks) {
   p.tap('#startCycle');
   for (const [outcome, rhythm] of checks) {
     p.wait(2 * MIN).tap('#rhythmCheck').tap(`#sheet [data-outcome=${outcome}]`).tap(`#sheet [data-record-rhythm="${rhythm}"]`);
-    if (rhythm === 'Torsades') p.tap('[data-confirm-torsades]');
+    if (rhythm === 'Torsades') p.wait(1000).tap('[data-confirm-torsades]').wait(1000); // A56 pause
     if (p.open()) p.tap('#sheet [data-close]');
   }
   return p;
