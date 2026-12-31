@@ -177,6 +177,9 @@ is a clinician, not a developer, and is the clinical reviewer.
    "Other…", smoother CPR timer line; (3) spoken warnings (A50); (4) special situations, now before v25 (replaces "after v25" in
    item 5); (5) tutorial pictures; (6) rules editor, depending on timing: endorsement is due mid January 2027; (7) full tests,
    independent review, release.
+   - **Now (1 Jan 2027):** phone check of item 8: the owner wants the start dial redesigned "like a standard timer dial"; the rest
+     was not commented on. Two mockups each (A and B) of the dial and every part of (2) wait for the owner's choice; nothing
+     is built: https://claude.ai/artifact/Tf7UofjS916Yv8QFLL9V2w
 
 ## 7. A-table: changes built on `rules-editor`, not yet live
 No clinical number, wording, timing or behaviour changes unless it is an approved row here. A new row is written in full
