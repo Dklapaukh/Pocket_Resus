@@ -167,8 +167,7 @@ is a clinician, not a developer, and is the clinical reviewer.
    a copy of EAS 14.27 (adult magnesium volume).
 8. **Owner requests, 31 Dec 2026: built, phone check due.**
    - **Start and clocks.** Both clocks wait at 00:00 for "Start CPR" or the first thing recorded (not a weight, previous shock or
-     special situation tick). Dial on the start screen: + already running (clock runs from then), - arriving (countdown; the
-     real "Start CPR" sets the start). The same dial corrects "Resus duration" during a case.
+     special situation tick). Dial on the start screen: already running (clock runs from then). The same dial corrects "Resus duration" during a case.
    - **"Guidance" is now "References"** with an open book; "Guidelines & sources" moved there from the menu.
    - **Menu (•••).** During a case: Undo, End, New patient, Special situation. Before one: set-up as well. Screen kept awake by Start CPR.
    - **End and reset.** "End" on the Live screen after ROSC, then "New patient" in one tap. Two hours without a tap starts a new
@@ -177,9 +176,13 @@ is a clinician, not a developer, and is the clinical reviewer.
    "Other…", smoother CPR timer line; (3) spoken warnings (A50); (4) special situations, now before v25 (replaces "after v25" in
    item 5); (5) tutorial pictures; (6) rules editor, depending on timing: endorsement is due mid January 2027; (7) full tests,
    independent review, release.
-   - **Now (1 Jan 2027):** phone check of item 8: the owner wants the start dial redesigned "like a standard timer dial"; the rest
-     was not commented on. Two mockups each (A and B) of the dial and every part of (2) wait for the owner's choice; nothing
-     is built: https://claude.ai/artifact/Tf7UofjS916Yv8QFLL9V2w
+   - **Step 2 built, 1 Jan 2027; phone check due.** Owner chose 1A, 2B, 3B, 4A, 5A, 7B (https://claude.ai/artifact/Tf7UofjS916Yv8QFLL9V2w),
+     with changes: wheel dial with no "arriving"; iGel in place of LMA, no cuff volume, pictures from CPGstudy; volumes in the medicine
+     and RSI pop-ups; "Other…" is now "Different dose", still a link; magnesium and fluids in the same style.
+   - **Questions for the owner:** (a) which dilution, if any, for RSI fentanyl and ketamine (the guidelines print none);
+     (b) reverse D12 and show the adult magnesium line from EAS 14.27 (website): "Dilute to a total of 10 ml using 0.9% sodium
+     chloride and administer over 1-2 minutes."; (c) are the guideline's LMA sizes right for the iGel between bands (6-9 kg, 21-29 kg)?
+   - **Next:** (3) spoken warnings (A50).
 
 ## 7. A-table: changes built on `rules-editor`, not yet live
 No clinical number, wording, timing or behaviour changes unless it is an approved row here. A new row is written in full

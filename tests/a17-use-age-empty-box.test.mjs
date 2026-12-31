@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { openApp } from './helpers/dom-app.mjs';
 import { ROOT } from './helpers/engines.mjs';
 
-const NEITHER = 'Enter weight or age to show the paediatric ETT size and length at lips.';
+const NEITHER = 'Enter weight or age to mark this patient in green.';
 
 /* Open the Tube sizes pop-up (optionally after saving an age first), type into the age box and tap "Use age". */
 function useAge(typed, { savedAge } = {}) {
@@ -22,6 +22,7 @@ function useAge(typed, { savedAge } = {}) {
   const saved = JSON.parse(app.window.localStorage.getItem('resus-pocket-v1') || 'null');
   return {
     lines: [...doc.querySelectorAll('#sheet p')].map((p) => p.textContent),
+    row: [...doc.querySelectorAll('#sheet .this-patient > *')].map((cell) => cell.textContent),
     error: error && !error.hidden ? error.textContent : '',
     age: saved ? saved.age : '',
     open: doc.getElementById('sheet').hasAttribute('open'),
@@ -33,7 +34,7 @@ test('A17: an empty box, "abc" or "-1" saves no age and shows the "Enter weight 
     const got = useAge(typed);
     assert.equal(got.age, '', `"${typed}": no age saved`);
     assert.ok(got.lines.includes(NEITHER), `"${typed}": the "Enter weight or age" line`);
-    assert.ok(!got.lines.some((l) => l.startsWith('Cuffed ETT:')), `"${typed}": no tube size`);
+    assert.ok(!got.row.length, `"${typed}": no row marked`);
     assert.equal(got.error, '', `"${typed}": no error message`);
     assert.ok(got.open, `"${typed}": the pop-up stays open`);
   }
@@ -42,13 +43,13 @@ test('A17: an empty box, "abc" or "-1" saves no age and shows the "Enter weight 
 test('A17: an empty box keeps an age saved earlier', () => {
   const got = useAge('', { savedAge: '3' });
   assert.equal(got.age, '3');
-  assert.ok(got.lines.includes('Cuffed ETT: 4 or 5 mm'), 'age 3 still gives the 20 kg band');
+  assert.ok(got.row[1] === '4 or 5', 'age 3 still gives the 20 kg band');
 });
 
 test('A17, A25: a whole age is saved (0 is under 1 year); a part year and an age above 120 are refused', () => {
   const infant = useAge('0');
   assert.equal(infant.age, '0');
-  assert.ok(infant.lines.includes('Cuffed ETT: 3 mm'), 'under 1 year: 5 kg band (A18)');
+  assert.ok(infant.row[1] === '3', 'under 1 year: 5 kg band (A18)');
   for (const typed of ['0.5', '121']) {
     const refused = useAge(typed);
     assert.equal(refused.age, '', typed);

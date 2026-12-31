@@ -42,6 +42,24 @@ export function linesMarkup(lines) {
   return lines.map((line) => `<p class="${line.kind === 'app' ? 'app-line' : 'guideline-line'}" data-as-written>${esc(line.text)}</p>`).join('');
 }
 
+/* The volume holding a dose, from the ampoule strength in the card file (dose x ml / amount), as a plain number. */
+export const ampoule = (name) => FILE.ampoules[name];
+export const volumeMl = (dose, { amount, ml }) => Number(((dose * ml) / amount).toFixed(2));
+
+/* A list of lines in the guideline's own style: a coloured band and round bullets. A line ending in a colon has the
+   lines after it as sub-points, up to the first that does not end in ", or". tone: "stop" (red), "give" (blue) or
+   "green". */
+export function sectionMarkup(title, lines, tone) {
+  if (!lines.length) return '';
+  let sub = false;
+  const items = lines.map((line) => {
+    const item = `<li${sub ? ' class="sub"' : ''}${line.kind === 'app' ? '' : ' data-as-written'}>${esc(line.text)}</li>`;
+    sub = /:$/.test(line.text) || (sub && /, or$/.test(line.text));
+    return item;
+  }).join('');
+  return `<section class="ref-section ${tone}"><h3>${esc(title)}</h3><ul>${items}</ul></section>`;
+}
+
 /* "1 dose recorded" / "2 doses recorded" (a count of the record, not guidance). */
 export const dosesRecorded = (count) => T(count === 1 ? 'medicines.oneDoseRecorded' : 'medicines.dosesRecorded', { count });
 

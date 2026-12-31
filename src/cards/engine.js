@@ -192,12 +192,13 @@ function detailsFor(details, patient) {
   return (details || []).filter(drawn).filter((line) => !('only' in line) || line.only === patient.who).map(showLine);
 }
 
-/* A49: the volume and preparation panel of a child's "Administration" pop-up, or null (adult, unusable weight, or a
+/* A49: the volume (and preparation panel, where the card has one) of a child's "Administration" pop-up, or null (adult, unusable weight, or a
    band with no printed volume). */
 function administrationFor(part, cardFile, patient) {
   if (!part || patient.who !== 'child') return null;
   const volume = resolveCell(part.volume, cardFile, patient);
   if (volume.kind !== 'cell') return null;
+  if (!part.panel) return { volume };
   const { guideline, heading, steps } = part.panel;
   return { volume, guideline, title: cardFile.guidelines[guideline].title, heading: showLine(heading), steps: steps.map(showLine) };
 }
@@ -309,7 +310,7 @@ function drawCard(card, cardFile, session, nowMs, patient) {
   const dose = resolveDose(card.dose, cardFile, patient);
   const details = detailsFor(card.details, patient);
   const administration = administrationFor(card.administration, cardFile, patient);
-  const administrationLines = administration ? [administration.volume, administration.heading, ...administration.steps] : [];
+  const administrationLines = administration ? [administration.volume, ...(administration.heading ? [administration.heading, ...administration.steps] : [])] : [];
   const record = card.record ? { ...card.record, value: recordValue(card.record, dose) } : null;
   const count = card.record ? doseCount(session, card.record.drug) : 0;
   const last = card.record ? lastDose(session, card.record.drug) : undefined;

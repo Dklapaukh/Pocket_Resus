@@ -13,7 +13,7 @@ function app(savedState = null) {
     a, $: (s) => doc.querySelector(s),
     tap(...selectors) { for (const s of selectors) a.click(s); return p; },
     wait(ms) { a.advance(ms); return p; },
-    dial(n) { for (let i = 0; i < Math.abs(n); i++) a.click(`[data-dial-step="${n < 0 ? -1 : 1}"]`); return p; },
+    dial(n) { const wheel = [...doc.querySelectorAll('.dial-wheel')].at(-1); wheel.scrollTop += n * 44; wheel.dispatchEvent(new a.window.Event('scroll')); a.tick(); return p; },
     clocks: () => [p.$('#appClock').textContent, p.$('#resusClock').textContent],
     saved: () => JSON.parse(a.window.localStorage.getItem('resus-pocket-v1')),
     weigh: () => p.tap('[data-action=weight]', '[data-key="7"]', '[data-action=save-weight]'),
@@ -46,30 +46,18 @@ test('dial +: already running from that moment, kept at Start CPR', () => {
   const p = app().wait(20 * MIN).dial(10);
   assert.deepEqual(p.clocks(), ['00:00', '10:00']);
   p.wait(3 * MIN);
-  assert.equal(p.$('.dial-words').textContent, 'Already running 13 min');
+  assert.equal(p.$('.dial-wheel .on').textContent, '13');
   p.tap('#startCycle').wait(MIN);
   assert.deepEqual(p.clocks(), ['01:00', '14:00']);
 });
 
-test('dial −: counts down to arrival, then waits; the real Start CPR sets the start', () => {
-  const p = app().dial(-5);
-  assert.deepEqual(p.clocks(), ['00:00', '−05:00']);
-  p.wait(2 * MIN);
-  assert.equal(p.$('.dial-words').textContent, 'Arriving in 3 min');
-  p.wait(6 * MIN);
-  assert.deepEqual(p.clocks(), ['00:00', '00:00']);
-  p.tap('#startCycle').wait(1000);
-  assert.deepEqual(p.clocks(), ['00:01', '00:01']);
-  const early = app().dial(-5).tap('#startCycle');
-  assert.deepEqual(early.clocks(), ['00:00', '00:00']);
-});
-
-test('sliding the ruler sets the same value as the buttons', () => {
-  const p = app(), strip = p.$('.dial-strip');
-  strip.scrollLeft = (30 + 12) * 14;
-  strip.dispatchEvent(new p.a.window.Event('scroll'));
+test('the dial starts at 0, has no "arriving" side, and the arrow keys turn it', () => {
+  const p = app(), wheel = p.$('.dial-wheel');
+  assert.equal(wheel.firstElementChild.textContent, '0');
+  assert.doesNotMatch(p.$('#timerPanel').textContent, /rriving/);
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp']) wheel.dispatchEvent(new p.a.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   p.a.tick();
-  assert.equal(p.clocks()[1], '12:00');
+  assert.deepEqual([p.$('.dial-wheel .on').textContent, wheel.getAttribute('aria-valuenow'), p.clocks()[1]], ['1', '1', '01:00']);
 });
 
 test('during a case the dial in the pop-up corrects the duration, never to less than the app clock', () => {

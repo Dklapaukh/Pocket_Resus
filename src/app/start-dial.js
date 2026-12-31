@@ -1,78 +1,74 @@
-/* The minute dial: a ruler that slides under a fixed pointer, with - and + for one minute. Used on the start screen
-   (minutes already running, or until arrival) and in the "Resus duration" pop-up during a case. */
+/* The minute dial: a wheel of whole minutes, like a phone's timer. Used on the start screen (minutes the resus has
+   already been running) and in the "Resus duration" pop-up during a case. */
 import { $, R, T } from './base.js';
 import { st } from './state.js';
 
-const STEP_PX = 14; // width of one minute, the same as .dial-strip i in cards.css
-const LIMITS = R.RULES.settings.startDial;
-let placed = null; // the minute the start screen's ruler was last moved to, by the app or by a finger
+const MAX = R.RULES.settings.startDial.maxMin;
+let placed = null; // the minute the start screen's wheel was last moved to, by the app or by a finger
 
-/* What the start dial means, in words. */
-export function startWords(minutes) {
-  if (minutes === 0) return T('startDial.now');
-  return T(minutes > 0 ? 'startDial.running' : 'startDial.arriving', { minutes: Math.abs(minutes) });
-}
-
-export function dialMarkup(name, min, max, value, words) {
-  const marks = Array.from({ length: max - min + 1 }, (_, i) => {
-    const minute = min + i;
-    return `<i${minute % 5 ? '' : ' class="five"'}>${minute % 5 ? '' : `<b>${minute < 0 ? '−' + -minute : minute}</b>`}</i>`;
-  }).join('');
+export function dialMarkup(name, min, max, value) {
+  const rows = Array.from({ length: max - min + 1 }, (_, i) => `<i${min + i === value ? ' class="on"' : ''}>${min + i}</i>`).join('');
   return `<div class="start-dial" data-dial="${name}" data-min="${min}" data-max="${max}" data-value="${value}">` +
-    `<div class="dial-words" aria-live="polite">${words}</div>` +
-    `<div class="dial-row"><button type="button" data-dial-step="-1" aria-label="${T('startDial.lessAria')}">−</button>` +
-    `<div class="dial-window"><div class="dial-strip" tabindex="-1" aria-hidden="true">${marks}</div></div>` +
-    `<button type="button" data-dial-step="1" aria-label="${T('startDial.moreAria')}">+</button></div></div>`;
+    `<div class="dial-title" aria-hidden="true">${T('startDial.title')}</div>` +
+    `<div class="dial-window"><div class="dial-wheel" tabindex="0" role="spinbutton" aria-label="${T('startDial.aria')}" ` +
+    `aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${value}">${rows}</div>` +
+    `<span class="dial-unit" aria-hidden="true">${T('startDial.unit')}</span></div></div>`;
 }
 
-/* The dial on the start screen, with its two directions named. */
-export function startDialView() {
-  const value = Math.min(LIMITS.maxMin, R.startDial(st.s));
-  return dialMarkup('start', LIMITS.minMin, LIMITS.maxMin, value, startWords(value)) +
-    `<div class="dial-hints"><span>${T('startDial.hintArriving')}</span><span>${T('startDial.hintRunning')}</span></div>`;
+const startValue = () => Math.min(MAX, R.startDial(st.s));
+export const startDialView = () => dialMarkup('start', 0, MAX, startValue());
+
+const wheelOf = (dial) => dial.querySelector('.dial-wheel');
+const rowHeight = (wheel) => wheel.firstElementChild.offsetHeight || 44; // set in cards.css; smaller on short phones
+
+/* Show a value as chosen: the big number and what a screen reader says. */
+function mark(dial, value) {
+  const wheel = wheelOf(dial);
+  dial.dataset.value = value;
+  wheel.setAttribute('aria-valuenow', value);
+  wheel.querySelector('.on')?.classList.remove('on');
+  wheel.children[value - Number(dial.dataset.min)].classList.add('on');
 }
 
-/* Move the ruler of a dial to its value. */
+/* Turn the wheel of a dial to its value. */
 export function placeDial(dial) {
   if (!dial) return;
-  const value = Number(dial.dataset.value);
+  const value = Number(dial.dataset.value), wheel = wheelOf(dial);
   if (dial.dataset.dial === 'start') placed = value;
-  dial.querySelector('.dial-strip').scrollLeft = (value - Number(dial.dataset.min)) * STEP_PX;
+  wheel.scrollTop = (value - Number(dial.dataset.min)) * rowHeight(wheel);
 }
 
-/* While waiting, the start dial follows the clock: one minute more running, or one minute nearer. */
+/* While waiting, the start dial follows the clock: one minute more each minute. */
 export function followClock() {
   const dial = document.querySelector('[data-dial=start]');
-  const value = Math.min(LIMITS.maxMin, R.startDial(st.s));
+  const value = startValue();
   if (!dial || value === placed) return;
-  dial.dataset.value = value;
-  dial.querySelector('.dial-words').textContent = startWords(value);
+  mark(dial, value);
   placeDial(dial);
 }
 
-/* A new value from a finger or a button. save is called only for the start dial; the pop-up has its own Save. */
+/* A new value from a finger or a key. save is called only for the start dial; the pop-up has its own Save. */
 function change(dial, minutes, save) {
   const value = Math.max(Number(dial.dataset.min), Math.min(Number(dial.dataset.max), minutes));
   if (value === Number(dial.dataset.value)) return;
-  dial.dataset.value = value;
-  if (dial.dataset.dial === 'start') {
-    placed = value;
-    R.setStartDial(st.s, value);
-    dial.querySelector('.dial-words').textContent = startWords(value);
-    save();
-  } else dial.querySelector('.dial-words').textContent = T('resusTime.running', { minutes: value });
+  mark(dial, value);
+  if (dial.dataset.dial !== 'start') return;
+  placed = value;
+  R.setStartDial(st.s, value);
+  save();
 }
 
 export function listenToDials(save) {
   document.addEventListener('scroll', (e) => {
-    const dial = e.target.classList?.contains('dial-strip') && e.target.closest('[data-dial]');
-    if (dial) change(dial, Number(dial.dataset.min) + Math.round(e.target.scrollLeft / STEP_PX), save);
+    const dial = e.target.classList?.contains('dial-wheel') && e.target.closest('[data-dial]');
+    if (dial) change(dial, Number(dial.dataset.min) + Math.round(e.target.scrollTop / rowHeight(e.target)), save);
   }, true); // scroll events do not bubble
-  document.addEventListener('click', (e) => {
-    const step = e.target.closest('[data-dial-step]');
-    if (!step) return;
-    const dial = step.closest('[data-dial]');
-    change(dial, Number(dial.dataset.value) + Number(step.dataset.dialStep), save);
+  document.addEventListener('keydown', (e) => {
+    const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    const dial = step && e.target.classList?.contains('dial-wheel') && e.target.closest('[data-dial]');
+    if (!dial) return;
+    e.preventDefault();
+    change(dial, Number(dial.dataset.value) + step, save);
     placeDial(dial);
   });
 }

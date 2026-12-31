@@ -125,8 +125,8 @@ test('EAS 9.3 tables (card file): every value is printed in the dose summary tab
 
 /* ---------- What the approved rows say about the file ---------- */
 
-test('A32: the nine guidelines, each with its website link; EAS 14.27 has no packaged PDF', () => {
-  assert.deepEqual(Object.keys(FILE.guidelines), ['3.14', '3.15', '7.2', '9.2', '9.3', '9.4', '14.3', '14.4', '14.27']);
+test('A32: the thirteen guidelines, each with its website link; EAS 14.27 has no packaged PDF', () => {
+  assert.deepEqual(Object.keys(FILE.guidelines), ['3.14', '3.15', '7.2', '9.2', '9.3', '9.4', '14.3', '14.4', '14.27', '14.13', '14.23', '14.40', '14.44']);
   for (const entry of Object.values(FILE.guidelines)) assert.match(entry.web, /^https:\/\/cpg\.stjohn\.org\.nz\//);
   assert.equal(FILE.guidelines['14.27'].pdf, null);
 });
@@ -189,7 +189,8 @@ const EXPECTED_CARDS = {
     record: { drug: 'adrenaline', amount: 'dose', unit: 'mg' }, timer: { every_min: 4, from: 'last_dose' }, lock_s: 210,
     details: ['Administer adrenaline IV every four minutes: [trace]', 'Cardiac arrest: [trace]',
       'Adults and children whose weight has been rounded to 50 kg or more: administer undiluted as an IV bolus.',
-      'Children whose weight has been rounded to 40 kg or less: dilute 1 mg of adrenaline to a total of 10 ml using 0.9% sodium chloride. This solution is 1:10,000 and contains 0.1 mg/ml. Draw up the dose from this solution and administer as an IV bolus.'] },
+      'Children whose weight has been rounded to 40 kg or less: dilute 1 mg of adrenaline to a total of 10 ml using 0.9% sodium chloride. This solution is 1:10,000 and contains 0.1 mg/ml. Draw up the dose from this solution and administer as an IV bolus.'],
+    administration: { volume: { table: 'eas72', column: 'adrenalineVolume', source: S72_ARREST } } },
   'amiodarone-2': { group: 'amiodarone', place: 'lower',
     show_when: ['arrest_running', { latest_rhythm_not: ['PEA', 'Asystole'] }, { never_recorded: 'Torsades' }, { doses_at_least: 1 }], // A46
     shock_without_rhythm: 'VF', // A44
@@ -203,7 +204,8 @@ const EXPECTED_CARDS = {
     wait: { until: [{ latest_rhythm: ['VF', 'VT'] }, { shocks_at_least: 3 }], app_text: 'If in VF or VT after three shocks', source: 'EAS 3.14 p1' },
     lines: ['If in VF or VT after three shocks, including shocks delivered prior to ambulance arrival: [trace]', 'Administer amiodarone: [trace]'],
     dose: { adult: { text: '300 mg IV for an adult.', source: 'EAS 3.14 p1' }, child: { table: 'eas72', column: 'amiodaroneFirstMg', source: S72_ARREST } },
-    record: { drug: 'amiodarone', amount: 'dose', unit: 'mg' }, repeat: { max: 1 }, lock_s: 5, details: AMIODARONE_DETAILS },
+    record: { drug: 'amiodarone', amount: 'dose', unit: 'mg' }, repeat: { max: 1 }, lock_s: 5, details: AMIODARONE_DETAILS,
+    administration: { volume: { table: 'eas72', column: 'amiodaroneVolume', source: S72_ARREST } } },
   magnesium: { place: 'lower', show_when: ['arrest_running', { ever_recorded: 'Torsades' }],
     lines: ['If torsades de pointes is present or has occurred [trace]', 'Withhold amiodarone.', 'Administer magnesium IV: [trace]'],
     dose: { adult: { text: '10 mmol (2.5 g) over 1-2 minutes for an adult.', source: 'EAS 3.14 p2' }, child: { table: 'eas72', column: 'magnesiumMmol', source: 'EAS 7.2 p7, p9, p11, p13, p15' } },
@@ -353,4 +355,17 @@ test('A24: the reversible causes card is the full EAS 3.14 p13 list in PDF order
   const expected = EXPECTED_CARDS['reversible-causes'].lines.map((line) => line.replace(/ \[trace\]$/, ''));
   assert.deepEqual(printedRun('cpg-cardiac-arrest.pdf', [13], expected[0], expected.at(-1)), expected.map(sameWords));
   assert.equal(pageLines('cpg-cardiac-arrest.pdf', 13).at(-1), expected.at(-1), 'the list ends where the page body ends');
+});
+
+test('the child volumes are the ones printed beside each dose, and every ampoule volume uses the printed strength', () => {
+  const page = (n) => sameWords(pageBody(GUIDELINE_TEXT['cpg-paediatric-equipment.pdf'][n - 1]));
+  [5, 8, 10, 12, 14].forEach((n, i) => {
+    const row = FILE.tables.eas72.rows[i];
+    assert.ok(page(n).includes(`Adrenaline IV ${row.adrenalineMg} mg ${row.adrenalineVolume}`), 'adrenaline page ' + n);
+    assert.ok(page(n).includes(`Amiodarone IV ${row.amiodaroneFirstMg} mg ${row.amiodaroneVolume}`), 'amiodarone page ' + n);
+  });
+  for (const [name, { text, amount, ml }] of Object.entries(FILE.ampoules)) {
+    const [, printed, volume] = /(\d+) mc?g (?:in|to a total volume of) (\d+) ml/.exec(text);
+    assert.deepEqual([amount, ml], [Number(printed), Number(volume)], name);
+  }
 });

@@ -101,16 +101,16 @@ test('A37 item 1: amiodarone card: the dose line and the dose count only; the th
   checkTrimmed('amiodarone-2', [SIX], [second, child.card('amiodarone-2')]);
 });
 
-test('A37 item 2 (A32): no source line is drawn: sources stay in the card file; Settings keeps the nine guidelines', () => {
+test('A37 item 2 (A32): no source line is drawn: sources stay in the card file; Settings keeps the thirteen guidelines', () => {
   // The engine returns sources for audit only (the screen never draws them: checked at C4 part 2). Every card that
   // shows has its sources from the file.
   const card = arrest({ weight: '15' }).shock('Torsades').card('magnesium');
   assert.ok(card.sources.length > 0);
   for (const source of card.sources) assert.equal(readSource(source).problem, null);
-  assert.deepEqual(Object.keys(CARDS.guidelines), ['3.14', '3.15', '7.2', '9.2', '9.3', '9.4', '14.3', '14.4', '14.27']);
+  assert.deepEqual(Object.keys(CARDS.guidelines), ['3.14', '3.15', '7.2', '9.2', '9.3', '9.4', '14.3', '14.4', '14.27', '14.13', '14.23', '14.40', '14.44']);
   for (const [code, entry] of Object.entries(CARDS.guidelines)) {
     assert.match(entry.web, /^https:\/\//, code + ' website');
-    assert.equal(entry.pdf === null, code === '14.27', code + ': packaged PDF (website only for 14.27, D12)');
+    assert.equal(entry.pdf === null, ['14.27', '14.13', '14.23', '14.40', '14.44'].includes(code), code + ': packaged PDF (website only for 14.27, D12, and the RSI medicines)');
   }
 });
 

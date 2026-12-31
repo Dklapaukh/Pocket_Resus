@@ -30,6 +30,8 @@ tables:
       - {maxKg: 5, adrenalineMg: 0.05, amiodaroneFirstMg: 25, magnesiumMmol: null, fluidsTableMl: 100}
       - {maxKg: 10, adrenalineMg: 0.1, amiodaroneFirstMg: 50, magnesiumMmol: null, fluidsTableMl: 200}
       - {maxKg: 20, adrenalineMg: 0.2, amiodaroneFirstMg: 100, magnesiumMmol: 4, fluidsTableMl: 400}
+ampoules:
+  adrenaline: {text: "Ampoule containing 1 mg in 1 ml.", amount: 1, ml: 1, source: EAS 14.3 p4}
 cards:
   - id: adrenaline
     title: Adrenaline

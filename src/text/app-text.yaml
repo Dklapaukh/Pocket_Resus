@@ -16,7 +16,6 @@ settings:
   fluidName: "0.9% sodium chloride"
   exportDate: "24 September 2026"
   startDial:
-    minMin: -30
     maxMin: 60
   idleResetMs: 7200000
   correctionRhythms:
@@ -80,7 +79,8 @@ wording:
     noWeightDoseReference: Enter child weight for reference
     referenceOnly: Reference only
     childDose: "{dose} {unit} IV"
-    doseWithVolume: "{dose} · {volume}"
+    administrationHeading: Administration
+    volumeUndiluted: "{ml} ml (undiluted)"
     recordDose: Record {dose} {unit} IV
     recordFluid: Record fluid…
     recordRepeat: Record repeat…
@@ -90,8 +90,8 @@ wording:
     weightNeeded: Weight needed
     administrationAria: "{name} administration guidance"
     administrationLink: Administration ⓘ
-    otherLink: Other…
-    otherAria: Other {name} dose, route or time
+    otherLink: Different dose
+    otherAria: Different {name} dose, route or time
     emptyClock: "—"
     overdueClock: "+{time}"
     reviewInactive: Review inactive
@@ -264,22 +264,27 @@ wording:
     guidelinesUsed: Guidelines used
     caption: "Packaged NZCPG exports: {exportDate}. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use."
   referenceSheets:
-    fentanylName: Fentanyl · conditional
-    ketamineUsualName: Ketamine · usual
-    ketamineReducedName: Ketamine · reduced
-    blockerName: Rocuronium OR suxamethonium
+    fentanylName: Fentanyl (conditional)
+    ketamineUsualName: Ketamine (usual)
+    ketamineReducedName: Ketamine (reduced)
+    rocuroniumName: Rocuronium
+    suxamethoniumName: OR suxamethonium
+    volume: "{ml} ml undiluted"
+    smallChildVolume: "Small child: {ml} ml diluted"
+    largeChildVolume: "Large child: {ml} ml undiluted"
+    rsiNoDilution: Undiluted volumes are straight from the ampoule shown. The guidelines print no RSI dilution for fentanyl or ketamine.
     doseMcgIv: "{dose} mcg IV"
     enterWeightButton: Enter patient weight
     ageLabel: Patient age (whole years, 0 = under 1 year)
     useAgeButton: Use age
-    cuffedEtt: "Cuffed ETT:"
-    lengthAtLips: "Length at lips:"
-    rsiNotRecorded: guideline table references, not recorded administrations
-    tubeNoAge: Enter weight or age to show the paediatric ETT size and length at lips.
-    tubeSizes: "{sizes} mm"
+    weightAge: Weight / age
+    cuffedEtt: Cuffed ETT mm
+    lengthAtLips: Lips cm
+    igel: iGel size
+    thisPatient: This patient ({weight} kg) is in green.
+    rsiNotRecorded: not recorded administrations
+    tubeNoAge: Enter weight or age to mark this patient in green.
     tubeSizeOr: "{first} or {second}"
-    tubeLength: "{cm} cm"
-    lma: LMA size {size} · cuff {cuffMl} mL
     doseMgIv: "{dose} mg IV"
   popups:
     closeAria: Close dialog
@@ -317,16 +322,11 @@ wording:
     noShock: No shock
     rosc: ROSC
   startDial:
-    now: Clock starts with Start CPR
-    running: Already running {minutes} min
-    arriving: Arriving in {minutes} min
-    hintArriving: "‹ Arriving in"
-    hintRunning: Already running ›
-    lessAria: One minute less
-    moreAria: One minute more
+    title: Already running
+    unit: min
+    aria: Minutes already running
   resusTime:
     title: Resus duration
-    running: Running {minutes} min
     note: The app session clock stays unchanged. Resus duration includes pauses and freezes at ROSC or session end.
     saveButton: Save
   settings:

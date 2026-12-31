@@ -75,7 +75,7 @@ test('every {gap} is given a value wherever the code uses that entry', () => {
   for (const [path, text] of WORDING) {
     for (const [, gap] of text.matchAll(/\{(\w+)\}/g)) {
       const calls = [...all.matchAll(new RegExp(`'${path.replaceAll('.', '\\.')}'(.{0,220})`, 'gs'))].map((m) => m[1]);
-      if (!calls.length || path.startsWith('referenceSheets.dose')) continue; // a name built or passed on in code: covered by the screen tests
+      if (!calls.length || /^referenceSheets\.(dose|volume$|smallChildVolume$|largeChildVolume$)/.test(path)) continue; // a name built or passed on in code: covered by the screen tests
       assert.ok(calls.some((after) => new RegExp(`\\b${gap}\\b`).test(after)), `${path}: {${gap}}`);
     }
   }

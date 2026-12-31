@@ -172,10 +172,27 @@ export function checkCardFile(file, guidelineText, { maxRecordableJ = 1000 } = {
   const shockList = file.settings?.rhythms?.shock;
   const rows = Object.fromEntries(Object.entries(file.tables ?? {}).map(([name, table]) => [name, table?.rows]));
   const context = { guidelines, guidelineText, tables, rows, rhythms, shockRhythms: new Set(Array.isArray(shockList) ? shockList : []), problem };
+  checkAmpoules(file.ampoules, context);
   checkCards(file.cards, context);
   checkOlderAges(file, context);
   checkChecklists(file.checklists, context);
   return problems;
+}
+
+/* ampoules: { drug: { text, amount, ml, source } }: the strength a volume is worked out from (dose x ml / amount).
+   The two numbers must be the ones in the guideline's words. A guideline that is online only cannot be compared, so
+   its source says when the page was read. */
+function checkAmpoules(ampoules, context) {
+  if (!isMap(ampoules)) { problem(context, 'ampoules', 'must be a map of drugs'); return; }
+  for (const [drug, entry] of Object.entries(ampoules)) {
+    const where = 'ampoules.' + drug;
+    if (!isMap(entry) || Object.keys(entry).join() !== 'text,amount,ml,source') { problem(context, where, 'must be {text, amount, ml, source}'); continue; }
+    const words = /(\d+) mc?g (?:in|to a total volume of) (\d+) ml/.exec(entry.text);
+    if (!words || Number(words[1]) !== entry.amount || Number(words[2]) !== entry.ml) problem(context, where, 'amount and ml must be the numbers in its text');
+    const code = /^EAS (\S+) /.exec(entry.source)?.[1];
+    if (context.guidelines.get(code) === null) { if (!/ website, \d+ \w+ \d{4}$/.test(entry.source)) problem(context, where + '.source', 'must say when the web page was read'); }
+    else checkLine({ text: entry.text, source: entry.source }, where, context, {});
+  }
 }
 
 // Marks a guideline whose pdf field is wrong: reported once at the guideline, not again at every line citing it.
@@ -516,7 +533,7 @@ function checkWait(card, where, context, limits) {
   checkTogether([...(conditionMap(card) ? [conditionMap(card)] : []), until], where + '.until', problem, limits.assumed);
 }
 
-/* A49: a child's extra "Administration" content: the volume (a table cell, as printed) beside the dose, and a panel
+/* A49: a child's extra "Administration" content: the volume (a table cell, as printed) beside the dose, and (optional) a panel
    with one numbered preparation from a guideline. A band has a volume exactly when it has a dose. */
 function checkAdministration(card, where, context) {
   const part = card.administration;
@@ -533,6 +550,7 @@ function checkAdministration(card, where, context) {
       else if (rows.some((row) => (row[dose.column] === null) !== (row[part.volume.column] === null))) problem(context, where + '.volume', 'a band must have a volume exactly when it has a dose');
     }
   }
+  if (!('panel' in part)) return;
   const panel = part.panel;
   if (!isMap(panel)) { problem(context, where + '.panel', 'must be a map with guideline, heading and steps'); return; }
   for (const key of Object.keys(panel)) if (!['guideline', 'heading', 'steps'].includes(key)) problem(context, where + '.panel.' + key, 'is not a known part (guideline, heading, steps)');

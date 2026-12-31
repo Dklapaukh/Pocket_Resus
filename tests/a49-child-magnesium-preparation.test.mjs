@@ -43,7 +43,7 @@ function afterTorsades(weight) {
   return {
     confirmation, main, popup: sheet(),
     panel: doc.querySelector('#sheet .guideline-panel'),
-    dose: doc.querySelector('#sheet .rhythm-snippet b').textContent,
+    dose: [...doc.querySelectorAll('#sheet :is(.ref-dose, .ref-volume)')].map((p) => p.textContent).join(' · '),
     steps: [...doc.querySelectorAll('#sheet .guideline-panel li')].map((li) => li.textContent),
   };
 }

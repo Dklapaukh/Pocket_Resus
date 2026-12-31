@@ -21,7 +21,7 @@ import { parseEvents, constructFromEvents, JSON_SCHEMA, EVENT_ID, SCALAR_STYLE_P
 
 // The three files and the names at the top of each, in the one order allowed.
 export const FILES = {
-  cards: { path: 'src/cards/nz-eas-cards.yaml', parts: ['about', 'guidelines', 'settings', 'tables', 'cards', 'checklists'] },
+  cards: { path: 'src/cards/nz-eas-cards.yaml', parts: ['about', 'guidelines', 'settings', 'tables', 'ampoules', 'cards', 'checklists'] },
   text: { path: 'src/text/app-text.yaml', parts: ['about', 'settings', 'wording', 'notes'] },
   equipment: { path: 'src/text/equipment.yaml', parts: ['about', 'equipment', 'notes'] },
 };

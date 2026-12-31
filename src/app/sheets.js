@@ -12,7 +12,7 @@ import {
   toast,
 } from './format.js';
 import { EXPLAIN_ME_SLIDES } from './data.js';
-import { CHECKLISTS, doseTexts, linesMarkup, liveMedicine, namedCard } from './cards.js';
+import { ampoule, CHECKLISTS, doseTexts, linesMarkup, liveMedicine, namedCard, sectionMarkup, volumeMl } from './cards.js';
 import { finished, st, hasContent, lastCase } from './state.js';
 
 const SETTINGS = R.RULES.settings;
@@ -150,7 +150,7 @@ export function openResusTime() {
   const minutes = Math.floor((until - st.s.resusStart) / 60000), least = Math.floor((until - st.s.appStart) / 60000);
   sheet(
     T('resusTime.title'),
-    dialMarkup('edit', least, Math.max(minutes, least) + SETTINGS.startDial.maxMin, minutes, T('resusTime.running', { minutes })) +
+    dialMarkup('edit', least, Math.max(minutes, least) + SETTINGS.startDial.maxMin, minutes) +
       `<p class="caption">${T('resusTime.note')}</p>` +
       `<button class="primary" data-action="save-resus-time">${T('resusTime.saveButton')}</button>`,
     { kind: 'resus-time', until, minutes, least },
@@ -197,11 +197,6 @@ export function openGuidance() {
   );
 }
 
-/* The guideline lines of a card's pop-up. A single word with no full stop ("Contraindications") is a printed heading. */
-function detailsMarkup(card) {
-  return card.details.map((line) => (/^\w+$/.test(line.text) ? `<h3 data-as-written>${esc(line.text)}</h3>` : linesMarkup([line]))).join('');
-}
-
 const doseMarkup = (card) => doseTexts(card).map((text) => `<p data-as-written><b>${esc(text)}</b></p>`).join('');
 
 /* A49: one numbered preparation from a guideline, drawn like the guideline page: green band, heading, arrow bullets.
@@ -212,17 +207,12 @@ function guidelinePanel({ guideline, title, heading, steps }) {
     `<h3>${esc(heading.text)}</h3><ul>${steps.map((step) => `<li>${esc(step.text)}</li>`).join('')}</ul></div>`;
 }
 
-/* The magnesium lines ("Withhold amiodarone.", the dose, the repeat): its own pop-up, and the torsades confirmation.
-   Only its own "Administration" pop-up (withPreparation) adds a child's volume and preparation panel (A49): in the
-   confirmation the dilution would be too easy to miss. */
-export function magnesiumExtract(withPreparation = false) {
+/* The magnesium lines ("Withhold amiodarone.", the dose, the repeat) in the torsades confirmation. A child's volume and
+   dilution are only in the "Administration" pop-up (A49): here they would be too easy to miss. */
+export function magnesiumExtract() {
   const card = namedCard('magnesium');
   const [first, ...rest] = card.details;
-  const extra = withPreparation ? card.administration : null;
-  const dose = extra
-    ? `<p data-as-written><b>${esc(T('medicines.doseWithVolume', { dose: doseTexts(card)[0], volume: extra.volume.value }))}</b></p>`
-    : doseMarkup(card);
-  return `<div class="rhythm-snippet">${linesMarkup([first])}${dose}${linesMarkup(rest)}</div>${extra ? guidelinePanel(extra) : ''}`;
+  return `<div class="rhythm-snippet">${linesMarkup([first])}${doseMarkup(card)}${linesMarkup(rest)}</div>`;
 }
 
 /* The fluids lines, reused by the pop-up shown when PEA is recorded. */
@@ -230,23 +220,42 @@ export function fluidsExtract() {
   return `<div class="rhythm-snippet">${linesMarkup(namedCard('fluids').details)}</div>`;
 }
 
-/* The "Administration" pop-up of a medicine card: dose for this patient and how to give it. */
+/* The volume beside a dose: for a child the one printed in EAS 7.2; for an adult worked out from the ampoule, for the
+   two medicines given undiluted. Empty when the guideline gives neither. */
+function volumeText(card) {
+  if (card.administration) return card.administration.volume.value;
+  const strength = ampoule(card.record.drug);
+  if (card.dose.who !== 'adult' || !strength || card.record.value === null) return '';
+  return T('medicines.volumeUndiluted', { ml: volumeMl(card.record.value, strength) });
+}
+
+/* The "Administration" pop-up of a medicine card, the same for all four: this patient's dose and volume, then
+   contraindications and how to give it, laid out like the guideline page. */
 export function administration(drug) {
   const card = liveMedicine(drug);
   if (!card) return;
-  if (drug === 'magnesium') return sheet(card.title, magnesiumExtract(true));
-  if (drug === 'fluids') return sheet(card.title, fluidsExtract());
-  const basis = R.doseBasis(st.s);
+  const basis = R.doseBasis(st.s), volume = volumeText(card), doses = doseTexts(card);
+  const patient = basis
+    ? doses.map((text) => `<p class="ref-dose" data-as-written>${esc(text)}</p>`).join('') +
+      (volume ? `<p class="ref-volume" data-as-written>${esc(volume)}</p>` : '')
+    : `<p class="ref-dose">${T('medicines.noWeightDoseReference')}</p>`;
+  // "Contraindications" is a printed heading: the lines after it are its list, the lines before it say how to give.
+  const heading = card.details.findIndex((line) => line.text === 'Contraindications');
+  const give = (heading < 0 ? card.details : card.details.slice(0, heading)).filter((line) => !doses.includes(line.text));
+  const strength = volume && !card.administration ? ampoule(drug) : null;
+  if (strength) give.push(strength);
+  const titles = { adrenaline: T('medicines.adrenalineTitle'), amiodarone: T('medicines.amiodaroneTitle') };
   sheet(
-    T(drug === 'adrenaline' ? 'medicines.adrenalineTitle' : 'medicines.amiodaroneTitle'),
-    (basis ? doseMarkup(card) : `<p><b>${T('medicines.noWeightDoseReference')}</b></p>`) +
-      `<p class="caption">${basis ?? T('medicines.referenceOnly')}</p>` +
-      `<div class="card-lines">${detailsMarkup(card)}</div>` +
+    titles[drug] ?? card.title,
+    `<div class="ref-patient">${patient}<p class="caption">${basis ?? T('medicines.referenceOnly')}</p></div>` +
+      (heading < 0 ? '' : sectionMarkup(card.details[heading].text, card.details.slice(heading + 1), 'stop')) +
+      sectionMarkup(T('medicines.administrationHeading'), give, 'give') +
+      (card.administration?.steps ? guidelinePanel(card.administration) : '') +
       `<p class="caption">${T('medicines.referenceNote')}</p>`,
   );
 }
 
-/* Names prefilled by the card's Other… button; an unrecognised type opens
+/* Names prefilled by the card's "Different dose" link; an unrecognised type opens
    a blank medicine field for manual entry. */
 function medicineEntryName(type) {
   switch (type) {

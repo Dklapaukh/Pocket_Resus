@@ -64,7 +64,7 @@ test('A51: the kept messages still show', async () => {
   const later = () => new Promise((resolve) => setImmediate(resolve));
   p.records('weight', () => p.tap('[data-action=weight]', '[data-key="7"]', '[data-action=save-weight]')); // A55
   p.tap('#startCycle');
-  p.says(W.resusDurationUpdated, () => p.tap('[data-action=resus-time]', '#sheet [data-dial-step="1"]', '[data-action=save-resus-time]'));
+  p.says(W.resusDurationUpdated, () => { p.tap('[data-action=resus-time]'); const wheel = doc.querySelector('#sheet .dial-wheel'); wheel.scrollTop = 44; wheel.dispatchEvent(new w.Event('scroll')); p.tap('[data-action=save-resus-time]'); });
   p.tap('[data-action=settings]', '#undo');
   p.says(W.undone, () => p.tap('[data-action=settings]', '#undo'));
   p.tap('#startCycle', '[data-action=note]'); app.type('#noteForm [name=text]', 'Family present'); app.submit('#noteForm');

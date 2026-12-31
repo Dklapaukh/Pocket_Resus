@@ -36,6 +36,22 @@ guidelines:
     title: Magnesium sulphate
     pdf: null
     web: "https://cpg.stjohn.org.nz/tabs/medicines/page/magnesium-sulphate-eas"
+  "14.13":
+    title: Fentanyl
+    pdf: null
+    web: "https://cpg.stjohn.org.nz/tabs/medicines/page/fentanyl-eas"
+  "14.23":
+    title: Ketamine
+    pdf: null
+    web: "https://cpg.stjohn.org.nz/tabs/medicines/page/ketamine-eas"
+  "14.40":
+    title: Rocuronium
+    pdf: null
+    web: "https://cpg.stjohn.org.nz/tabs/medicines/page/rocuronium-eas"
+  "14.44":
+    title: Suxamethonium
+    pdf: null
+    web: "https://cpg.stjohn.org.nz/tabs/medicines/page/suxamethonium-eas"
 settings:
   rhythms:
     shock: [VF, VT, Torsades]
@@ -47,11 +63,11 @@ tables:
     source: "EAS 7.2 p5-16"
     key: maxKg
     rows:
-      - {maxKg: 5, heading: "5 kg / less than one year", ageYears: [0, 0], adrenalineMg: 0.05, amiodaroneFirstMg: 25, magnesiumMmol: null, magnesiumVolume: null, shockRangeJ: [20, 25], fluidsTableMl: 100, ettSizesMm: [3], ettLengthCm: 9, lmaSize: 1, lmaCuffMl: 4}
-      - {maxKg: 10, heading: "10 kg / 1 year", ageYears: [1, 1], adrenalineMg: 0.1, amiodaroneFirstMg: 50, magnesiumMmol: null, magnesiumVolume: null, shockRangeJ: [40, 50], fluidsTableMl: 200, ettSizesMm: [3, 4], ettLengthCm: 12, lmaSize: 2, lmaCuffMl: 10}
-      - {maxKg: 20, heading: "20 kg / 2-5 years", ageYears: [2, 5], adrenalineMg: 0.2, amiodaroneFirstMg: 100, magnesiumMmol: 4, magnesiumVolume: "4 ml (1 mmol/ml)", shockRangeJ: [80, 100], fluidsTableMl: 400, ettSizesMm: [4, 5], ettLengthCm: 15, lmaSize: 2, lmaCuffMl: 10}
-      - {maxKg: 30, heading: "30 kg / 6-10 years", ageYears: [6, 10], adrenalineMg: 0.3, amiodaroneFirstMg: 150, magnesiumMmol: 6, magnesiumVolume: "6 ml (1 mmol/ml)", shockRangeJ: [120, 150], fluidsTableMl: 600, ettSizesMm: [5, 6], ettLengthCm: 17, lmaSize: 3, lmaCuffMl: 20}
-      - {maxKg: 40, heading: "40 kg / 11-13 years", ageYears: [11, 13], adrenalineMg: 0.4, amiodaroneFirstMg: 200, magnesiumMmol: 8, magnesiumVolume: "8 ml (1 mmol/ml)", shockRangeJ: [160, 200], fluidsTableMl: 800, ettSizesMm: [6, 7], ettLengthCm: 19, lmaSize: 3, lmaCuffMl: 20}
+      - {maxKg: 5, heading: "5 kg / less than one year", ageYears: [0, 0], adrenalineMg: 0.05, adrenalineVolume: "0.5 ml (1:10,000)", amiodaroneFirstMg: 25, amiodaroneVolume: "0.5 ml (undiluted)", magnesiumMmol: null, magnesiumVolume: null, shockRangeJ: [20, 25], fluidsTableMl: 100, ettSizesMm: [3], ettLengthCm: 9, lmaSize: 1, lmaCuffMl: 4}
+      - {maxKg: 10, heading: "10 kg / 1 year", ageYears: [1, 1], adrenalineMg: 0.1, adrenalineVolume: "1 ml (1:10,000)", amiodaroneFirstMg: 50, amiodaroneVolume: "1 ml (undiluted)", magnesiumMmol: null, magnesiumVolume: null, shockRangeJ: [40, 50], fluidsTableMl: 200, ettSizesMm: [3, 4], ettLengthCm: 12, lmaSize: 2, lmaCuffMl: 10}
+      - {maxKg: 20, heading: "20 kg / 2-5 years", ageYears: [2, 5], adrenalineMg: 0.2, adrenalineVolume: "2 ml (1:10,000)", amiodaroneFirstMg: 100, amiodaroneVolume: "2 ml (undiluted)", magnesiumMmol: 4, magnesiumVolume: "4 ml (1 mmol/ml)", shockRangeJ: [80, 100], fluidsTableMl: 400, ettSizesMm: [4, 5], ettLengthCm: 15, lmaSize: 2, lmaCuffMl: 10}
+      - {maxKg: 30, heading: "30 kg / 6-10 years", ageYears: [6, 10], adrenalineMg: 0.3, adrenalineVolume: "3 ml (1:10,000)", amiodaroneFirstMg: 150, amiodaroneVolume: "3 ml (undiluted)", magnesiumMmol: 6, magnesiumVolume: "6 ml (1 mmol/ml)", shockRangeJ: [120, 150], fluidsTableMl: 600, ettSizesMm: [5, 6], ettLengthCm: 17, lmaSize: 3, lmaCuffMl: 20}
+      - {maxKg: 40, heading: "40 kg / 11-13 years", ageYears: [11, 13], adrenalineMg: 0.4, adrenalineVolume: "4 ml (1:10,000)", amiodaroneFirstMg: 200, amiodaroneVolume: "4 ml (undiluted)", magnesiumMmol: 8, magnesiumVolume: "8 ml (1 mmol/ml)", shockRangeJ: [160, 200], fluidsTableMl: 800, ettSizesMm: [6, 7], ettLengthCm: 19, lmaSize: 3, lmaCuffMl: 20}
   eas93child:
     source: "EAS 9.3 p2"
     key: columnKg
@@ -70,6 +86,14 @@ tables:
       - {columnKg: 80, fentanylMcg: 160, ketamineMg: 160, reducedKetamineMg: 80, blockerMg: 150}
       - {columnKg: 90, fentanylMcg: 180, ketamineMg: 180, reducedKetamineMg: 90, blockerMg: 200}
       - {columnKg: 100, fentanylMcg: 200, ketamineMg: 200, reducedKetamineMg: 100, blockerMg: 200}
+ampoules:
+  adrenaline: {text: "Ampoule containing 1 mg in 1 ml.", amount: 1, ml: 1, source: EAS 14.3 p4}
+  amiodarone: {text: "Ampoule containing 150 mg in 3 ml.", amount: 150, ml: 3, source: EAS 14.4 p3}
+  fentanyl: {text: "Ampoule containing 100 mcg in 2 ml.", amount: 100, ml: 2, source: "EAS 14.13 website, 1 Jan 2027"}
+  ketamine: {text: "Ampoule containing 200 mg in 2 ml.", amount: 200, ml: 2, source: "EAS 14.23 website, 1 Jan 2027"}
+  rocuronium: {text: "Ampoule containing 50 mg in 5 ml.", amount: 50, ml: 5, source: "EAS 14.40 website, 1 Jan 2027"}
+  suxamethonium: {text: "Ampoule containing 100 mg in 2 ml.", amount: 100, ml: 2, source: "EAS 14.44 website, 1 Jan 2027"}
+  suxamethoniumSmallChild: {text: "Dilute 100 mg to a total volume of 10 ml for a small child. This solution contains 10 mg/ml.", amount: 100, ml: 10, source: "EAS 14.44 website, 1 Jan 2027"}
 cards:
   - id: cpr-clock
     title: CPR clock
@@ -105,6 +129,8 @@ cards:
       - {text: "Cardiac arrest:", source: EAS 14.3 p2, trace_only: true}
       - {text: "Adults and children whose weight has been rounded to 50 kg or more: administer undiluted as an IV bolus.", source: EAS 14.3 p2}
       - {text: "Children whose weight has been rounded to 40 kg or less: dilute 1 mg of adrenaline to a total of 10 ml using 0.9% sodium chloride. This solution is 1:10,000 and contains 0.1 mg/ml. Draw up the dose from this solution and administer as an IV bolus.", source: EAS 14.3 p2}
+    administration:
+      volume: {table: eas72, column: adrenalineVolume, source: "EAS 7.2 p5, p8, p10, p12, p14"}
     note: "A37 item 5: the card draws the dose only; the pop-up draws the two EAS 14.3 how-to-give sentences; the lead-ins are trace_only. Details are the A28 adrenaline pop-up, word for word. D11 (decision 18): today's adult-dose label is kept unchanged (it is app text, not part of this card)."
   - id: amiodarone-2
     title: Amiodarone
@@ -152,6 +178,8 @@ cards:
       - {text: "Known severe allergy to iodine.", source: EAS 14.4 p1}
       - {text: "VT secondary to cyclic antidepressant poisoning. In this setting amiodarone administration can be associated with severe worsening of shock, without resolution of the rhythm.", source: EAS 14.4 p1}
       - {text: "If torsades de pointes is present or has occurred.", source: EAS 14.4 p1}
+    administration:
+      volume: {table: eas72, column: amiodaroneVolume, source: "EAS 7.2 p5, p8, p10, p12, p14"}
     note: "A37 item 1: the card draws the dose line and the dose count only; the three-shock sentence and 'Administer amiodarone:' are trace_only. A43: on screen from the start, hidden while the latest rhythm is PEA or asystole and for good once torsades is recorded; the record button waits (grey, with the words under wait) until the latest rhythm is VF or VT and the shock count (with earlier shocks) has reached 3. Showing the dose early is an owner addition. A44: on this card a shock with no recorded rhythm counts as VF, and so does an earlier shock count (at the very start); a later recorded rhythm wins. EAS 3.14 p1 counts shocks delivered prior to ambulance arrival; assuming their rhythm is an owner ruling. A40 (decision 31): double-tap lock of 5 seconds, app mechanic."
   - id: magnesium
     title: Magnesium

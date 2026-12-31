@@ -9,7 +9,7 @@ import {
   normalizeGuidelineReferences,
   time,
 } from './format.js';
-import { CHECKLISTS, doseTexts, dosesRecorded, linesMarkup, liveCards, namedCard, recordButton } from './cards.js';
+import { ampoule, CHECKLISTS, doseTexts, dosesRecorded, linesMarkup, liveCards, namedCard, recordButton, sectionMarkup, volumeMl } from './cards.js';
 import { logRows, sheet } from './sheets.js';
 import { finished, st } from './state.js';
 import { showUpdate } from './update.js';
@@ -85,6 +85,13 @@ export function openCycleLog() {
   );
 }
 
+/* The CPR line under the clock: what is left of the two minutes, with marks where the two warnings start. */
+function cycleBar() {
+  const { prepareAtMs, warningAtMs } = R.RULES.settings.timing;
+  const marks = [prepareAtMs, warningAtMs].map((ms) => `<i style="left:${(100 * ms) / R.CYCLE}%"><small>${ms / 1000}s</small></i>`).join('');
+  return `<div class="cycle-bar" aria-hidden="true"><div class="bar-track"><div class="bar-fill" id="progress"></div></div>${marks}</div>`;
+}
+
 /* The Live tab screen. */
 export function liveView() {
   const shocks = R.shocks(st.s);
@@ -96,10 +103,6 @@ export function liveView() {
 
 <section class="timer-panel" id="timerPanel">` +
     `<div class="cycle-dial" id="cycleTrack">` +
-    `<svg class="cycle-ring" width="100%" height="100%" aria-hidden="true">` +
-    `<rect class="ring-track"/>` +
-    `<rect class="ring-fill" id="progress" pathLength="120"/>` +
-    `</svg>` +
     `<div class="dial-face">` +
     `<div class="dial-history">` +
     `<button class="cycle-heading" data-action="cycle-log" aria-label="${T('liveScreen.cycleLogAria')}">` +
@@ -117,6 +120,7 @@ export function liveView() {
     `<div class="dial-timing">${st.s.phase === 'Ready' && !R.started(st.s) ? startDialView() : ''}` +
     `<div class="countdown" id="cycleClock" role="timer" aria-label="${T('liveScreen.timerAria')}">${countdown(R.CYCLE)}</div>` +
     `<div class="cycle-caption" id="cycleCaption">${T('liveScreen.captionReady')}</div>` +
+    cycleBar() +
     `</div>` +
     `<div class="dial-actions">` +
     `<button class="unexpected-rosc" data-outcome="rosc" id="unexpectedRosc" aria-label="${T('liveScreen.unexpectedRoscAria')}" ${!['Ready', 'Active'].includes(st.s.phase) ? 'hidden' : ''}>${T('liveScreen.unexpectedRosc')}</button>` +
@@ -277,6 +281,8 @@ function cycleCaption(t, on, running, due, stopped) {
   return T(running ? 'liveScreen.captionRunning' : 'liveScreen.captionReady');
 }
 
+const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+
 /* Update the visible CPR cycle; the timer itself records no treatment. */
 function tickCycle(t, on, running, due, stopped) {
   let clockText;
@@ -298,9 +304,9 @@ function tickCycle(t, on, running, due, stopped) {
   $('timerPanel').classList.toggle('prepare', running && t.left > 0 && t.left <= R.RULES.settings.timing.prepareAtMs);
   $('timerPanel').classList.toggle('stopped', stopped);
   $('timerPanel').classList.toggle('ready', st.s.phase === 'Ready');
-  $('progress').style.strokeDashoffset = String(
-    120 * (1 - Math.max(0, Math.min(1, t.left / R.CYCLE))),
-  );
+  // cards.css glides between ticks. With "reduce motion" the line moves once a second, with the digits.
+  const left = calm?.matches ? Math.ceil(t.left / 1000) * 1000 : t.left;
+  $('progress').style.transform = `scaleX(${Math.max(0, Math.min(1, left / R.CYCLE))})`;
   $('unexpectedRosc').hidden = !['Ready', 'Active'].includes(st.s.phase);
   $('rhythmCheck').hidden = !due;
   $('cycleTrack').hidden = false;
@@ -336,7 +342,7 @@ function tickMedicine(card, running) {
 export function tick() {
   const t = R.timing(st.s);
   $('appClock').textContent = clock(t.app);
-  $('resusClock').textContent = t.arrival ? '−' + countdown(t.arrival) : clock(t.resus);
+  $('resusClock').textContent = clock(t.resus);
   document
     .querySelector('.bottom-nav [data-checklist=arrest]')
     .classList.toggle('checklist-attention', R.checklistPrompt(st.s));
@@ -375,44 +381,68 @@ const cellValue = (card, column) => card.dose.lines.find((line) => line.column =
 export function referenceSheet(type) {
   if (type === 'rsi') return rsiSheet();
   // Tube sizes: a saved weight wins; without one, the weight is read from the age (A18).
-  const fromAge = R.estimate(st.s.age);
-  const known = R.validWeight(st.s.weight) || fromAge !== null || R.adultAge(st.s.age);
-  const card = namedCard('tubes-lma', R.validWeight(st.s.weight) ? st.s : { ...st.s, weight: fromAge === null ? '' : String(fromAge) });
-  const fromAgeCard = namedCard('weight-from-age');
-  let sizes;
-  if (!known) sizes = `<p>${T('referenceSheets.tubeNoAge')}</p>`;
-  else if (card.dose.who === 'adult') sizes = linesMarkup(card.dose.lines);
-  else {
-    const [first, second] = cellValue(card, 'ettSizesMm');
-    const tube = T('referenceSheets.tubeSizes', { sizes: second === undefined ? first : T('referenceSheets.tubeSizeOr', { first, second }) });
-    sizes = `<p><b>${T('referenceSheets.cuffedEtt')}</b> ${tube}</p>` +
-      `<p><b>${T('referenceSheets.lengthAtLips')}</b> ${T('referenceSheets.tubeLength', { cm: cellValue(card, 'ettLengthCm') })}</p>` +
-      `<p>${T('referenceSheets.lma', { size: cellValue(card, 'lmaSize'), cuffMl: cellValue(card, 'lmaCuffMl') })}</p>`;
-  }
+  const weighed = R.validWeight(st.s.weight), fromAge = R.estimate(st.s.age);
+  const known = weighed || fromAge !== null || R.adultAge(st.s.age);
+  const weight = weighed ? st.s.weight : String(fromAge ?? '');
+  const card = namedCard('tubes-lma', { ...st.s, weight });
+  const adult = known && card.dose.who === 'adult';
+  const intro = adult ? linesMarkup(card.dose.lines)
+    : `<p class="caption">${known ? T('referenceSheets.thisPatient', { weight: esc(weight) }) : T('referenceSheets.tubeNoAge')}</p>`;
+  const ageForm = weighed ? '' :
+    `<div class="age-entry"><label>${T('referenceSheets.ageLabel')}<input id="referenceAge" type="number" inputmode="numeric" min="0" max="${R.RULES.settings.maxAgeYears}" step="1" value="${esc(st.s.age)}"></label>` +
+    `<button data-save-age>${T('referenceSheets.useAgeButton')}</button></div>`;
   sheet(
     card.title,
-    `<label>${T('referenceSheets.ageLabel')}<input id="referenceAge" type="number" inputmode="numeric" min="0" max="${R.RULES.settings.maxAgeYears}" step="1" value="${esc(st.s.age)}"></label>` +
-    `<button data-save-age>${T('referenceSheets.useAgeButton')}</button>${sizes}` +
-    linesMarkup(card.lines) +
-    `<h3>${fromAgeCard.title}</h3><p>${R.ageBandList()}</p>${linesMarkup(fromAgeCard.lines)}`,
+    intro + (adult ? '' : tubeTable(known ? card.dose.lines[0].rowKey : null)) + ageForm +
+    `<div class="ref-caution">${linesMarkup(card.lines)}</div>${linesMarkup(namedCard('weight-from-age').lines)}`,
   );
 }
 
-/* RSI doses: the EAS 9.3 table column for this weight, then the guideline's conditions. */
+/* The EAS 7.2 airway sizes for every weight band, with this patient's row (bandKg) in green. */
+function tubeTable(bandKg) {
+  const picture = (name) => `<img src="icon-${name}.png" alt="" width="52" height="52">`;
+  const rows = R.RULES.cards.tables.eas72.rows.map((row) => {
+    const [kg, age] = row.heading.split(' / '), [first, second] = row.ettSizesMm;
+    const tube = second === undefined ? first : T('referenceSheets.tubeSizeOr', { first, second });
+    return `<tr${row.maxKg === bandKg ? ' class="this-patient" aria-current="true"' : ''}><th scope="row"><b>${kg}</b> ${age}</th>` +
+      `<td>${tube}</td><td>${row.ettLengthCm}</td><td>${row.lmaSize}</td></tr>`;
+  }).join('');
+  return `<table class="tube-table" data-as-written><thead><tr><th scope="col">${T('referenceSheets.weightAge')}</th>` +
+    `<th scope="col">${picture('ett')}${T('referenceSheets.cuffedEtt')}</th><th scope="col">${T('referenceSheets.lengthAtLips')}</th>` +
+    `<th scope="col">${picture('igel')}${T('referenceSheets.igel')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+/* RSI doses to draw up: the EAS 9.3 table column for this weight with the volume from the ampoule, then the
+   guideline's conditions. Suxamethonium is diluted for a "small child", so a child gets both volumes. */
 function rsiSheet() {
-  const card = namedCard('rsi');
-  const doses = [
-    ['referenceSheets.fentanylName', 'fentanylMcg', 'referenceSheets.doseMcgIv'],
-    ['referenceSheets.ketamineUsualName', 'ketamineMg', 'referenceSheets.doseMgIv'],
-    ['referenceSheets.ketamineReducedName', 'reducedKetamineMg', 'referenceSheets.doseMgIv'],
-    ['referenceSheets.blockerName', 'blockerMg', 'referenceSheets.doseMgIv'],
-  ].map(([name, column, phrase]) => {
-    const dose = cellValue(card, column);
-    return `<dt>${T(name)}</dt><dd>${dose === null ? T('medicines.seekAdvice') : T(phrase, { dose })}</dd>`;
+  const card = namedCard('rsi'), child = card.dose.who === 'child';
+  const rows = [
+    ['referenceSheets.fentanylName', 'fentanylMcg', 'referenceSheets.doseMcgIv', 'fentanyl'],
+    ['referenceSheets.ketamineUsualName', 'ketamineMg', 'referenceSheets.doseMgIv', 'ketamine'],
+    ['referenceSheets.ketamineReducedName', 'reducedKetamineMg', 'referenceSheets.doseMgIv', 'ketamine'],
+    ['referenceSheets.rocuroniumName', 'blockerMg', 'referenceSheets.doseMgIv', 'rocuronium'],
+    ['referenceSheets.suxamethoniumName', 'blockerMg', 'referenceSheets.doseMgIv', 'suxamethonium'],
+  ].map(([name, column, phrase, drug]) => {
+    const dose = cellValue(card, column), sux = child && drug === 'suxamethonium';
+    const volume = (key, from) => `<span>${T(key, { ml: volumeMl(dose, ampoule(from)) })}</span>`;
+    const volumes = sux ? volume('referenceSheets.smallChildVolume', 'suxamethoniumSmallChild') + volume('referenceSheets.largeChildVolume', drug) : volume('referenceSheets.volume', drug);
+    const words = [ampoule(drug), ...(sux ? [ampoule('suxamethoniumSmallChild')] : [])].map((line) => `<small data-as-written>${esc(line.text)}</small>`).join('');
+    return `<div class="rsi-row"><dt>${T(name)}</dt>` +
+      (dose === null ? `<dd>${T('medicines.seekAdvice')}</dd></div>`
+        : `<dd><b>${T(phrase, { dose })}</b>${sux ? '' : volumes}</dd><dd class="ampoules">${sux ? volumes : ''}${words}</dd></div>`);
   }).join('');
   const doseList = R.validWeight(st.s.weight)
-    ? `<p><b>${T('weightHeader.weightKg', { weight: esc(st.s.weight) })}</b> · ${T('referenceSheets.rsiNotRecorded')}</p><dl>${doses}</dl>` +
-      linesMarkup(card.dose.lines.filter((line) => line.kind === 'app')) // A26: "weight rounded up to the next column"
+    ? `<div class="rsi-doses"><p><b>${T('weightHeader.weightKg', { weight: esc(st.s.weight) })}</b><span>${T('referenceSheets.rsiNotRecorded')}</span></p><dl>${rows}</dl></div>` +
+      linesMarkup(card.dose.lines.filter((line) => line.kind === 'app')) + // A26: "weight rounded up to the next column"
+      `<p class="caption">${T('referenceSheets.rsiNoDilution')}</p>`
     : '<button class="primary" data-action="weight">' + T('referenceSheets.enterWeightButton') + '</button>';
-  sheet(card.title, `${doseList}<div class="card-lines">${linesMarkup(card.lines)}</div>`);
+  // The guideline's lines under the medicine each one names; a line naming none belongs with the one before it.
+  const groups = { fentanyl: [], ketamine: [], neuromuscular: [] };
+  let group = 'fentanyl';
+  for (const line of card.lines) {
+    group = Object.keys(groups).find((name) => line.text.includes(name)) ?? group;
+    groups[group].push(line);
+  }
+  const titles = { fentanyl: 'Fentanyl', ketamine: 'Ketamine', neuromuscular: 'Neuromuscular blockade' };
+  sheet(card.title, doseList + Object.entries(groups).map(([name, lines]) => sectionMarkup(titles[name], lines, 'green')).join(''));
 }

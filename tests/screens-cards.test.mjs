@@ -163,14 +163,16 @@ test('A16, A25, A41, A42: weight from age by whole year, 0 for under 1 year; 14 
 });
 
 test('A12, A26, A30: RSI doses by column; "weight rounded up to the next column" for an adult only; the EAS 9.3 lines', () => {
-  const rsi = (kg) => { const p = person({ weight: kg }).tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=rsi]'); return { doses: p.lines('#sheet dd'), lines: popUp(p) }; };
-  assert.deepEqual(rsi('3').doses, Array(4).fill('Seek clinical advice'));
-  assert.deepEqual(rsi('15').doses, ['40 mcg IV', '40 mg IV', '20 mg IV', '40 mg IV']);
+  const rsi = (kg) => { const p = person({ weight: kg }).tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=rsi]'); return { doses: p.lines(kg === '3' ? '#sheet dd' : '#sheet dd b'), lines: popUp(p), bullets: p.lines('#sheet .green li'), volumes: p.lines('#sheet .rsi-row span') }; };
+  assert.deepEqual(rsi('3').doses, Array(5).fill('Seek clinical advice'));
+  assert.deepEqual(rsi('15').doses, ['40 mcg IV', '40 mg IV', '20 mg IV', '40 mg IV', '40 mg IV']);
   assert.ok(!rsi('15').lines.includes('weight rounded up to the next column'));
-  assert.deepEqual(rsi('45').doses, ['100 mcg IV', '100 mg IV', '50 mg IV', '100 mg IV']);
+  assert.deepEqual(rsi('45').doses, ['100 mcg IV', '100 mg IV', '50 mg IV', '100 mg IV', '100 mg IV']);
   assert.ok(rsi('45').lines.includes('weight rounded up to the next column'));
-  assert.deepEqual(rsi('130').doses, ['200 mcg IV', '200 mg IV', '100 mg IV', '200 mg IV']);
-  assert.ok(rsi('45').lines.includes('Hypertension (SBP > 150 mmHg in an adult).'));
+  assert.deepEqual(rsi('130').doses, ['200 mcg IV', '200 mg IV', '100 mg IV', '200 mg IV', '200 mg IV']);
+  assert.ok(rsi('45').bullets.includes('Hypertension (SBP > 150 mmHg in an adult).'));
+  assert.deepEqual(rsi('80').volumes, ['3.2 ml undiluted', '1.6 ml undiluted', '0.8 ml undiluted', '15 ml undiluted', '3 ml undiluted']);
+  assert.deepEqual(rsi('15').volumes, ['0.8 ml undiluted', '0.4 ml undiluted', '0.2 ml undiluted', '4 ml undiluted', 'Small child: 4 ml diluted', 'Large child: 0.8 ml undiluted']);
   const none = person().tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=rsi]');
   assert.equal(none.lines('#sheet dd').length, 0);
   assert.ok(none.doc.querySelector('#sheet [data-action=weight]'));
@@ -179,7 +181,8 @@ test('A12, A26, A30: RSI doses by column; "weight rounded up to the next column"
 test('A27, A34, A35, A9: magnesium card, pop-up, repeat and limit', () => {
   const p = person({ weight: '20' }).shock('Torsades').tap('[data-drug-info=magnesium]');
   assert.equal(p.text('#sheetTitle'), 'Magnesium');
-  assert.deepEqual(popUp(p), ['Withhold amiodarone.', '4 mmol IV · 4 ml (1 mmol/ml)', 'Repeat once if torsades de pointes recurs or persists.', '13. Magnesium IV 1 mmol/ml']); // A49
+  assert.deepEqual(popUp(p), ['4 mmol IV', '4 ml (1 mmol/ml)', 'Child · 20 kg CPG band (rounded up)', 'Administration', '13. Magnesium IV 1 mmol/ml', 'Reference values do not record administration.']); // A49
+  assert.deepEqual(p.lines('#sheet .give li'), ['Withhold amiodarone.', 'Repeat once if torsades de pointes recurs or persists.']);
   p.close().tap('[data-support=magnesium]').wait(6 * SEC).tap('[data-support=magnesium]');
   assert.deepEqual(popUp(p), ['One dose is already recorded.', 'Repeat once if torsades de pointes recurs or persists.']);
   p.tap('[data-confirm-magnesium]').wait(6 * SEC);
@@ -206,11 +209,12 @@ test('a dose typed in mL by "Other…" is counted as a dose on the amiodarone an
 
 test('A28, A37: adrenaline and amiodarone pop-ups: dose, today\'s dose label (D11), how to give it, contraindications', () => {
   const p = person({ weight: '80' }).tap('[data-drug-info=adrenaline]');
-  assert.deepEqual(popUp(p).slice(0, 2), ['1 mg IV for an adult.', 'Adult dose reference · CPG weight band above 40 kg']);
-  assert.match(popUp(p)[2], /^Adults and children whose weight has been rounded to 50 kg or more/);
+  assert.deepEqual(popUp(p).slice(0, 3), ['1 mg IV for an adult.', '1 ml (undiluted)', 'Adult dose reference · CPG weight band above 40 kg']);
+  assert.match(p.lines('#sheet .give li')[0], /^Adults and children whose weight has been rounded to 50 kg or more/);
   p.close().shock().shock().shock().tap('[data-drug-info=amiodarone]');
-  assert.deepEqual(p.lines('#sheet h3'), ['Contraindications']);
-  assert.equal(popUp(p).filter((l) => /allergy|antidepressant|torsades/.test(l)).length, 4);
+  assert.deepEqual(p.lines('#sheet h3'), ['Contraindications', 'Administration']);
+  assert.equal(p.text('#sheet .ref-volume'), '6 ml (undiluted)');
+  assert.equal(p.lines('#sheet .stop li').filter((l) => /allergy|antidepressant|torsades/.test(l)).length, 4);
 });
 
 test('A31: checklists: PDF titles, RSI headings once each, and a saved tick still marks the same item as before', () => {
@@ -231,27 +235,28 @@ test('A15, A18, A31: tube sizes from the weight, or from the age; adults not sho
   const tubes = (weight, age) => {
     const p = person({ weight, start: false }).tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=tubes]');
     if (age !== undefined) { p.app.type('#referenceAge', age); p.tap('[data-save-age]'); }
-    return popUp(p).slice(0, -3);
+    const row = p.lines('#sheet .this-patient > *');
+    return row.length ? row : popUp(p);
   };
-  assert.deepEqual(tubes('15'), ['Cuffed ETT: 4 or 5 mm', 'Length at lips: 15 cm', 'LMA size 2 · cuff 10 mL', 'Children may require a different sized SGA, ETT or length at lips than that predicted by the formulae.']);
-  assert.equal(tubes('', '0')[0], 'Cuffed ETT: 3 mm');
-  assert.equal(tubes('30', '1')[0], 'Cuffed ETT: 5 or 6 mm', 'a saved weight wins over the age');
+  assert.deepEqual(tubes('15'), ['20 kg 2-5 years', '4 or 5', '15', '2']);
+  assert.equal(tubes('', '0')[1], '3');
+  assert.equal(tubes('30')[1], '5 or 6');
   assert.equal(tubes('60')[0], 'Not shown for adults (over 40 kg or 14 years).');
   assert.equal(tubes('', '14')[0], 'Not shown for adults (over 40 kg or 14 years).');
-  assert.equal(tubes('')[0], 'Enter weight or age to show the paediatric ETT size and length at lips.');
+  assert.equal(tubes('')[0], 'Enter weight or age to mark this patient in green.');
 });
 
-test('A38, A32: References opens "Guidance & sources" with the opening text, nine guideline links (PDFs when offline) and the caption', () => {
+test('A38, A32: References opens "Guidance & sources" with the opening text, thirteen guideline links (PDFs when offline) and the caption', () => {
   const p = person({ start: false }).tap('.bottom-nav [data-tab=guidance]').tap('[data-action=guidance]');
   assert.equal(p.text('#sheetTitle'), 'Guidance & sources');
   assert.match(popUp(p)[0], /^Standard non-traumatic cardiac arrest\./);
   assert.equal(popUp(p).at(-1), 'Packaged NZCPG exports: 24 September 2026. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use.');
   const links = () => [...p.doc.querySelectorAll('#sheet a')].map((a) => a.getAttribute('href'));
-  assert.equal(links().length, 9);
+  assert.equal(links().length, 13);
   assert.ok(links().every((href) => href.startsWith('https://cpg.stjohn.org.nz/')));
   Object.defineProperty(p.app.window.navigator, 'onLine', { value: false, configurable: true });
   p.close().tap('.bottom-nav [data-tab=guidance]').tap('[data-action=guidance]');
-  assert.equal(links().filter((href) => href.endsWith('.pdf')).length, 8, 'EAS 14.27 is not packaged');
+  assert.equal(links().filter((href) => href.endsWith('.pdf')).length, 8, 'EAS 14.13, 14.23, 14.27, 14.40 and 14.44 are not packaged');
 });
 
 test('A36: no weight entered: the fluids card shows the adult line', () => {
@@ -352,7 +357,7 @@ test('a damaged save: a weight above 500 kg shows no dose, and characters in it 
 
 test('card text is escaped: every sentence holding < > & or quotes is drawn as the same text', () => {
   const p = person({ weight: '80' }).tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=rsi]');
-  const line = [...p.doc.querySelectorAll('#sheet p')].find((el) => el.textContent.includes('SBP'));
+  const line = [...p.doc.querySelectorAll('#sheet li')].find((el) => el.textContent.includes('SBP'));
   assert.match(line.innerHTML, /SBP &gt; 150/);
   const code = readFileSync(new URL('../src/app/cards.js', import.meta.url), 'utf8');
   assert.match(code, /data-as-written>\$\{esc\(line\.text\)\}<\/p>/, 'linesMarkup escapes the line itself (a browser would also tolerate a bare >)');
