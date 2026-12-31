@@ -100,15 +100,22 @@
 /* The minute dial (start screen and "Resus duration" pop-up): three rows show, the middle one is chosen. */
 #timerPanel .dial-timing:has(.start-dial) :is(#cycleClock,#cycleCaption,.cycle-bar){display:none}
 .start-dial{--row:44px;width:100%}
-.dial-title{text-align:center;font-size:17px;font-weight:700;line-height:1.3;margin-bottom:4px}
-.dial-window{position:relative;height:calc(var(--row)*3)}
-.dial-window::before{content:"";position:absolute;inset:var(--row) 0;border-radius:10px;background:#dfeae2}
+.dial-title{text-align:center;line-height:1.3;margin-bottom:8px}
+.dial-title b{display:block;font-size:19px}
+.dial-title span{display:block;font-size:14px;color:#3f5a4e}
+.dial-row{display:flex;align-items:center;justify-content:center;gap:12px}
+.dial-row .dial-window{flex:0 1 150px;min-width:0}
+.dial-step{flex:0 0 auto;width:52px;height:52px;min-height:0;padding:0;font-size:30px;line-height:1;border-radius:50%;background:#fff;border:2px solid #174f3d;color:#174f3d}
+.dial-window{position:relative;height:calc(var(--row)*3);border:2px solid #8fb09b;border-radius:14px;overflow:hidden;background:#fff}
+/* Shaded like a drum, so it looks like something that turns even at 0. */
+.dial-window::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#174f3d47,#fff0 34%,#fff0 66%,#174f3d47)}
+.dial-window::before{content:"";position:absolute;inset:var(--row) 0;background:#d3e5d8;border-block:1px solid #8fb09b}
 .dial-wheel{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;padding:var(--row) 0;box-sizing:border-box}
 .dial-wheel::-webkit-scrollbar{display:none}
 .dial-wheel i{display:block;height:var(--row);line-height:var(--row);scroll-snap-align:center;text-align:center;font-style:normal;font-size:21px;font-weight:500;color:#5c7268;font-variant-numeric:tabular-nums}
 .dial-wheel i.on{font-size:30px;font-weight:800;color:#152c2b}
-.dial-unit{position:absolute;left:calc(50% + 30px);top:var(--row);line-height:var(--row);font-size:18px;font-weight:700;pointer-events:none}
-@media(max-height:740px){.live-mode .start-dial{--row:32px}.live-mode .dial-title{font-size:15px;margin:0}.live-mode .dial-wheel i{font-size:17px}.live-mode .dial-wheel i.on{font-size:25px}}
+.dial-unit{position:absolute;left:calc(50% + 22px);top:var(--row);line-height:var(--row);font-size:18px;font-weight:700;pointer-events:none}
+@media(max-height:740px){.live-mode .start-dial{--row:32px}.live-mode .dial-title{margin-bottom:3px}.live-mode .dial-title b{font-size:16px}.live-mode .dial-title span{font-size:13px}.live-mode .dial-step{width:44px;height:44px}.live-mode .dial-wheel i{font-size:17px}.live-mode .dial-wheel i.on{font-size:25px}}
 .live-mode #timerPanel .dial-actions .end-button{top:15px;right:16px;min-width:62px;background:#e3eee1;color:#174f3d;border-color:#acc6b3}
 .nav-icon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;vertical-align:middle}
 .sources-button{width:100%;margin-top:10px}
@@ -151,7 +158,7 @@
 #sheet .tube-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid #9cb79f;border-radius:10px;overflow:hidden;background:#fff}
 .tube-table :is(th,td){padding:10px 4px;text-align:center;font-size:18px;font-weight:700}
 .tube-table thead th{padding:6px 4px;font-size:13px;line-height:1.2;color:#fff;background:#006a3d;vertical-align:bottom}
-.tube-table thead img{display:block;margin:0 auto 4px;background:#fff;border-radius:8px}
+.tube-table thead img{display:block;margin:0 auto 4px}
 .tube-table th:first-child{width:34%;text-align:left;padding-left:10px}
 .tube-table tbody :is(th,td){border-top:1px solid #cfdad3}
 .tube-table tbody th{font-size:14px;font-weight:400;line-height:1.3}
@@ -170,7 +177,8 @@
 /* Short phones: the dial sits between the shock count and ROSC, and the clock and line move closer together. */
 @media(max-height:700px){
  .live-mode .start-dial{--row:30px}
- .live-mode #timerPanel.ready .dial-timing:has(.start-dial){position:absolute;top:8px;bottom:auto;left:112px;right:84px;width:auto;container-type:normal}
+ .live-mode #timerPanel.ready .dial-timing:has(.start-dial){position:absolute;top:8px;bottom:auto;left:104px;right:76px;width:auto;container-type:normal}
+ .live-mode .dial-row{gap:6px}.live-mode .dial-row .dial-window{flex-basis:88px}.live-mode .dial-step{width:38px;height:38px}
  #timerPanel .dial-history{position:relative;z-index:1}
  .live-dashboard:not(:has(.drug:nth-child(3))) #timerPanel:not(.ready):not(.due):not(.stopped) .dial-timing{position:absolute;inset:34px 14px 6px;gap:2px}
  .live-dashboard:not(:has(.drug:nth-child(3))) #timerPanel:not(.ready):not(.due):not(.stopped) .dial-timing #cycleClock{font-size:64px}
@@ -179,3 +187,49 @@
  .cycle-bar small{top:15px;font-size:11px;line-height:14px}
  .live-dashboard:has(.drug:nth-child(3)) #timerPanel .cycle-bar{height:28px}
 }
+
+/* Rhythm check: always there until ROSC or the end. Beside Start CPR before the case, along the bottom during it, and
+   solid orange when due. The timer box keeps the height this needs; a short phone scrolls to "+ Event". */
+.live-mode .live-dashboard:not(:has(.postrosc-main)),.large.live-mode .live-dashboard:not(:has(.postrosc-main)){grid-template-rows:minmax(218px,1fr) 36px auto auto}
+.live-mode .live-dashboard:has(.drug:nth-child(3)):not(:has(.postrosc-main)){grid-template-rows:minmax(188px,1fr) 36px auto auto}
+.live-mode #timerPanel .dial-actions .rhythm-check-button{background:#fff;color:#7a4208;border:2px solid #9b5811}
+.live-mode #timerPanel.due .dial-actions .rhythm-check-button{background:#9b5811;color:#fff}
+.live-mode #timerPanel.ready .dial-actions .start-button{right:auto;width:calc(56% - 22px)}
+.live-mode #timerPanel.ready .dial-actions .rhythm-check-button{left:auto;width:calc(44% - 22px);padding-inline:2px}
+.live-mode .start-dial{--row:36px}
+.live-mode .dial-title{margin-bottom:5px}
+.live-dashboard:not(:has(.drug:nth-child(3))) #timerPanel:not(.stopped) .dial-timing{position:absolute;inset:88px 14px 60px;width:auto;gap:4px}
+.live-dashboard:not(:has(.drug:nth-child(3))) #timerPanel:not(.stopped):not(.ready):not(.due) .dial-timing #cycleClock{font-size:min(30cqw,max(24px,calc(100cqh - 68px)),150px)}
+.live-mode .cycle-bar{margin-top:3px}
+.live-dashboard:has(.drug:nth-child(3)) #timerPanel:not(.stopped) .dial-timing{bottom:88px}
+.live-dashboard:has(.drug:nth-child(3)) #timerPanel .cycle-bar{bottom:-32px;height:30px}
+.live-dashboard:has(.drug:nth-child(3)) .bar-track,.live-dashboard:has(.drug:nth-child(3)) .cycle-bar i{height:14px}
+.live-dashboard:has(.drug:nth-child(3)) .cycle-bar small{top:14px;font-size:11px;line-height:14px}
+@media(max-height:700px){
+ .live-dashboard:not(:has(.drug:nth-child(3))) #timerPanel:not(.stopped):not(.ready):not(.x) .dial-timing{inset:32px 14px 58px;gap:2px}
+ .live-dashboard:not(:has(.drug:nth-child(3))) #timerPanel:not(.stopped):not(.ready):not(.x) .dial-timing #cycleClock{font-size:60px}
+ .live-dashboard:not(:has(.drug:nth-child(3))) #timerPanel.ready .dial-timing{inset:8px 74px 56px 98px}
+ .live-mode .start-dial{--row:31px}
+ .live-mode .dial-title b{font-size:13.5px;white-space:nowrap}
+ .live-mode .dial-title span{font-size:12px;white-space:nowrap}
+ .live-mode .dial-unit{left:calc(50% + 15px);letter-spacing:0;font-size:12px}
+ .live-mode .dial-row{gap:6px}
+}
+
+/* The speaker, under ROSC. */
+.live-mode #timerPanel .dial-actions .sound-button{top:60px;right:16px;width:62px;height:36px;padding:4px;background:#e3eee1;border-color:#acc6b3;color:#174f3d}
+.sound-button svg{width:25px;height:25px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sound-button .cone{fill:currentColor}
+.sound-button .cross,.sound-button.silent .waves{display:none}.sound-button.silent .cross{display:block}
+.live-mode #timerPanel .dial-actions .sound-button.silent{background:#fff;color:#8a1f1f;border-color:#c99}
+
+/* Correct event: the time as two wheels. */
+.time-dial{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 14px}
+.time-dial .start-dial{width:96px}.time-dial>b{font-size:30px}
+.field-title{font-weight:700}
+.optional-time-dial{margin:8px 0 14px}
+.optional-time-dial summary{padding:10px 0;font-weight:700;color:#145e67}
+
+.igel-table{margin-top:16px}
+#sheet .igel-table :is(th,td):first-child{width:40%;text-align:center;padding-left:4px;font-size:20px}
+#sheet .igel-table thead th:first-child{font-size:13px}

@@ -80,6 +80,7 @@ wording:
     referenceOnly: Reference only
     childDose: "{dose} {unit} IV"
     administrationHeading: Administration
+    adultDilutionHeading: Adult dilution
     volumeUndiluted: "{ml} ml (undiluted)"
     recordDose: Record {dose} {unit} IV
     recordFluid: Record fluid…
@@ -191,6 +192,8 @@ wording:
     exportButton: Export record
     endButton: End
     newPatientButton: New patient
+    soundOnAria: Spoken warnings on. Tap to turn off
+    soundOffAria: Spoken warnings off. Tap to turn on
     rhythmCheckButton: "⌁ Rhythm check"
     airwayCard: Airway
     accessCard: Access
@@ -249,7 +252,7 @@ wording:
     timeNotSet: Time not set
     timeNotSetAria: time not set
     sinceResusStart: "{sign}{clock} resus"
-    addTimeButton: Add time / edit details
+    addTimeButton: Edit details
     corrected: Corrected
     voided: Voided · excluded from counts
     reviewAria: Review {title}
@@ -265,14 +268,10 @@ wording:
     caption: "Packaged NZCPG exports: {exportDate}. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use."
   referenceSheets:
     fentanylName: Fentanyl (conditional)
-    ketamineUsualName: Ketamine (usual)
-    ketamineReducedName: Ketamine (reduced)
+    ketamineName: Ketamine
     rocuroniumName: Rocuronium
-    suxamethoniumName: OR suxamethonium
     volume: "{ml} ml undiluted"
-    smallChildVolume: "Small child: {ml} ml diluted"
-    largeChildVolume: "Large child: {ml} ml undiluted"
-    rsiNoDilution: Undiluted volumes are straight from the ampoule shown. The guidelines print no RSI dilution for fentanyl or ketamine.
+    dilutedVolume: "{ml} ml diluted"
     doseMcgIv: "{dose} mcg IV"
     enterWeightButton: Enter patient weight
     ageLabel: Patient age (whole years, 0 = under 1 year)
@@ -281,6 +280,10 @@ wording:
     cuffedEtt: Cuffed ETT mm
     lengthAtLips: Lips cm
     igel: iGel size
+    igelWeight: Patient weight
+    igelRange: "{from}–{to} kg"
+    igelFrom: "{from} kg and over"
+    igelNote: The maker's weight ranges. They overlap, so two sizes can be green.
     thisPatient: This patient ({weight} kg) is in green.
     rsiNotRecorded: not recorded administrations
     tubeNoAge: Enter weight or age to mark this patient in green.
@@ -322,7 +325,12 @@ wording:
     noShock: No shock
     rosc: ROSC
   startDial:
-    title: Already running
+    title: Resus already running?
+    hint: Scroll to the minutes so far
+    less: One minute less
+    more: One minute more
+    hour: Hour
+    minute: Minute
     unit: min
     aria: Minutes already running
   resusTime:
@@ -337,6 +345,9 @@ wording:
     largerText: Larger text
     largerTextOn: "✓ Larger text on"
     install: Add to home screen
+    soundLabel: Spoken warnings before each rhythm check
+    soundTest: Test sound
+    soundNote: Turn the volume up. An iPhone switched to silent may make no sound.
     reopenLast: Reopen last case · {time}
     specialLabel: Special situation · disable routine dose prompts
     endButton: End resuscitation session
@@ -367,6 +378,7 @@ wording:
     title: Correct event
     detailsLabel: Recorded details
     outcomeLabel: Outcome
+    addTime: Add a time (optional)
     rhythmLabel: Rhythm
     energyLabel: Energy (J)
     saveButton: Save correction
@@ -425,6 +437,7 @@ wording:
     ready: A new version is ready.
     button: Update now
   toasts:
+    soundFailed: No sound. Check the volume, then try again.
     resusDurationUpdated: Resus duration updated
     sessionEnded: Session ended · log kept
     undone: Last action undone

@@ -164,15 +164,18 @@ test('A16, A25, A41, A42: weight from age by whole year, 0 for under 1 year; 14 
 
 test('A12, A26, A30: RSI doses by column; "weight rounded up to the next column" for an adult only; the EAS 9.3 lines', () => {
   const rsi = (kg) => { const p = person({ weight: kg }).tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=rsi]'); return { doses: p.lines(kg === '3' ? '#sheet dd' : '#sheet dd b'), lines: popUp(p), bullets: p.lines('#sheet .green li'), volumes: p.lines('#sheet .rsi-row span') }; };
-  assert.deepEqual(rsi('3').doses, Array(5).fill('Seek clinical advice'));
-  assert.deepEqual(rsi('15').doses, ['40 mcg IV', '40 mg IV', '20 mg IV', '40 mg IV', '40 mg IV']);
+  assert.deepEqual(rsi('3').doses, Array(3).fill('Seek clinical advice'));
+  assert.deepEqual(rsi('15').doses, ['40 mcg IV', '40 mg IV', '40 mg IV']);
   assert.ok(!rsi('15').lines.includes('weight rounded up to the next column'));
-  assert.deepEqual(rsi('45').doses, ['100 mcg IV', '100 mg IV', '50 mg IV', '100 mg IV', '100 mg IV']);
+  assert.deepEqual(rsi('45').doses, ['100 mcg IV', '100 mg IV', '100 mg IV']);
   assert.ok(rsi('45').lines.includes('weight rounded up to the next column'));
-  assert.deepEqual(rsi('130').doses, ['200 mcg IV', '200 mg IV', '100 mg IV', '200 mg IV', '200 mg IV']);
+  assert.deepEqual(rsi('130').doses, ['200 mcg IV', '200 mg IV', '200 mg IV']);
   assert.ok(rsi('45').bullets.includes('Hypertension (SBP > 150 mmHg in an adult).'));
-  assert.deepEqual(rsi('80').volumes, ['3.2 ml undiluted', '1.6 ml undiluted', '0.8 ml undiluted', '15 ml undiluted', '3 ml undiluted']);
-  assert.deepEqual(rsi('15').volumes, ['0.8 ml undiluted', '0.4 ml undiluted', '0.2 ml undiluted', '4 ml undiluted', 'Small child: 4 ml diluted', 'Large child: 0.8 ml undiluted']);
+  assert.deepEqual(rsi('80').volumes, ['16 ml diluted', '16 ml diluted', '15 ml undiluted']);
+  assert.deepEqual(rsi('15').volumes, ['4 ml diluted', '4 ml diluted', '4 ml undiluted']);
+  const words = person({ weight: '80' }).tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=rsi]').doc.querySelector('#sheet').textContent;
+  assert.doesNotMatch(words, /suxa/i);
+  assert.match(words, /contains 10 mcg\/ml.*contains 10 mg\/ml/s);
   const none = person().tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=rsi]');
   assert.equal(none.lines('#sheet dd').length, 0);
   assert.ok(none.doc.querySelector('#sheet [data-action=weight]'));
@@ -235,28 +238,28 @@ test('A15, A18, A31: tube sizes from the weight, or from the age; adults not sho
   const tubes = (weight, age) => {
     const p = person({ weight, start: false }).tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=tubes]');
     if (age !== undefined) { p.app.type('#referenceAge', age); p.tap('[data-save-age]'); }
-    const row = p.lines('#sheet .this-patient > *');
+    const row = p.lines('#sheet .tube-table:not(.igel-table) .this-patient > *');
     return row.length ? row : popUp(p);
   };
-  assert.deepEqual(tubes('15'), ['20 kg 2-5 years', '4 or 5', '15', '2']);
+  assert.deepEqual(tubes('15'), ['20 kg 2-5 years', '4 or 5', '15']);
   assert.equal(tubes('', '0')[1], '3');
   assert.equal(tubes('30')[1], '5 or 6');
-  assert.equal(tubes('60')[0], 'Not shown for adults (over 40 kg or 14 years).');
-  assert.equal(tubes('', '14')[0], 'Not shown for adults (over 40 kg or 14 years).');
+  assert.equal(tubes('60')[0], 'Tube sizes are not shown for adults (over 40 kg or 14 years).');
+  assert.equal(tubes('', '14')[0], 'Tube sizes are not shown for adults (over 40 kg or 14 years).');
   assert.equal(tubes('')[0], 'Enter weight or age to mark this patient in green.');
 });
 
-test('A38, A32: References opens "Guidance & sources" with the opening text, thirteen guideline links (PDFs when offline) and the caption', () => {
+test('A38, A32: References opens "Guidance & sources" with the opening text, twelve guideline links (PDFs when offline) and the caption', () => {
   const p = person({ start: false }).tap('.bottom-nav [data-tab=guidance]').tap('[data-action=guidance]');
   assert.equal(p.text('#sheetTitle'), 'Guidance & sources');
   assert.match(popUp(p)[0], /^Standard non-traumatic cardiac arrest\./);
   assert.equal(popUp(p).at(-1), 'Packaged NZCPG exports: 24 September 2026. Local protocol takes precedence. This extracted app requires clinical validation before patient-care use.');
   const links = () => [...p.doc.querySelectorAll('#sheet a')].map((a) => a.getAttribute('href'));
-  assert.equal(links().length, 13);
+  assert.equal(links().length, 12);
   assert.ok(links().every((href) => href.startsWith('https://cpg.stjohn.org.nz/')));
   Object.defineProperty(p.app.window.navigator, 'onLine', { value: false, configurable: true });
   p.close().tap('.bottom-nav [data-tab=guidance]').tap('[data-action=guidance]');
-  assert.equal(links().filter((href) => href.endsWith('.pdf')).length, 8, 'EAS 14.13, 14.23, 14.27, 14.40 and 14.44 are not packaged');
+  assert.equal(links().filter((href) => href.endsWith('.pdf')).length, 8, 'EAS 14.13, 14.23, 14.27, and 14.40 are not packaged');
 });
 
 test('A36: no weight entered: the fluids card shows the adult line', () => {

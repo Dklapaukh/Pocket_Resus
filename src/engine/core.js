@@ -254,9 +254,10 @@ export function timing(session, now = Date.now()) {
   };
 }
 
-/* A rhythm check is offered only when a cycle is running and its time is up. */
-export function canRhythmCheck(session, now = Date.now()) {
-  return session.phase === 'Active' && timing(session, now).left === 0;
+/* A rhythm check can be recorded at any time before ROSC or the end: the team may be following the monitor's timer, or
+   the app may have been opened part way through a cycle (owner, 1 Jan 2027). The next cycle starts from it. */
+export function canRhythmCheck(session) {
+  return session.phase === 'Ready' || session.phase === 'Active';
 }
 
 /* Start a new 2-minute CPR cycle. */

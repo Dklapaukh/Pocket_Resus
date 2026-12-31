@@ -17,7 +17,7 @@ let rulesRequests = 0;
 const mime = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.yaml': 'text/yaml',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.pdf': 'application/pdf',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg', '.pdf': 'application/pdf',
 };
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, 'http://localhost');

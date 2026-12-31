@@ -32,8 +32,8 @@ export const EXPLAIN_ME_SLIDES = [
     title: 'Follow the cycle timer',
     image: 'tutorial/step-05.png',
     action:
-      'Tap <b>Start CPR</b> to begin. At zero, tap <b>Rhythm check</b>, choose the outcome, then the rhythm.',
-    note: 'The card turns yellow at 15 seconds. Adrenaline highlights 30 seconds before review. Timer expiry records no treatment.',
+      'Tap <b>Start CPR</b> to begin. At any time, tap <b>Rhythm check</b>, choose the outcome, then the rhythm. The next cycle starts from there.',
+    note: 'A voice warns at 30 and 15 seconds. The card turns yellow at 15 seconds. Adrenaline highlights 30 seconds before review. Timer expiry records no treatment.',
     alt: 'Resus Pocket screen detail: Follow the cycle timer',
   },
   {

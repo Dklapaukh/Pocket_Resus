@@ -90,7 +90,7 @@ test('A51: the kept messages still show', async () => {
 test('A51: exactly the confirmation wording is gone from the app text', () => {
   assert.deepEqual(Object.keys(R.RULES.wording.toasts).sort(), ['couldNotCopy', 'eventCorrected', 'eventUpdated', 'idleReset',
     'otherTab', 'recordCopied', 'recoveryBackedUp', 'recoveryNotBackedUp', 'resusDurationUpdated', 'sessionEnded', 'sessionEndedUndo',
-    'undone']);
+    'soundFailed', 'undone']);
 });
 
 test('A51: an earlier message is cleared as soon as something is recorded after it', () => {

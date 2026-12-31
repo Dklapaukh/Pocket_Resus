@@ -189,6 +189,7 @@ function checkAmpoules(ampoules, context) {
     if (!isMap(entry) || Object.keys(entry).join() !== 'text,amount,ml,source') { problem(context, where, 'must be {text, amount, ml, source}'); continue; }
     const words = /(\d+) mc?g (?:in|to a total volume of) (\d+) ml/.exec(entry.text);
     if (!words || Number(words[1]) !== entry.amount || Number(words[2]) !== entry.ml) problem(context, where, 'amount and ml must be the numbers in its text');
+    if (/^Owner ruling \S/.test(entry.source)) continue; // the owner's own dilution
     const code = /^EAS (\S+) /.exec(entry.source)?.[1];
     if (context.guidelines.get(code) === null) { if (!/ website, \d+ \w+ \d{4}$/.test(entry.source)) problem(context, where + '.source', 'must say when the web page was read'); }
     else checkLine({ text: entry.text, source: entry.source }, where, context, {});
@@ -533,12 +534,13 @@ function checkWait(card, where, context, limits) {
   checkTogether([...(conditionMap(card) ? [conditionMap(card)] : []), until], where + '.until', problem, limits.assumed);
 }
 
-/* A49: a child's extra "Administration" content: the volume (a table cell, as printed) beside the dose, and (optional) a panel
+/* A49: extra "Administration" content. adult: one line shown unless the patient is a child. For a child: the volume (a table cell, as printed) beside the dose, and (optional) a panel
    with one numbered preparation from a guideline. A band has a volume exactly when it has a dose. */
 function checkAdministration(card, where, context) {
   const part = card.administration;
   if (!isMap(part)) { problem(context, where, 'must be a map with volume and panel'); return; }
-  for (const key of Object.keys(part)) if (!['volume', 'panel'].includes(key)) problem(context, where + '.' + key, 'is not a known part (volume, panel)');
+  for (const key of Object.keys(part)) if (!['volume', 'adult', 'panel'].includes(key)) problem(context, where + '.' + key, 'is not a known part (volume, adult, panel)');
+  if ('adult' in part) checkLine(part.adult, where + '.adult', context, {});
   const dose = card.dose?.child;
   if (!isMap(dose) || !('table' in dose)) problem(context, where, 'needs a card whose child dose comes from a table');
   if (!isMap(part.volume) || !('table' in part.volume)) problem(context, where + '.volume', 'must be a table cell {table, column, source}');

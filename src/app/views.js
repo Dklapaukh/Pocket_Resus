@@ -11,6 +11,7 @@ import {
 } from './format.js';
 import { ampoule, CHECKLISTS, doseTexts, dosesRecorded, linesMarkup, liveCards, namedCard, recordButton, sectionMarkup, volumeMl } from './cards.js';
 import { logRows, sheet } from './sheets.js';
+import { soundBlocked, soundOn, syncWarnings } from './sound.js';
 import { finished, st } from './state.js';
 import { showUpdate } from './update.js';
 
@@ -92,6 +93,14 @@ function cycleBar() {
   return `<div class="cycle-bar" aria-hidden="true"><div class="bar-track"><div class="bar-fill" id="progress"></div></div>${marks}</div>`;
 }
 
+/* The speaker on the Live screen: tap to turn the spoken warnings off or on. Crossed out when off, or when the phone
+   has not allowed sound yet. */
+function soundButton() {
+  const silent = !soundOn() || soundBlocked();
+  return `<button class="sound-button${silent ? ' silent' : ''}" id="soundButton" data-action="sound" aria-label="${T(silent ? 'liveScreen.soundOffAria' : 'liveScreen.soundOnAria')}">` +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="cone" d="M3 9v6h4l5 4V5L7 9z"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9l5 6m0-6l-5 6"/></svg></button>';
+}
+
 /* The Live tab screen. */
 export function liveView() {
   const shocks = R.shocks(st.s);
@@ -125,9 +134,10 @@ export function liveView() {
     `<div class="dial-actions">` +
     `<button class="unexpected-rosc" data-outcome="rosc" id="unexpectedRosc" aria-label="${T('liveScreen.unexpectedRoscAria')}" ${!['Ready', 'Active'].includes(st.s.phase) ? 'hidden' : ''}>${T('liveScreen.unexpectedRosc')}</button>` +
     (st.s.phase === 'ROSC' ? `<button class="end-button" data-action="end">${T('liveScreen.endButton')}</button>` : '') +
+    (stopped ? '' : soundButton()) +
     (finished() ? `<button class="end-button" data-action="new">${T('liveScreen.newPatientButton')}</button>` : '') +
     `<button class="start-button" data-action="${startAction}" id="startCycle" ${st.s.phase === 'Active' ? 'hidden' : ''}>${startLabel}</button>` +
-    `<button class="rhythm-check-button" data-action="rhythm-check" id="rhythmCheck" hidden>${T('liveScreen.rhythmCheckButton')}</button>` +
+    `<button class="rhythm-check-button" data-action="rhythm-check" id="rhythmCheck" ${stopped ? 'hidden' : ''}>${T('liveScreen.rhythmCheckButton')}</button>` +
     `</div>` +
     `</div>` +
     `</div>` +
@@ -308,7 +318,9 @@ function tickCycle(t, on, running, due, stopped) {
   const left = calm?.matches ? Math.ceil(t.left / 1000) * 1000 : t.left;
   $('progress').style.transform = `scaleX(${Math.max(0, Math.min(1, left / R.CYCLE))})`;
   $('unexpectedRosc').hidden = !['Ready', 'Active'].includes(st.s.phase);
-  $('rhythmCheck').hidden = !due;
+  $('rhythmCheck').hidden = stopped;
+  const speaker = $('soundButton'), silent = !soundOn() || soundBlocked();
+  if (speaker && speaker.classList.contains('silent') !== silent) speaker.outerHTML = soundButton();
   $('cycleTrack').hidden = false;
   $('startCycle').hidden = on;
 }
@@ -348,6 +360,7 @@ export function tick() {
     .classList.toggle('checklist-attention', R.checklistPrompt(st.s));
   $('appClock').classList.toggle('long-clock', t.app >= 3600000);
   $('resusClock').classList.toggle('long-clock', t.resus >= 3600000);
+  syncWarnings();
   if (st.tab !== 'live') return;
   if (!R.started(st.s)) followClock();
   const on = st.s.phase === 'Active',
@@ -393,48 +406,56 @@ export function referenceSheet(type) {
     `<button data-save-age>${T('referenceSheets.useAgeButton')}</button></div>`;
   sheet(
     card.title,
-    intro + (adult ? '' : tubeTable(known ? card.dose.lines[0].rowKey : null)) + ageForm +
+    intro + (adult ? '' : tubeTable(known ? card.dose.lines[0].rowKey : null)) + ageForm + igelTable(weight) +
     `<div class="ref-caution">${linesMarkup(card.lines)}</div>${linesMarkup(namedCard('weight-from-age').lines)}`,
   );
 }
 
-/* The EAS 7.2 airway sizes for every weight band, with this patient's row (bandKg) in green. */
+const picture = (name) => `<img src="icon-${name}.png" alt="" width="52" height="52">`;
+
+/* The iGel maker's weight range for every size (src/text/equipment.yaml), with each size that covers this weight in
+   green. The ranges overlap, so there can be two. The guideline's own sizes are for the LMA, so they are not shown. */
+function igelTable(weight) {
+  const rows = R.RULES.equipment.igelWeights.map(({ size, fromKg, toKg }) => {
+    const fits = R.validWeight(weight) && Number(weight) >= fromKg && (toKg === null || Number(weight) <= toKg);
+    const range = toKg === null ? T('referenceSheets.igelFrom', { from: fromKg }) : T('referenceSheets.igelRange', { from: fromKg, to: toKg });
+    return `<tr${fits ? ' class="this-patient" aria-current="true"' : ''}><td>${size}</td><td>${range}</td></tr>`;
+  }).join('');
+  return `<table class="tube-table igel-table"><thead><tr><th scope="col">${picture('igel')}${T('referenceSheets.igel')}</th>` +
+    `<th scope="col">${T('referenceSheets.igelWeight')}</th></tr></thead><tbody>${rows}</tbody></table>` +
+    `<p class="caption">${T('referenceSheets.igelNote')}</p>`;
+}
+
+/* The EAS 7.2 tube sizes for every weight band, with this patient's row (bandKg) in green. */
 function tubeTable(bandKg) {
-  const picture = (name) => `<img src="icon-${name}.png" alt="" width="52" height="52">`;
   const rows = R.RULES.cards.tables.eas72.rows.map((row) => {
     const [kg, age] = row.heading.split(' / '), [first, second] = row.ettSizesMm;
     const tube = second === undefined ? first : T('referenceSheets.tubeSizeOr', { first, second });
     return `<tr${row.maxKg === bandKg ? ' class="this-patient" aria-current="true"' : ''}><th scope="row"><b>${kg}</b> ${age}</th>` +
-      `<td>${tube}</td><td>${row.ettLengthCm}</td><td>${row.lmaSize}</td></tr>`;
+      `<td>${tube}</td><td>${row.ettLengthCm}</td></tr>`;
   }).join('');
   return `<table class="tube-table" data-as-written><thead><tr><th scope="col">${T('referenceSheets.weightAge')}</th>` +
-    `<th scope="col">${picture('ett')}${T('referenceSheets.cuffedEtt')}</th><th scope="col">${T('referenceSheets.lengthAtLips')}</th>` +
-    `<th scope="col">${picture('igel')}${T('referenceSheets.igel')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    `<th scope="col">${picture('ett')}${T('referenceSheets.cuffedEtt')}</th><th scope="col">${T('referenceSheets.lengthAtLips')}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-/* RSI doses to draw up: the EAS 9.3 table column for this weight with the volume from the ampoule, then the
-   guideline's conditions. Suxamethonium is diluted for a "small child", so a child gets both volumes. */
+/* RSI doses to draw up, full doses only: the EAS 9.3 table column for this weight, with the volume. Fentanyl and
+   ketamine are drawn from the owner's dilutions, rocuronium straight from the ampoule. */
 function rsiSheet() {
-  const card = namedCard('rsi'), child = card.dose.who === 'child';
+  const card = namedCard('rsi');
   const rows = [
-    ['referenceSheets.fentanylName', 'fentanylMcg', 'referenceSheets.doseMcgIv', 'fentanyl'],
-    ['referenceSheets.ketamineUsualName', 'ketamineMg', 'referenceSheets.doseMgIv', 'ketamine'],
-    ['referenceSheets.ketamineReducedName', 'reducedKetamineMg', 'referenceSheets.doseMgIv', 'ketamine'],
-    ['referenceSheets.rocuroniumName', 'blockerMg', 'referenceSheets.doseMgIv', 'rocuronium'],
-    ['referenceSheets.suxamethoniumName', 'blockerMg', 'referenceSheets.doseMgIv', 'suxamethonium'],
-  ].map(([name, column, phrase, drug]) => {
-    const dose = cellValue(card, column), sux = child && drug === 'suxamethonium';
-    const volume = (key, from) => `<span>${T(key, { ml: volumeMl(dose, ampoule(from)) })}</span>`;
-    const volumes = sux ? volume('referenceSheets.smallChildVolume', 'suxamethoniumSmallChild') + volume('referenceSheets.largeChildVolume', drug) : volume('referenceSheets.volume', drug);
-    const words = [ampoule(drug), ...(sux ? [ampoule('suxamethoniumSmallChild')] : [])].map((line) => `<small data-as-written>${esc(line.text)}</small>`).join('');
-    return `<div class="rsi-row"><dt>${T(name)}</dt>` +
-      (dose === null ? `<dd>${T('medicines.seekAdvice')}</dd></div>`
-        : `<dd><b>${T(phrase, { dose })}</b>${sux ? '' : volumes}</dd><dd class="ampoules">${sux ? volumes : ''}${words}</dd></div>`);
+    ['referenceSheets.fentanylName', 'fentanylMcg', 'referenceSheets.doseMcgIv', 'fentanyl', 'fentanylDiluted'],
+    ['referenceSheets.ketamineName', 'ketamineMg', 'referenceSheets.doseMgIv', 'ketamine', 'ketamineDiluted'],
+    ['referenceSheets.rocuroniumName', 'blockerMg', 'referenceSheets.doseMgIv', 'rocuronium', null],
+  ].map(([name, column, phrase, drug, diluted]) => {
+    const dose = cellValue(card, column);
+    if (dose === null) return `<div class="rsi-row"><dt>${T(name)}</dt><dd>${T('medicines.seekAdvice')}</dd></div>`;
+    const volume = T(diluted ? 'referenceSheets.dilutedVolume' : 'referenceSheets.volume', { ml: volumeMl(dose, ampoule(diluted ?? drug)) });
+    const words = [drug, diluted].filter(Boolean).map((from) => `<small data-as-written>${esc(ampoule(from).text)}</small>`).join('');
+    return `<div class="rsi-row"><dt>${T(name)}</dt><dd><b>${T(phrase, { dose })}</b><span>${volume}</span></dd><dd class="ampoules">${words}</dd></div>`;
   }).join('');
   const doseList = R.validWeight(st.s.weight)
     ? `<div class="rsi-doses"><p><b>${T('weightHeader.weightKg', { weight: esc(st.s.weight) })}</b><span>${T('referenceSheets.rsiNotRecorded')}</span></p><dl>${rows}</dl></div>` +
-      linesMarkup(card.dose.lines.filter((line) => line.kind === 'app')) + // A26: "weight rounded up to the next column"
-      `<p class="caption">${T('referenceSheets.rsiNoDilution')}</p>`
+      linesMarkup(card.dose.lines.filter((line) => line.kind === 'app')) // A26: "weight rounded up to the next column"
     : '<button class="primary" data-action="weight">' + T('referenceSheets.enterWeightButton') + '</button>';
   // The guideline's lines under the medicine each one names; a line naming none belongs with the one before it.
   const groups = { fentanyl: [], ketamine: [], neuromuscular: [] };
@@ -443,6 +464,6 @@ function rsiSheet() {
     group = Object.keys(groups).find((name) => line.text.includes(name)) ?? group;
     groups[group].push(line);
   }
-  const titles = { fentanyl: 'Fentanyl', ketamine: 'Ketamine', neuromuscular: 'Neuromuscular blockade' };
+  const titles = { fentanyl: 'Fentanyl', ketamine: T('referenceSheets.ketamineName'), neuromuscular: 'Neuromuscular blockade' };
   sheet(card.title, doseList + Object.entries(groups).map(([name, lines]) => sectionMarkup(titles[name], lines, 'green')).join(''));
 }

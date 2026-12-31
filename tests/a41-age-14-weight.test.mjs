@@ -8,7 +8,7 @@ import { ROOT } from './helpers/engines.mjs';
 import { estimate } from '../src/engine/core.js';
 
 const LIST = 'If the weight is not known, it can be estimated from the child’s age using formulae, noting that the formulae are a guide only and tend to underestimate true weight.';
-const ADULT_TUBES = 'Not shown for adults (over 40 kg or 14 years).';
+const ADULT_TUBES = 'Tube sizes are not shown for adults (over 40 kg or 14 years).';
 
 /* The real drawn app in the fake browser, with no case saved. */
 function newApp() {
@@ -50,7 +50,7 @@ test('A41: age 14 gives the adult adrenaline, amiodarone and energy', () => {
 
 test('A41: age 14 gives the 50 kg RSI column', () => {
   const p = fourteen().tap('.bottom-nav [data-tab=guidance]').tap('[data-reference=rsi]');
-  assert.deepEqual(p.lines('#sheet dd b'), ['100 mcg IV', '100 mg IV', '50 mg IV', '100 mg IV', '100 mg IV']);
+  assert.deepEqual(p.lines('#sheet dd b'), ['100 mcg IV', '100 mg IV', '100 mg IV']);
 });
 
 test('A41: ages 0 to 14 give these weights, and 15 gives none', () => {

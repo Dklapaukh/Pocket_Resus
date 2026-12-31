@@ -12,9 +12,9 @@ export function supportStats(session, type) {
 }
 
 /* Step 1 of a two-step rhythm check: record shock / no shock now (rhythm still unknown) and start
-   the next cycle. Returns the new event id, or null if a rhythm check is not due. */
+   the next cycle. Returns the new event id, or null after ROSC or the end. */
 export function startOutcome(session, outcome, now = Date.now()) {
-  if (!['shock', 'noshock'].includes(outcome) || !R.canRhythmCheck(session, now)) return null;
+  if (!['shock', 'noshock'].includes(outcome) || !R.canRhythmCheck(session)) return null;
   R.snapshot(session);
   const title = R.wording('rhythmCheckTitles.' + outcome);
   const event = R.add(session, outcome, title, R.wording('eventDetails.rhythmNotRecorded'), now, { rhythm: 'Unknown', energy: '' });

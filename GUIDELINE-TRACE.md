@@ -34,11 +34,12 @@ independent statement in `tests/helpers/approved-model.mjs`; the tests named are
 | Energy box on the shock record form | Starts at 200 J for an adult weight and with no weight; empty for a child (40 kg and under) or an unusable saved weight. Saved only when a rhythm is tapped | Owner addition (D15); EAS 3.14 p1 prints no number | A47; card file setting `shock_energy_start`. `a47` |
 | Child fluid volume | Looked up by band: 100, 200, 400, 600, 800 mL; the pop-up adds "20-40 ml/kg IV for a child." | EAS 7.2 p7, p9, p12, p14, p16; EAS 3.14 p2 | A19, A37 |
 | Weight from age | Looked up from the band headings: under 1 year 5 kg; 1 year 10; 2-5 years 20; 6-10 years 30; 11-13 years 40. Age 14: 50 kg, an adult | EAS 7.2 p5, p8, p10, p12, p14; age 14: p1 | A16, A25: whole years only. A41 (owner ruling): age 14 has no heading; 14 x 3 = 42, rounded up to 50. A42: one button per age band on the weight pop-up; one tap saves it. `a25`, `a41`, `a42` |
-| Tube size and length at lips; airway size | Whole table, this patient's row in green: 3 mm / 9 cm; 3 or 4 / 12; 4 or 5 / 15; 5 or 6 / 17; 6 or 7 / 19. Size 1; 2 (10 and 20 kg); 3 (30 and 40 kg). Adults: not shown | EAS 7.2 p6, p8, p10, p12, p14 | A15, A18. The guideline's column is "LMA"; the app labels it "iGel size" and leaves out the cuff volume (owner, 1 Jan 2027) |
+| Tube size and length at lips | Whole table, this patient's row in green: 3 mm / 9 cm; 3 or 4 / 12; 4 or 5 / 15; 5 or 6 / 17; 6 or 7 / 19. Adults: not shown | EAS 7.2 p6, p8, p10, p12, p14 | A15, A18. The guideline's LMA sizes and cuff volumes are not shown (owner, 1 Jan 2027) |
+| iGel size | Not from the guideline: the maker's weight range for each size, every size covering the weight in green: 1: 2-5 kg; 1.5: 5-12; 2: 10-25; 2.5: 25-35; 3: 30-60; 4: 50-90; 5: 90 and over | intersurgical.com/info/igel-anaesthesia, read 1 Jan 2027 (`src/text/equipment.yaml`) | Owner request, 1 Jan 2027. `step3-sound-back-wheels` |
 | Child volume beside adrenaline and first amiodarone doses ("Administration" pop-ups) | Looked up by band: 0.5, 1, 2, 3, 4 ml; adrenaline "(1:10,000)", amiodarone "(undiluted)" | EAS 7.2 p5, p8, p10, p12, p14 | Owner request, 1 Jan 2027. `cards-rule-file` |
 | Adult volume beside adrenaline and amiodarone doses | **Calculated:** dose x ml / amount of the ampoule: 1 mg = 1 ml; 300 mg = 6 ml; 150 mg = 3 ml | Ampoules EAS 14.3 p4, 14.4 p3; undiluted EAS 14.3 p2, 14.4 p3 | Owner request, 1 Jan 2027 |
-| RSI volumes | **Calculated** from the ampoule: fentanyl 100 mcg/2 ml, ketamine 200 mg/2 ml, rocuronium 50 mg/5 ml, suxamethonium 100 mg/2 ml. Suxamethonium for a child also as 10 mg/ml ("small child") | EAS 14.13, 14.23, 14.40, 14.44, website read 1 Jan 2027 (not packaged). No RSI dilution is printed for fentanyl or ketamine; the pop-up says so | Owner request, 1 Jan 2027. `screens-cards` |
-| RSI doses: fentanyl, ketamine, reduced ketamine, rocuronium or suxamethonium | Looked up by column. Child: band (the 5 kg band has no column: "Seek clinical advice"). Adult: next 10 kg column up, over 90 kg the "≥ 100 kg" column, with "weight rounded up to the next column" | EAS 9.3 p2, adult and paediatric tables | A12, A26 (D8). `a26` |
+| RSI volumes | **Calculated:** fentanyl at 10 mcg/ml (100 mcg to 10 ml), ketamine at 10 mg/ml (200 mg to 20 ml), rocuronium undiluted from 50 mg/5 ml | Dilutions: **owner ruling, 1 Jan 2027** (the guidelines print none; the "to 10 ml / to 20 ml" is arithmetic from the ampoule). Ampoules: EAS 14.13, 14.23, 14.40, website read 1 Jan 2027 (not packaged) | `screens-cards` |
+| RSI doses: fentanyl, ketamine (full dose), rocuronium. Owner, 1 Jan 2027: the reduced ketamine row and all suxamethonium are not shown | Looked up by column. Child: band (the 5 kg band has no column: "Seek clinical advice"). Adult: next 10 kg column up, over 90 kg the "≥ 100 kg" column, with "weight rounded up to the next column" | EAS 9.3 p2, adult and paediatric tables | A12, A26 (D8). `a26` |
 
 ## 2. Timing, counting and triggers
 | What the app does | How | Guideline | Notes |
@@ -88,7 +89,7 @@ D1 to D8 are resolved: the app follows the guideline as rows A20 to A31 say. Wha
 | D9 | A child's second amiodarone dose: "Seek clinical advice", no number | EAS 3.14 p1 sends the reader to the tables; EAS 7.2 prints one amiodarone dose per band, not marked first or second |
 | D10 | Child magnesium: the volume and the dilution show only in the "Administration" pop-up, not on the main screen or the torsades confirmation (A49; reverses A34, whose pointer line is gone) | EAS 7.2 p4-5 and p11, p13, p15 print them |
 | D11 | Adult doses above 40 kg and with no weight, labelled "CPG weight band above 40 kg"; the caution is not shown | EAS 7.2 p1-2: "…clinical judgement must be used if the dose may be potentially harmful… If there is any doubt, a paediatric dose should be administered." |
-| D12 | The adult magnesium dilution and the adrenaline-line warning are left out | They are credited to EAS 14.27, which is not packaged |
+| D12 | The adrenaline-line warning is left out. The adult magnesium dilution is shown in "Administration" since 1 Jan 2027 (owner), as app text from the EAS 14.27 website | They are credited to EAS 14.27, which is not packaged |
 | D13 | The amiodarone dose is shown before it is due, with the button grey and the condition on it (A43, A46) | EAS 3.14 p1 gives the dose after three, then six, shocks in VF or VT |
 | D14 | A shock with no recorded rhythm is taken as VF or VT for amiodarone (A44) | EAS 3.14 p1 counts shocks before arrival; it does not say what to assume when the rhythm is unknown |
 | D15 | The "Record shock delivered" energy box starts at 200 J for an adult weight and with no weight (A47): the machine's starting setting, an owner addition | EAS 3.14 p1 says "Maximum joule setting for an adult." and prints no number |
@@ -114,7 +115,7 @@ recommendations (iGel data: Intersurgical).
   document". Before each release compare each guideline's online version with the packaged export
   and record the result here. Last compared: EAS 3.14 only, 12 Nov 2026 (version 1.1.0.1 of
   16 June 2026, same text).
-- EAS 14.27 is not packaged, so nothing is quoted from it (D12).
+- EAS 14.27 is not packaged, so nothing is checked against it; only the adult magnesium dilution comes from it (D12, owner ruling 1 Jan 2027).
 - Not in the app, noted in the guideline: the newborn tube-length formula (EAS 7.2 page 1); the
   wider context, cautions and practice levels in EAS 14.3 and 14.4; on EAS 3.14 pages 1–2, "Consider
   changing to anterior/posterior pad placement or performing double sequential defibrillation"

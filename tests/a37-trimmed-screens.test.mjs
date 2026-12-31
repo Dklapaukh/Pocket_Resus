@@ -63,7 +63,8 @@ const REPEAT = 'Repeat once if torsades de pointes recurs or persists.';
 const EAS314_P1 = ['This guideline is for adults and children in non-traumatic cardiac arrest.', 'Perform two-minute cycles of high performance CPR between rhythm checks.',
   'Administer adrenaline IV every four minutes:', '1 mg IV for an adult.', 'See the paediatric drug dose tables for a child.',
   ...THREE, '300 mg IV for an adult.', SIX, '150 mg IV for an adult.', 'Maximum joule setting for an adult.', 'See the paediatric drug dose tables for joule settings for a child.'];
-const RSI_TRIMMED = ['2 mg/kg of rocuronium or suxamethonium (to a maximum of 200 mg) is an appropriate dose for all patients.',
+const RSI_TRIMMED = ['2 mg/kg of rocuronium IV, or', '2 mg/kg of suxamethonium IV.', // owner, 1 Jan 2027: no suxamethonium on screen
+  '2 mg/kg of rocuronium or suxamethonium (to a maximum of 200 mg) is an appropriate dose for all patients.',
   'The dose should usually be rounded to the nearest 50 mg in adults.'];
 const BACKUP_OPENING = 'This checklist should be used to prepare a patient for RSI while awaiting CCP backup.';
 
@@ -101,16 +102,16 @@ test('A37 item 1: amiodarone card: the dose line and the dose count only; the th
   checkTrimmed('amiodarone-2', [SIX], [second, child.card('amiodarone-2')]);
 });
 
-test('A37 item 2 (A32): no source line is drawn: sources stay in the card file; Settings keeps the thirteen guidelines', () => {
+test('A37 item 2 (A32): no source line is drawn: sources stay in the card file; Settings keeps the twelve guidelines', () => {
   // The engine returns sources for audit only (the screen never draws them: checked at C4 part 2). Every card that
   // shows has its sources from the file.
   const card = arrest({ weight: '15' }).shock('Torsades').card('magnesium');
   assert.ok(card.sources.length > 0);
   for (const source of card.sources) assert.equal(readSource(source).problem, null);
-  assert.deepEqual(Object.keys(CARDS.guidelines), ['3.14', '3.15', '7.2', '9.2', '9.3', '9.4', '14.3', '14.4', '14.27', '14.13', '14.23', '14.40', '14.44']);
+  assert.deepEqual(Object.keys(CARDS.guidelines), ['3.14', '3.15', '7.2', '9.2', '9.3', '9.4', '14.3', '14.4', '14.27', '14.13', '14.23', '14.40']);
   for (const [code, entry] of Object.entries(CARDS.guidelines)) {
     assert.match(entry.web, /^https:\/\//, code + ' website');
-    assert.equal(entry.pdf === null, ['14.27', '14.13', '14.23', '14.40', '14.44'].includes(code), code + ': packaged PDF (website only for 14.27, D12, and the RSI medicines)');
+    assert.equal(entry.pdf === null, ['14.27', '14.13', '14.23', '14.40'].includes(code), code + ': packaged PDF (website only for 14.27, D12, and the RSI medicines)');
   }
 });
 
@@ -214,7 +215,7 @@ test('A37 item 11: special situations: in the Settings note (decision 23e), the 
 test('A37 item 12: RSI: the fentanyl, ketamine and blockade lines and the p4 seizure sentence drawn; the p4 dose sentence and the p5 rounding sentence not drawn', () => {
   for (const weight of ['70', '20', '45']) {
     const rsi = arrest({ weight }).card('rsi', { request: 'rsi' });
-    assert.equal(rsi.lines.length, 13);
+    assert.equal(rsi.lines.length, 12);
     assert.equal(texts(rsi.lines).at(-1), 'Do not reduce the dose of ketamine in the setting of RSI for prolonged seizures.');
     assert.equal(texts(rsi.dose.lines).includes('weight rounded up to the next column'), weight !== '20', 'A26 line for an adult column');
     checkTrimmed('rsi', RSI_TRIMMED, [rsi]);

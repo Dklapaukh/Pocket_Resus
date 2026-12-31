@@ -1,6 +1,6 @@
 /* Pop-up sheets for weight, rhythm, drugs, equipment, notes, correction,
    export, settings and the tutorial. Shared state lives in st (see state.js). */
-import { dialMarkup, placeDial } from './start-dial.js';
+import { dialMarkup, placeDial, timeDialMarkup } from './start-dial.js';
 import { $, R, T } from './base.js';
 import {
   compactOptionalFields,
@@ -13,6 +13,7 @@ import {
 } from './format.js';
 import { EXPLAIN_ME_SLIDES } from './data.js';
 import { ampoule, CHECKLISTS, doseTexts, linesMarkup, liveMedicine, namedCard, sectionMarkup, volumeMl } from './cards.js';
+import { soundOn } from './sound.js';
 import { finished, st, hasContent, lastCase } from './state.js';
 
 const SETTINGS = R.RULES.settings;
@@ -22,12 +23,20 @@ const SETTINGS = R.RULES.settings;
 const RHYTHM_FLOW = ['rhythm-check', 'rhythm', 'torsades-confirm', 'rhythm-fluids'];
 export const inRhythmFlow = () => RHYTHM_FLOW.includes(st.sheetContext?.kind);
 
+/* Pop-ups under the one on screen, for the phone's Back: { title, html, ctx }. Only a pop-up opened from another has any.
+   The rhythm check has its own way back. */
+let behind = [], shown = null;
+
 /* Open the pop-up with a title and content. ctx records what the pop-up is for (st.sheetContext). */
 export function sheet(title, html, ctx = {}) {
   if (typeof stopExplainMe === 'function') stopExplainMe();
+  const fromRhythm = inRhythmFlow();
   $('sheet').className = '';
   $('sheet').style.minHeight = ''; // set only by the no-shock rhythm pop-up (A48)
   st.sheetContext = ctx;
+  if (!$('sheet').open || !shown || fromRhythm || inRhythmFlow()) behind = [];
+  else if (shown.title !== title) behind.push(shown); // the same title: the same pop-up drawn again
+  shown = { title, html, ctx };
   // Without ×, the title takes the focus, so the energy box does not bring up the phone's keyboard.
   const heading = inRhythmFlow()
     ? `<h2 id="sheetTitle" tabindex="-1" autofocus style="outline:none">${title}</h2>`
@@ -43,9 +52,20 @@ export function sheet(title, html, ctx = {}) {
   $('sheet').scrollTop = 0;
 }
 
+/* One step back: the pop-up this one was opened from, or close it. */
+export function sheetBack() {
+  const previous = behind.pop(), rest = behind;
+  if (!previous) return closeSheet();
+  shown = null; // so the one being left is not put behind it
+  sheet(previous.title, previous.html, previous.ctx);
+  behind = rest;
+}
+
 /* Close the pop-up and forget its context. */
 export function closeSheet() {
   if (typeof stopExplainMe === 'function') stopExplainMe();
+  behind = [];
+  shown = null;
   st.sheetContext = null; // first, so the pop-up's own "close" listener knows this was meant
   $('sheet').close();
   $('sheet').className = '';
@@ -130,7 +150,7 @@ export function openWeight() {
   document.querySelector('#sheet .weight-entry').after($('sheetError'));
 }
 
-/* "Rhythm check" pop-up: choose the observed outcome (only when a rhythm check is allowed). */
+/* "Rhythm check" pop-up: choose the observed outcome. */
 export function openRhythmCheck() {
   if (!R.canRhythmCheck(st.s)) return;
   sheet(
@@ -166,10 +186,12 @@ export function openSettings() {
   const undo = `<button id="undo" ${st.s.undo.length ? '' : 'disabled'}>${T('settings.undo')}</button>`;
   const newPatient = hasContent() ? `<button class="danger" data-action="new">${T('settings.newButton')}</button>` : '';
   const special = `<label><input id="specialInput" type="checkbox" ${st.s.special ? 'checked' : ''}>${T('settings.specialLabel')}</label><div class="caption special-note">${linesMarkup(namedCard('special-situations').lines)}</div>`;
+  const sound = `<label><input id="soundInput" type="checkbox" ${soundOn() ? 'checked' : ''}>${T('settings.soundLabel')}</label>` +
+    `<button data-action="test-sound">${T('settings.soundTest')}</button><p class="caption">${T('settings.soundNote')}</p>`;
   if (inCase)
     return sheet(
       T('settings.caseTitle'),
-      `<div class="stack">${undo}<button class="danger" data-action="end" ${finished() ? 'disabled' : ''}>${T('settings.endButton')}</button>${newPatient}</div>${special}`,
+      `<div class="stack">${undo}<button class="danger" data-action="end" ${finished() ? 'disabled' : ''}>${T('settings.endButton')}</button>${newPatient}</div>${sound}${special}`,
     );
   sheet(
     T('settings.title'),
@@ -179,7 +201,7 @@ export function openSettings() {
       `<button data-action="explain-me">${T('settings.tutorial')}</button>` +
       `<button data-action="large">${T(st.s.largeText ? 'settings.largerTextOn' : 'settings.largerText')}</button>` +
       (installed() ? '' : `<button data-action="install">${T('settings.install')}</button>`) +
-      `</div>${special}` +
+      `</div>${sound}${special}` +
       `<p class="caption" id="offlineState">${T('settings.storageNote', { state: T(navigator.onLine ? 'settings.online' : 'settings.offline') })}</p>`,
   );
 }
@@ -223,7 +245,7 @@ export function fluidsExtract() {
 /* The volume beside a dose: for a child the one printed in EAS 7.2; for an adult worked out from the ampoule, for the
    two medicines given undiluted. Empty when the guideline gives neither. */
 function volumeText(card) {
-  if (card.administration) return card.administration.volume.value;
+  if (card.administration?.volume) return card.administration.volume.value;
   const strength = ampoule(card.record.drug);
   if (card.dose.who !== 'adult' || !strength || card.record.value === null) return '';
   return T('medicines.volumeUndiluted', { ml: volumeMl(card.record.value, strength) });
@@ -250,6 +272,7 @@ export function administration(drug) {
     `<div class="ref-patient">${patient}<p class="caption">${basis ?? T('medicines.referenceOnly')}</p></div>` +
       (heading < 0 ? '' : sectionMarkup(card.details[heading].text, card.details.slice(heading + 1), 'stop')) +
       sectionMarkup(T('medicines.administrationHeading'), give, 'give') +
+      (card.administration?.adult ? sectionMarkup(T('medicines.adultDilutionHeading'), [card.administration.adult], 'give') : '') +
       (card.administration?.steps ? guidelinePanel(card.administration) : '') +
       `<p class="caption">${T('medicines.referenceNote')}</p>`,
   );
@@ -465,16 +488,22 @@ export function editEvent(id) {
   const detailsField = ['shock', 'noshock', 'rosc', 'rhythm'].includes(event.type)
     ? ''
     : '<label>' + T('correctionSheet.detailsLabel') + '<textarea rows="1" name="details">' + esc(event.details) + '</textarea></label>';
-  const eventTime = event.timeUnknown ? '' : local(event.at).slice(11);
+  // A shock from before the app opened needs no time: its wheels stay folded away until "Add a time" is opened.
+  const clockTime = local(event.at).slice(11);
+  const timeField = stateChange
+    ? '<p>' + T('forms.eventTimeLabel') + ': ' + clockTime + '</p><input type="hidden" name="at" value="' + clockTime + '">'
+    : event.timeUnknown
+      ? '<details class="optional-time-dial"><summary>' + T('correctionSheet.addTime') + '</summary>' + timeDialMarkup(clockTime, false) + '</details>'
+      : '<div class="field-title">' + T('forms.eventTimeLabel') + '</div>' + timeDialMarkup(clockTime);
   sheet(
     T('correctionSheet.title'),
     '<form id="editForm"><p><b>' + esc(event.title) + '</b></p>' +
-      '<label>' + T('forms.eventTimeLabel') + '<input name="at" type="time" step="60" required value="' + eventTime + '"></label>' +
-      detailsField + outcomeField + rhythmFields + medicineFields + energyField +
+      timeField + detailsField + outcomeField + rhythmFields + medicineFields + energyField +
       '<button class="primary" type="submit">' + T('correctionSheet.saveButton') + '</button></form>' +
       '<p class="caption">' + T('correctionSheet.note') + '</p>' + voidControl,
     { kind: 'edit', id },
   );
+  $('sheet').querySelectorAll('.time-dial [data-dial]').forEach(placeDial);
 }
 
 /* "Outcome" changed in the Log's correction form (A48): show the rhythm list for that outcome, and the energy box for
@@ -593,6 +622,7 @@ export function dateValue(form, now = Date.now()) {
         ? st.s.events.find((x) => x.id === st.sheetContext.id)?.at
         : st.sheetContext?.at;
   let at;
+  if (unknownEvent && !entered) return unknownEvent.at; // still no time
   if (unknownEvent) {
     const d = new Date(local(st.s.appStart).slice(0, 10) + 'T' + entered);
     if (d.getTime() >= st.s.appStart) d.setDate(d.getDate() - 1);

@@ -13,8 +13,9 @@ const UNSOURCED = [/precipitation/i, /concurrent adrenaline infusion/i, /dilute[
 for (const weight of ['70', '20', '']) {
   test('A35: ' + (weight ? weight + ' kg' : 'no weight') + ', torsades, one dose: neither sentence anywhere on the magnesium card', () => {
     const { administration, ...card } = arrest({ weight }).shock('Torsades').dose('magnesium', 10, 'mmol').card('magnesium');
-    // A49: a child's "Administration" part quotes EAS 7.2 dilution 13 (a packaged page, to 10 ml). No adult has one.
-    assert.equal(administration !== undefined, weight === '20');
+    // A49: a child's "Administration" part quotes EAS 7.2 dilution 13 (a packaged page, to 10 ml).
+    // Owner, 1 Jan 2027 (reverses D12 in part): everyone else has the adult dilution there, and nowhere else.
+    assert.equal(administration.adult?.text, weight === '20' ? undefined : 'Dilute to a total of 10 ml using 0.9% sodium chloride and administer over 1-2 minutes.');
     const shown = JSON.stringify(card);
     for (const pattern of UNSOURCED) assert.doesNotMatch(shown, pattern);
   });

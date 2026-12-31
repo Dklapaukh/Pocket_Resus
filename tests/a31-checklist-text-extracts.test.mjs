@@ -20,7 +20,7 @@ test('A31: tube sizes: the caution sentence, and the 15 kg band values (4 or 5 m
 
 test('A31: tube sizes for an adult (60 kg): the adult line, no band values', () => {
   const tubes = arrest({ weight: '60' }).card('tubes-lma', { request: 'tubes-lma' });
-  assert.deepEqual(tubes.dose.lines, [{ kind: 'app', text: 'Not shown for adults (over 40 kg or 14 years).', source: 'Owner ruling A18 · EAS 7.2 p1' }]);
+  assert.deepEqual(tubes.dose.lines, [{ kind: 'app', text: 'Tube sizes are not shown for adults (over 40 kg or 14 years).', source: 'Owner ruling A18 · EAS 7.2 p1' }]);
 });
 
 test('A31: the age-based weight sentence word for word', () => {

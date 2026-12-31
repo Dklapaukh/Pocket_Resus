@@ -24,6 +24,7 @@ import {
   openSettings,
   openWeight,
   sheet,
+  sheetBack,
   toggleField,
   weightChanged,
   changeCorrectionOutcome,
@@ -42,6 +43,8 @@ import { openCycleLog, referenceSheet, render, tick } from './views.js';
 import { $, KEY, R, T } from './base.js';
 import { fitNote, fitNotes, local, normalizeGuidelineReferences, toast } from './format.js';
 import { chosenMinutes, listenToDials } from './start-dial.js';
+import { listenToBack, popUpBack } from './back.js';
+import { allowSound, setSound, soundBlocked, soundOn, testSound } from './sound.js';
 import { reopenLastCase, startNewPatient, tapAfterIdle } from './new-case.js';
 import { CHECKLISTS } from './cards.js';
 import { applyUpdate } from './update.js';
@@ -58,6 +61,7 @@ const pauseIfChanged = () => {
   if (screenNow().some((part, i) => part !== screenBefore[i])) pauseStart = performance.now();
 };
 document.addEventListener('click', (e) => {
+  allowSound();
   if (tapAfterIdle()) {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -71,6 +75,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('submit', noteScreen, true);
 
 listenToDials(save);
+listenToBack(selectTab);
 
 /* Listeners are registered here, in original order. */
 /* Weight and start time forms validate before committing. */
@@ -191,6 +196,11 @@ async function handleAction(action) {
   }
   if (action === 'previous-shock' && canRecord())
     commit(() => R.addPreAppShock(st.s));
+  if (action === 'sound') {
+    if (!soundBlocked()) setSound(!soundOn()); // blocked: this tap has just allowed it
+    render();
+  }
+  if (action === 'test-sound' && !(await testSound())) toast(T('toasts.soundFailed'));
   if (action === 'explain-me') openExplainMe();
   if (action === 'weight') openWeight();
   if (action === 'cycle-log') openCycleLog();
@@ -246,7 +256,7 @@ function undoLastAction() {
 function selectTab(tab) {
   if (tab === 'checks') {
     st.checklist = 'arrest';
-    st.checkReturn = st.tab === 'guidance' ? 'guidance' : 'live';
+    st.checkReturn = st.tab === 'checks' ? 'live' : st.tab;
   }
   st.tab = tab;
   render();
@@ -258,6 +268,7 @@ function recordOutcome(b) {
   const outcome = b.dataset.outcome;
   if (outcome === 'rosc') openRhythm(outcome, { fromCheck: !!b.closest('#sheet') }); // nothing is recorded yet
   else if (R.startOutcome(st.s, outcome)) {
+    requestWakeSilently();
     save();
     render();
     openRhythm(outcome, { after: JSON.stringify(st.s) });
@@ -449,6 +460,10 @@ document.addEventListener('change', (e) => {
       );
     });
   }
+  if (e.target.id === 'soundInput') {
+    setSound(e.target.checked);
+    render();
+  }
   if (e.target.id === 'specialInput') {
     commit(() => {
       st.s.special = e.target.checked;
@@ -564,7 +579,7 @@ function submitCorrection(form, at) {
     event.correctedAt = Date.now();
     if (event.preApp) {
       event.needsReview = false;
-      delete event.timeUnknown;
+      if (form.get('at')) delete event.timeUnknown;
     }
     // A48: a shock turned into a no-shock cycle or back. The time, the CPR clock and the cycle number stay.
     if (form.has('outcome') && form.get('outcome') !== event.type) {
@@ -631,15 +646,16 @@ window.addEventListener('storage', (e) => {
   } catch {}
 });
 
-/* The phone's Back gesture / Escape closes a pop-up. In the rhythm check it does what the on-screen way back does. */
+/* The phone's Back gesture / Escape while a pop-up is open: one step back (back.js has the rest of the app). */
 $('sheet').addEventListener('cancel', (e) => {
-  if (!inRhythmFlow()) return (st.sheetContext = null);
   e.preventDefault();
-  $('sheet').querySelector('[data-back-outcome],[data-back-rhythms],[data-close]')?.click();
+  popUpBack();
 });
-/* Some phones close it on a second Back gesture whatever the app says: show the rhythm step again. */
+/* Some phones close it on a second Back gesture whatever the app says: show the rhythm step again, or take the step back. */
 $('sheet').addEventListener('close', () => {
-  if (inRhythmFlow() && !$('sheet').open) $('sheet').showModal();
+  if (!st.sheetContext || $('sheet').open) return; // closed by the app itself
+  if (inRhythmFlow()) $('sheet').showModal();
+  else sheetBack();
 });
 
 /* First digit typed replaces the old weight instead of adding to it. */

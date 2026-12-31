@@ -106,6 +106,28 @@ equipment:
       "5": "#ee9b43"
       "1.5": "#88c9ee"
       "2.5": "#fff"
+  igelWeights:
+    - size: "1"
+      fromKg: 2
+      toKg: 5
+    - size: "1.5"
+      fromKg: 5
+      toKg: 12
+    - size: "2"
+      fromKg: 10
+      toKg: 25
+    - size: "2.5"
+      fromKg: 25
+      toKg: 35
+    - size: "3"
+      fromKg: 30
+      toKg: 60
+    - size: "4"
+      fromKg: 50
+      toKg: 90
+    - size: "5"
+      fromKg: 90
+      toKg: null
   accessDevices:
     - iv
     - io
@@ -166,6 +188,7 @@ notes:
   equipment.maxTubeSizeMm: a recorded intubation tube size must be above 0 and no more than this
   equipment.sites: IV / IO access site choices.
   equipment.colours: Colours shown beside cannula, IO and iGel sizes.
+  equipment.igelWeights: "The maker's weight range for each iGel size, shown on Tube sizes: https://www.intersurgical.com/info/igel-anaesthesia, read 1 Jan 2027 (owner request). toKg null = no upper limit."
   equipment.accessDevices: Devices listed under Access. Every other device is listed under Airway; with no group chosen all devices are listed.
   equipment.forms: "The questions and answer choices on the equipment forms, in the order shown. The words used as field names in the log (for example \"method: Video\") are the program's own and are not set here."
   equipment.forms.laryngoscopy.methods: Must match the two blade lists in equipment.blades (first = Video list, second = Direct list).

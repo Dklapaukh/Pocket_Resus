@@ -156,7 +156,7 @@ is a clinician, not a developer, and is the clinical reviewer.
    - Easier to read: tube sizes, RSI doses, and the "Administration" pop-ups with
      contraindications laid out as in the guideline. A clearer name or place for "Other…". Smoother CPR timer line.
    *Sound:* the governance paper has gone out saying "spoken and visual warnings", so the owner chose (29 Dec 2026) to add spoken
-   warnings at 30 and 15 seconds in v25: row A50, approved 29 Dec 2026, not built (section 7). The work phones are both Android and
+   warnings at 30 and 15 seconds in v25: row A50, built 1 Jan 2027 (section 7). The work phones are both Android and
    iPhone, and are almost never on silent.
    *Special situations:* **agreed 29 Dec 2026:** after v25, make the nine headings open their guideline page (offline too);
    in-app cards later, one situation at a time, each its own A-row.
@@ -176,13 +176,15 @@ is a clinician, not a developer, and is the clinical reviewer.
    "Other…", smoother CPR timer line; (3) spoken warnings (A50); (4) special situations, now before v25 (replaces "after v25" in
    item 5); (5) tutorial pictures; (6) rules editor, depending on timing: endorsement is due mid January 2027; (7) full tests,
    independent review, release.
-   - **Step 2 built, 1 Jan 2027; phone check due.** Owner chose 1A, 2B, 3B, 4A, 5A, 7B (https://claude.ai/artifact/Tf7UofjS916Yv8QFLL9V2w),
-     with changes: wheel dial with no "arriving"; iGel in place of LMA, no cuff volume, pictures from CPGstudy; volumes in the medicine
-     and RSI pop-ups; "Other…" is now "Different dose", still a link; magnesium and fluids in the same style.
-   - **Questions for the owner:** (a) which dilution, if any, for RSI fentanyl and ketamine (the guidelines print none);
-     (b) reverse D12 and show the adult magnesium line from EAS 14.27 (website): "Dilute to a total of 10 ml using 0.9% sodium
-     chloride and administer over 1-2 minutes."; (c) are the guideline's LMA sizes right for the iGel between bands (6-9 kg, 21-29 kg)?
-   - **Next:** (3) spoken warnings (A50).
+   - **Step 2 built and phone-checked, 1 Jan 2027.** Fixes from the check, built the same day (phone check due): clearer "Resus already
+     running?" wheel with − and +; "Rhythm check" always on the Live screen, also before Start CPR (the next cycle starts from it); the
+     phone's Back goes one step at a time and never leaves the app (from Live it does nothing); RSI: full doses only, no
+     suxamethonium, fentanyl 10 mcg/ml, ketamine 10 mg/ml; iGel sizes from the maker's weight ranges, adults too; adult magnesium
+     dilution shown; a previous shock needs no time, and "Correct event" sets the time with two wheels.
+   - **Step 3 built, 1 Jan 2027 (A50); phone check due.** Voice: Piper "cori" (public domain), recordings in `sounds/`.
+   - **Question for the owner:** the RSI pop-up still quotes the guideline's "Consider reducing the dose to 1 mg/kg if…" (signs of shock,
+     sedatives already given), with no reduced dose worked out. Keep or remove?
+   - **Next:** (4) special situations.
 
 ## 7. A-table: changes built on `rules-editor`, not yet live
 No clinical number, wording, timing or behaviour changes unless it is an approved row here. A new row is written in full
@@ -221,7 +223,7 @@ Rows of the old full text: git history before 29 Dec 2026. Withdrawn: A13, A14, 
 | A47 | "Record shock delivered": the energy box starts at 200 J (the machine's starting setting, an owner addition; EAS 3.14 p1 prints no number) for an adult weight and with no weight; empty for a child (40 kg and under). Saved only when the rhythm is tapped; closing records no energy; "+ Previous shock" has none. 200 is in the card file's settings (changes A22 and decision 26) | **Passed** (owner, 31 Dec 2026) 60 kg: box shows 200; 15 kg: empty |
 | A48 | "‹ Back" on the rhythm pop-up straight after "Shock" or "No shock": removes that entry, puts the clock back, shows the three choices; not there when the pop-up is reopened later. The no-shock pop-up is as tall as the shock one and "‹ Back" is well clear of "Shock" (owner, 30 Dec 2026). Log "Correct event": "Outcome" on a shock or no-shock entry; the rhythm list follows; the energy box shows only for a shock, empty when a no-shock becomes a shock (a shock keeps its recorded energy); time and CPR clock unchanged; the original stays in the history; medicine cards update at once (EAS 3.14 p1 shock count) | **Passed** (owner, 31 Dec 2026) No shock, Back, Shock: one shock in the Log. Log, correct it to "No shock · rhythm check": the shock count goes down by one |
 | A49 | Child magnesium "Administration" pop-up only: volume beside the dose (4, 6, 8 ml at 1 mmol/ml for the 20, 30, 40 kg bands) and a panel in the guideline's style with dilution 13 word for word; the pointer line is gone. No volume on the main screen or the torsades confirmation. 5 and 10 kg bands: "Seek clinical advice", no steps. Adult unchanged. Source EAS 7.2 p4, p5, p11, p13, p15 (reverses D10 and A34 for now) | **Passed** (owner, 31 Dec 2026) 15 kg, torsades, Administration: "4 mmol IV · 4 ml (1 mmol/ml)" and the four dilution lines |
-| A50 | **Approved 29 Dec 2026 (option 1), not built** (section 6 item 5, Sound). Spoken warnings, on Android and iPhone work phones: a short tone, then the words, plus a vibration (iPhones cannot vibrate from a web app). At 30 s "30 seconds remaining", at 15 s "Prepare for rhythm check" (the words on screen); on by default. Recordings stored in the app; unlocked by the Start CPR tap; both queued at the start of each cycle; cancelled by ROSC, Undo or the end; skipped if over 2 s late. Speaker symbol on the Live screen; Settings has "Spoken warnings" on/off and "Test sound". Visual warnings unchanged. Source: EAS 3.14 p1 for the two-minute cycle; the warnings are an app feature. Test: each phrase once per cycle at the right time, none after ROSC, Undo, the end or when off; works offline | Android and iPhone: both warnings heard in a cycle; none after ROSC |
+| A50 | **Built 1 Jan 2027, phone check due.** (section 6 item 5, Sound). Spoken warnings, on Android and iPhone work phones: a short tone, then the words, plus a vibration (iPhones cannot vibrate from a web app). At 30 s "30 seconds remaining", at 15 s "Prepare for rhythm check" (the words on screen); on by default. Recordings stored in the app; unlocked by the Start CPR tap; both queued at the start of each cycle; cancelled by ROSC, Undo or the end; skipped if over 2 s late. Speaker symbol on the Live screen; Settings has "Spoken warnings" on/off and "Test sound". Visual warnings unchanged. Source: EAS 3.14 p1 for the two-minute cycle; the warnings are an app feature. Test: each phrase once per cycle at the right time, none after ROSC, Undo, the end or when off; works offline | Android and iPhone: both warnings heard in a cycle; none after ROSC |
 | A51 | No pop-up message just to confirm a recording (doses, rhythm, ROSC, re-arrest, cycle start, previous shock, events, interventions). Kept: faults and warnings, and messages for Undo, corrections, weight, resus time, earlier counts, new patient, end, copying; an earlier message is cleared once something is recorded. Owner request, app mechanic | **Passed** (owner, 30 Dec 2026): record a dose: no message; the card and Log show it |
 | A52 | Bar under the header, "A new version is ready." with "Update now", only with nothing recorded or the session ended; never during a case or after ROSC. Nothing updates by itself except as before (fully closed and reopened); the saved case is kept. Owner request, app mechanic | **Passed** (owner, 30 Dec 2026) |
 | A53 | Grey amiodarone button: first dose "If in VF or VT after three shocks", second dose "If in VF or VT after six shocks" (owner, 30 Dec 2026; changes the words of A43 and A46 only). Source EAS 3.14 p1 | **Passed** (owner, 31 Dec 2026) Start of a case: the new words on the grey button; after one dose: "six shocks" |

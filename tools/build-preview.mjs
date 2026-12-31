@@ -17,7 +17,7 @@ const STRIP =
 
 /* file, text to find, how many times it must be there, replacement */
 const CHANGES = [
-  ['src/app/base.js', "'resus-pocket-v1", 5, "'preview-resus-pocket-v1"],
+  ['src/app/base.js', "'resus-pocket-v1", 6, "'preview-resus-pocket-v1"],
   ['sw.js', "'resus-pocket-", 2, "'preview-resus-pocket-"],
   ['index.html', '<body>', 1, `<body>${STRIP}`],
   ['index.html', '<title>Resus Pocket</title>', 1, '<title>PREVIEW Resus Pocket</title>'],

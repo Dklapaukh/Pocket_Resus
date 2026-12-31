@@ -125,8 +125,8 @@ test('EAS 9.3 tables (card file): every value is printed in the dose summary tab
 
 /* ---------- What the approved rows say about the file ---------- */
 
-test('A32: the thirteen guidelines, each with its website link; EAS 14.27 has no packaged PDF', () => {
-  assert.deepEqual(Object.keys(FILE.guidelines), ['3.14', '3.15', '7.2', '9.2', '9.3', '9.4', '14.3', '14.4', '14.27', '14.13', '14.23', '14.40', '14.44']);
+test('A32: the twelve guidelines, each with its website link; EAS 14.27 has no packaged PDF', () => {
+  assert.deepEqual(Object.keys(FILE.guidelines), ['3.14', '3.15', '7.2', '9.2', '9.3', '9.4', '14.3', '14.4', '14.27', '14.13', '14.23', '14.40']);
   for (const entry of Object.values(FILE.guidelines)) assert.match(entry.web, /^https:\/\/cpg\.stjohn\.org\.nz\//);
   assert.equal(FILE.guidelines['14.27'].pdf, null);
 });
@@ -213,7 +213,8 @@ const EXPECTED_CARDS = {
     repeat: { max: 2, confirm: ['APP: One dose is already recorded.', 'Repeat once if torsades de pointes recurs or persists.'] }, lock_s: 5,
     details: ['If torsades de pointes is present or has occurred [trace]', 'Withhold amiodarone.', 'Administer magnesium IV: [trace]', '10 mmol (2.5 g) over 1-2 minutes for an adult. [trace]',
       'See the paediatric drug dose tables for a child. [trace]', 'Repeat once if torsades de pointes recurs or persists.'],
-    administration: { volume: { table: 'eas72', column: 'magnesiumVolume', source: 'EAS 7.2 p11, p13, p15' }, panel: { guideline: '7.2', // A49
+    administration: { volume: { table: 'eas72', column: 'magnesiumVolume', source: 'EAS 7.2 p11, p13, p15' },
+      adult: { app_text: 'Dilute to a total of 10 ml using 0.9% sodium chloride and administer over 1-2 minutes.', source: 'Owner ruling 1 Jan 2027, from the EAS 14.27 website' }, panel: { guideline: '7.2', // A49
       heading: { text: '13. Magnesium IV 1 mmol/ml', source: 'EAS 7.2 p4' },
       steps: [{ text: 'Draw up 5 ml of magnesium from a 10 mmol/5 ml ampoule.', source: 'EAS 7.2 p4' },
         { text: 'Dilute to a total volume of 10 ml using 0.9% sodium chloride.', source: 'EAS 7.2 p4' },
@@ -245,13 +246,13 @@ const EXPECTED_CARDS = {
     lines: ['If the weight is not known, it can be estimated from the child’s age using formulae, noting that the formulae are a guide only and tend to underestimate true weight.'] },
   'tubes-lma': { place: 'guidance', show_when: ['on_request'],
     lines: ['Children may require a different sized SGA, ETT or length at lips than that predicted by the formulae.'],
-    dose: { adult: { app_text: 'Not shown for adults (over 40 kg or 14 years).', source: 'Owner ruling A18 · EAS 7.2 p1' },
+    dose: { adult: { app_text: 'Tube sizes are not shown for adults (over 40 kg or 14 years).', source: 'Owner ruling A18 · EAS 7.2 p1' },
       child: ['ettSizesMm', 'ettLengthCm', 'lmaSize', 'lmaCuffMl'].map((name) => ({ table: 'eas72', column: name, source: S72_AIRWAY })) } },
   rsi: { place: 'guidance', show_when: ['on_request'],
     lines: ['Administer 2 mcg/kg of fentanyl IV (up to a maximum of 200 mcg) immediately prior to ketamine if the patient has:', 'Traumatic brain injury, or',
       'Suspected intracranial pathology, or', 'Hypertension (SBP > 150 mmHg in an adult).', 'Withhold fentanyl if the above clinical indications are not present, or there are signs of shock.',
       'Administer 2 mg/kg of ketamine IV (up to a maximum of 200 mg) for most patients.', 'Consider reducing the dose to 1 mg/kg if:', 'There are signs of shock, or',
-      'Sedative medicines have already been administered or taken.', 'Administer neuromuscular blockade:', '2 mg/kg of rocuronium IV, or', '2 mg/kg of suxamethonium IV.',
+      'Sedative medicines have already been administered or taken.', 'Administer neuromuscular blockade:', '2 mg/kg of rocuronium IV, or [trace]', '2 mg/kg of suxamethonium IV. [trace]', 'APP: 2 mg/kg of rocuronium IV.',
       'Do not reduce the dose of ketamine in the setting of RSI for prolonged seizures.', '2 mg/kg of rocuronium or suxamethonium (to a maximum of 200 mg) is an appropriate dose for all patients. [trace]',
       'The dose should usually be rounded to the nearest 50 mg in adults. [trace]'],
     dose: { adult: [...RSI_COLUMNS.map((name) => ({ table: 'eas93adult', column: name, source: 'EAS 9.3 p2' })),
@@ -285,10 +286,12 @@ test('the app text lines are exactly those the A-rows and the design approve (A2
     else if (node && typeof node === 'object') { if ('app_text' in node) found.push(node.app_text); else Object.values(node).forEach(walk); }
   })(FILE);
   assert.deepEqual(found.sort(), [
+    '2 mg/kg of rocuronium IV.', // owner, 1 Jan 2027: the printed line without "or suxamethonium"
+    'Dilute to a total of 10 ml using 0.9% sodium chloride and administer over 1-2 minutes.', // owner, 1 Jan 2027: adult magnesium
     'A no-shock cycle is counted only when recorded.', // A29 (kept)
     'If in VF or VT after three shocks', // A43: the waiting button
     'If in VF or VT after six shocks', // A46: the waiting button
-    'Not shown for adults (over 40 kg or 14 years).', // tubes adult line (A18, today's wording)
+    'Tube sizes are not shown for adults (over 40 kg or 14 years).', // tubes adult line (A18, today's wording)
     'One dose is already recorded.', // A27
     'Seek clinical advice', // A10, D9 (decision 23c: on its own)
     'Standard non-traumatic cardiac arrest. Clinician reference and event recorder. It does not detect a rhythm, operate a defibrillator or infer treatment.', // A29 item 1
